@@ -26,3 +26,5 @@ Status: **not approved for activation**. All steps below are release gates, not 
 
 ## Open limitations
 Actual hosted restore, TLS/pooler, real provider smoke test, provider usage reconciliation, scoped glossary guidance in non-Owner review, arbitrary sentence/paragraph execution, richer stable alignment and complete bilingual/mobile acceptance are not established. Manual fallback remains available. 
+
+Candidate 57 adds bounded, source-scoped editorial terminology suggestions. Pending cumulative and real platform verification and formal migration adoption; keep CT_TRANSLATION_TERMINOLOGY_GUIDANCE_ENABLED=false until then. Owner-only global administration/history stays restricted. No glossary transmitted to Azure.

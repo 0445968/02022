@@ -40,6 +40,8 @@ begin
   end loop;
   if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='newsroom_private' and c.relkind in ('r','p','v','m') and has_table_privilege('ct_translation_worker',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) then raise exception 'Worker has direct private data grant';end if;
  end if;
+ f:=to_regprocedure('public.staff_read_translation_terminology_guidance(text,uuid,text)');
+ if f is null or has_function_privilege('anon',f,'EXECUTE') or has_function_privilege('service_role',f,'EXECUTE') or not has_function_privilege('authenticated',f,'EXECUTE') or exists(select 1 from pg_proc where oid=f and prosecdef) then raise exception 'Scoped terminology guidance ACL violation';end if;
  if exists(select 1 from newsroom_private.editorial_privilege_settings where enabled) or exists(select 1 from newsroom_private.poll_settings where public_enabled) or exists(select 1 from newsroom_private.poll_translation_settings where public_enabled) or exists(select 1 from newsroom_private.newsletter_settings where delivery_enabled) then raise exception 'Unexpected activated provider/publication gate';end if;
 end;$fn$;
 select 'CT16 catalog security boundaries and default-off activation gates passed' as result;

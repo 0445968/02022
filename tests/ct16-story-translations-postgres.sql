@@ -13,6 +13,7 @@ insert into public.staff_role_capabilities(role_preset_id,capability_key,scope)
  select p.id,k::public.staff_capability_key,'all' from public.staff_role_presets p cross join unnest(array['newsroom.access','story.view_all','story.edit_all','story.create','story.submit_review','story.publish','story.review','story.archive_delete','revision.view','revision.publish']) k where p.role_key in ('owner','editor');
 alter table public.staff_role_capabilities enable trigger ct03c_preset_grant_guard;
 update newsroom_private.editorial_privilege_settings set enabled=true where id;
+select newsroom_private.append_translation_terminology('a1500000-0000-4000-8000-000000000001',0,'[{"term":"Synthetic","preferred":"Sintético","kind":"preferred","note":"Test editorial usage"},{"term":"Unmatched editorial term","preferred":"No coincide","kind":"preferred","note":"Not returned"}]','Set synthetic scoped glossary guidance');
 do $fn$begin
  if has_table_privilege('anon','newsroom_private.story_translation_links','SELECT') or has_table_privilege('authenticated','newsroom_private.story_translation_events','INSERT') or has_function_privilege('anon','public.staff_read_story_translation(uuid)','EXECUTE') then raise exception 'Private translation data exposed';end if;
 end;$fn$;
@@ -27,6 +28,8 @@ begin
   begin perform public.staff_read_translation_preview(source,repeat('0',64));raise exception 'Stale preview accepted';exception when serialization_failure then null;end;
   if has_function_privilege('anon','public.staff_read_translation_preview(uuid,text)','EXECUTE') or has_function_privilege('service_role','public.staff_read_translation_preview(uuid,text)','EXECUTE') then raise exception 'Preview RPC ACL violation';end if;
  end if;
+ if public.staff_read_translation_terminology_guidance('story',source,f)->'entries' is distinct from '[{"term":"Synthetic","preferred":"Sintético","kind":"preferred","note":"Test editorial usage"}]'::jsonb then raise exception 'Saved-source glossary guidance mismatch';end if;
+ begin perform public.staff_read_translation_terminology_guidance('story',source,repeat('0',64));raise exception 'Stale guidance accepted';exception when serialization_failure then null;end;
  if state->>'canCreate'<>'true' then raise exception 'Missing creation eligibility';end if;
  begin perform public.staff_create_story_translation(source,repeat('0',64),'Titular',gen_random_uuid(),'Attempt stale translation copy');raise exception 'Stale source accepted';exception when serialization_failure then null;end;
  state:=public.staff_create_story_translation(source,f,'Noticias sintéticas',rq,'Create manually translated article draft');target:=(state->>'targetId')::uuid;
@@ -45,6 +48,8 @@ set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000002';
 do $fn$
 declare target uuid:=current_setting('test.translation_target')::uuid; review jsonb;
 begin
+ if jsonb_array_length(public.staff_read_translation_terminology_guidance('story','b1500000-0000-4000-8000-000000000001',public.staff_read_story_translation('b1500000-0000-4000-8000-000000000001')->>'sourceFingerprint')->'entries')<>1 then raise exception 'Authorized editor guidance unavailable';end if;
+ begin perform public.staff_read_translation_terminology();raise exception 'Editor full glossary access accepted';exception when insufficient_privilege then null;end;
  review:=public.staff_read_review(target,'draft');
  perform public.staff_change_review(target,'draft','approve',review->>'fingerprint',(review->>'requestId')::uuid,'Independently verify translated article',gen_random_uuid());
 end;$fn$;

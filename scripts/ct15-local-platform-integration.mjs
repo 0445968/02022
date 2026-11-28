@@ -108,6 +108,7 @@ try{
   }
   apply(path);
  }
+ apply('supabase/staged/ct16_translation_terminology_guidance.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{
@@ -152,7 +153,7 @@ try{
  check('Owner reads disabled translation budget through real REST',!budget.error&&budget.data.enabled===false&&budget.data.reservedCharacters===0&&budget.data.monthlyLimit===1900000);
  const glossary=await owner.rpc('staff_read_translation_terminology');
  check('Owner reads initial glossary through real REST',!glossary.error&&glossary.data.revision===0&&glossary.data.entries.length===0);
- const entries=[{term:'parking lot',preferred:'parqueadero',kind:'preferred',note:'Colombian editorial usage'}];
+ const entries=[{term:'parking lot',preferred:'parqueadero',kind:'preferred',note:'Colombian editorial usage'},{term:'CT15',preferred:'CT15',kind:'protected',note:'Synthetic editorial name'}];
  const glossarySave=await owner.rpc('staff_save_translation_terminology',{p_expected:0,p_entries:entries,p_reason:'Synthetic Colombian terminology'});
  check('Owner saves versioned glossary through real REST',!glossarySave.error&&glossarySave.data.revision===1&&glossarySave.data.entries[0].preferred==='parqueadero');
  const glossaryStale=await owner.rpc('staff_save_translation_terminology',{p_expected:0,p_entries:[],p_reason:'Synthetic stale glossary update'});
@@ -164,6 +165,17 @@ try{
  }
  const [anonBudget,anonGlossary]=await Promise.all([anonymous.rpc('staff_read_translation_budget'),anonymous.rpc('staff_read_translation_terminology')]);
  check('anonymous denied translation budget and glossary',!!anonBudget.error&&!!anonGlossary.error);
+ const guidanceSource=await owner.rpc('staff_read_story_translation',{p_story:storyIds.public});
+ check('owner source exists for scoped terminology guidance',!guidanceSource.error&&!!guidanceSource.data?.sourceFingerprint);
+ const guideArgs={p_kind:'story',p_id:storyIds.public,p_expected:guidanceSource.data.sourceFingerprint};
+ const guidance=await owner.rpc('staff_read_translation_terminology_guidance',guideArgs);
+ check('only applicable saved-source terminology returned',!guidance.error&&guidance.data.revision===1&&guidance.data.entries.length===1&&guidance.data.entries[0].term==='CT15');
+ const readerGuide=await reader.rpc('staff_read_translation_terminology_guidance',guideArgs);
+ check('reader denied scoped terminology guidance',!!readerGuide.error);
+ const staleGuide=await owner.rpc('staff_read_translation_terminology_guidance',{...guideArgs,p_expected:'0'.repeat(64)});
+ check('stale terminology guidance denied',staleGuide.error?.code==='40001');
+ const anonGuide=await anonymous.rpc('staff_read_translation_terminology_guidance',guideArgs);
+ check('anonymous denied scoped terminology guidance',!!anonGuide.error);
  const malformedDashboard=await owner.rpc('staff_read_owner_dashboard',{p_mode:'other'});check('invalid dashboard mode denied',!!malformedDashboard.error);
 
  mark('standalone work real Auth and PostgREST');

@@ -76,6 +76,7 @@ try:
     apply("tests/fixtures/ct15-local-legacy-seed.sql")
     for path in forward:
         apply(path)
+    apply("supabase/staged/ct16_translation_terminology_guidance.sql")
     apply("tests/ct15-cumulative-postgres.sql")
     apply("tests/ct16-story-types-postgres.sql")
     apply("tests/ct16-work-assignments-postgres.sql")
