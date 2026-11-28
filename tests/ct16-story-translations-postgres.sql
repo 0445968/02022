@@ -175,6 +175,28 @@ do $fn$declare result jsonb; fp text;begin
      end if;
     end;
    end if;
+   if to_regprocedure('newsroom_private.translation_revision_version(uuid,uuid,text)') is not null then
+    declare source uuid:='b1500000-0000-4000-8000-000000000001';target uuid:=current_setting('test.translation_target')::uuid;actor uuid:='a1500000-0000-4000-8000-000000000001';rid uuid;rq uuid:=gen_random_uuid();ver jsonb;live_before jsonb;copy jsonb:='{"headline":"Propuesta revisada","shortTitle":null,"subheadline":null,"summary":null,"seoTitle":null,"seoDescription":null,"imageCaption":null,"body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Texto propuesto."}]}]}}';role_name text;begin
+     select to_jsonb(t) into live_before from public.stories t where id=target;
+     begin perform newsroom_private.translation_revision_version(actor,source,fp);raise exception 'Missing revision accepted';exception when serialization_failure then null;end;
+     insert into public.story_revisions(story_id,headline,body,slug,language,access_level,author_id,created_by,updated_by,short_title)
+      select id,'Borrador de revisión',body,slug,language,access_level,author_id,actor,actor,short_title from public.stories where id=target returning id into rid;
+     ver:=newsroom_private.translation_revision_version(actor,source,fp);
+     if ver->>'revisionId' is distinct from rid::text then raise exception 'Working revision binding incorrect';end if;
+     begin perform newsroom_private.reserve_revision_proposal(rq,actor,source,fp,ver,100);raise exception 'Disabled revision budget accepted';exception when insufficient_privilege then null;end;
+     update newsroom_private.translation_budget_settings set enabled=true where singleton;
+     if newsroom_private.reserve_revision_proposal(rq,actor,source,fp,ver,100)->>'reserved' is distinct from 'true' then raise exception 'Revision reservation failed';end if;
+     if newsroom_private.reserve_revision_proposal(rq,actor,source,fp,ver,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Duplicate revision reservation authorized';end if;
+     if not newsroom_private.store_revision_proposal(rq,actor,copy) then raise exception 'Revision proposal storage failed';end if;
+     if newsroom_private.store_revision_proposal(rq,actor,copy) then raise exception 'Duplicate revision proposal stored';end if;
+     if (select to_jsonb(t) from public.stories t where id=target) is distinct from live_before or (select headline from public.story_revisions where id=rid) is distinct from 'Borrador de revisión' then raise exception 'Revision proposal changed live or working copy';end if;
+     update public.story_revisions set headline='Edición humana posterior' where id=rid;
+     begin perform newsroom_private.store_revision_proposal(rq,actor,copy);raise exception 'Stale working revision accepted';exception when serialization_failure then null;end;
+     foreach role_name in array array['anon','authenticated','service_role'] loop
+      if has_table_privilege(role_name,'newsroom_private.translation_revision_proposals','SELECT,INSERT,UPDATE,DELETE') or has_function_privilege(role_name,'newsroom_private.store_revision_proposal(uuid,uuid,jsonb)','EXECUTE') then raise exception 'Private revision proposal exposed';end if;
+     end loop;
+    end;
+   end if;
    raise exception 'Restore synthetic working revision' using errcode='P4321';
   exception when sqlstate 'P4321' then null;end;
   if not exists(select 1 from public.story_revisions where story_id='b1500000-0000-4000-8000-000000000001') then raise exception 'Original working fixture lost';end if;

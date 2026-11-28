@@ -80,6 +80,7 @@ try:
     apply("tests/ct16-poll-placements-postgres.sql")
     # Separately staged candidate 52, not tracked/adopted.
     apply("supabase/staged/ct16_translation_proposals.sql")
+    apply("supabase/staged/ct16_translation_revision_proposals.sql")
     apply("tests/ct16-story-translations-postgres.sql")
     apply("tests/ct16-translation-memory-postgres.sql")
     apply("tests/ct16-poll-translations-postgres.sql")

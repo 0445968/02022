@@ -15,6 +15,7 @@ on:
       - 'tests/ct16-translation-budget-postgres.sql'
       - 'supabase/staged/ct16_translation_memory.sql'
       - 'supabase/staged/ct16_translation_proposals.sql'
+      - 'supabase/staged/ct16_translation_revision_proposals.sql'
       - 'tests/ct16-translation-memory-postgres.sql'
       - 'tests/ct16-poll-translations-postgres.sql'
       - 'tests/ct16-catalog-security-postgres.sql'

@@ -107,6 +107,7 @@ try{
  }
  mark('CT16 separately staged translation budget and memory rehearsal');
  apply('supabase/staged/ct16_translation_proposals.sql');
+ apply('supabase/staged/ct16_translation_revision_proposals.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{

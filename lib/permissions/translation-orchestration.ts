@@ -22,13 +22,13 @@ export type TranslationPorts={
  // no sensitive payload logging. This core deliberately has no real transport.
  translateBatch:(batch:Pick<ProviderBatch,'body'>,from:TranslationLocale,to:TranslationLocale)=>Promise<unknown>;
 };
-export type TranslationOutcome={status:'ready';proposal:TranslationProposal;reservedCharacters:number}|{status:'invalid'|'unavailable'|'duplicate'|'budget_denied'|'stale'|'provider_failed';reservedCharacters:number};
+export type TranslationOutcome={status:'ready';proposal:TranslationProposal;reservedCharacters:number}|{status:'invalid'|'unavailable'|'duplicate'|'budget_denied'|'stale'|'provider_failed';reservedCharacters:number}|{status:'reservation_uncertain';reservedCharacters:null};
 const uuid=(x:unknown)=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 const fingerprint=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const matches=(s:SavedTranslationSource,j:TranslationJob)=>s.kind===j.kind&&s.resourceId===j.resourceId&&s.sourceFingerprint===j.sourceFingerprint&&s.targetVersion===j.targetVersion;
 function prepare(s:SavedTranslationSource):TranslationRequest{return s.kind==='story'?prepareTranslation(s.copy,s.sourceLocale,s.sourceFingerprint):preparePollTranslation(s.copy,s.sourceLocale,s.sourceFingerprint);}
 export async function prepareTranslationProposal(job:TranslationJob,ports:TranslationPorts,maxCharacters:number):Promise<TranslationOutcome>{
- const fail=(status:Exclude<TranslationOutcome['status'],'ready'>,reservedCharacters=0):TranslationOutcome=>({status,reservedCharacters});
+ const fail=(status:Exclude<TranslationOutcome['status'],'ready'|'reservation_uncertain'>,reservedCharacters=0):TranslationOutcome=>({status,reservedCharacters});
  if(!job||!uuid(job.requestId)||!uuid(job.resourceId)||(job.kind!=='story'&&job.kind!=='poll')||!fingerprint(job.sourceFingerprint)||typeof job.targetVersion!=='string'||!job.targetVersion.length||job.targetVersion.length>128||!Number.isSafeInteger(maxCharacters)||maxCharacters<1||maxCharacters>50000)return fail('invalid');
  let source:SavedTranslationSource;
  try{source=await ports.loadCurrent(job);}catch{return fail('unavailable');}
@@ -36,7 +36,7 @@ export async function prepareTranslationProposal(job:TranslationJob,ports:Transl
  let request:TranslationRequest,plan:ReturnType<typeof planTranslation>;
  try{request=prepare(source);plan=planTranslation(request,maxCharacters);}catch{return fail('invalid');}
  let reservation:Awaited<ReturnType<TranslationPorts['reserve']>>;
- try{reservation=await ports.reserve(job,plan.characters);}catch{return fail('unavailable');}
+ try{reservation=await ports.reserve(job,plan.characters);}catch{return {status:'reservation_uncertain',reservedCharacters:null};}
  if(reservation==='duplicate')return fail('duplicate');
  if(reservation!=='reserved')return fail('budget_denied');
  const reserved=plan.characters;
