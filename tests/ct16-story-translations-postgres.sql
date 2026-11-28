@@ -74,6 +74,17 @@ do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='
    if newsroom_private.store_story_proposal(rq,actor,copy) then raise exception 'Proposal replay duplicated';end if;
    begin perform newsroom_private.store_story_proposal(rq,actor,jsonb_set(copy,'{headline}','"Other"'));raise exception 'Conflicting proposal accepted';exception when serialization_failure then null;end;
    if (select headline from public.stories where id=target) is distinct from 'Borrador protegido' then raise exception 'Human draft overwritten';end if;
+   if to_regprocedure('public.staff_apply_story_proposal_fields(uuid,uuid,text[],text)') is not null then
+    begin
+     result:=public.staff_read_story_proposal_comparison(source);
+     if result->>'requestId' is distinct from rq::text or result#>>'{fields,0,current}' is distinct from 'Borrador protegido' or result#>>'{fields,0,proposed}' is distinct from 'Propuesta' then raise exception 'Proposal comparison incorrect';end if;
+     begin perform public.staff_apply_story_proposal_fields(source,rq,array['body'],'Attempt unsafe body overwrite');raise exception 'Body selection accepted';exception when invalid_parameter_value then null;end;
+     result:=public.staff_apply_story_proposal_fields(source,rq,array['headline'],'Explicitly apply proposed headline');
+     if result->>'applied' is distinct from 'true' or (select headline from public.stories where id=target) is distinct from 'Propuesta' or (select body from public.stories where id=target) is not distinct from copy->'body' or not exists(select 1 from newsroom_private.translation_story_proposal_applications where request_id=rq) then raise exception 'Selected proposal application incorrect';end if;
+     begin perform public.staff_apply_story_proposal_fields(source,rq,array['headline'],'Attempt repeated proposal application');raise exception 'Replay accepted';exception when serialization_failure then null;end;
+     raise exception 'Restore proposal before stale test' using errcode='P4323';
+    exception when sqlstate 'P4323' then null;end;
+   end if;
    update public.stories set headline='Human revision',updated_by=actor where id=target;
    begin perform newsroom_private.store_story_proposal(rq,actor,copy);raise exception 'Stale target accepted';exception when serialization_failure then null;end;
    foreach role_name in array array['anon','authenticated','service_role'] loop

@@ -48,11 +48,12 @@ try:
     manifest = (ROOT / "docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md").read_text()
     forward = re.findall(r"^\d+\. `(supabase/migrations/202611[^\x60]+\.sql)`$", manifest, re.M)
     actual = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "supabase/migrations").glob("202611*.sql"))
-    assert forward == actual and len(forward) == 49, "Forward manifest mismatch"
-    assert forward[-3] == "supabase/migrations/20261128005941_ct16_poll_translations.sql"
-    assert forward[-2] == "supabase/migrations/20261128030244_ct16_linked_poll_placements.sql"
-    assert forward[-1] == "supabase/migrations/20261128053207_ct16_translation_retirement.sql"
-    for path, staged in zip(forward[-3:], ["ct16_poll_translations.sql","ct16_linked_poll_placements.sql","ct16_translation_retirement.sql"]):
+    assert forward == actual and len(forward) == 50, "Forward manifest mismatch"
+    assert forward[-4] == "supabase/migrations/20261128005941_ct16_poll_translations.sql"
+    assert forward[-3] == "supabase/migrations/20261128030244_ct16_linked_poll_placements.sql"
+    assert forward[-2] == "supabase/migrations/20261128053207_ct16_translation_retirement.sql"
+    assert forward[-1] == "supabase/migrations/20261128153350_ct16_translation_budget.sql"
+    for path, staged in zip(forward[-4:], ["ct16_poll_translations.sql","ct16_linked_poll_placements.sql","ct16_translation_retirement.sql","ct16_translation_budget.sql"]):
         assert (ROOT / path).read_bytes() == (ROOT / "supabase/staged" / staged).read_bytes(), "Adopted migration differs from rehearsed source"
     apply("tests/fixtures/ct15-local-legacy-platform.sql")
     legacy = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "supabase/migrations").glob("20260*.sql"))
@@ -76,8 +77,7 @@ try:
     apply("tests/ct16-editorial-privileges-postgres.sql")
     apply("tests/ct16-homepage-visibility-postgres.sql")
     apply("tests/ct16-poll-placements-postgres.sql")
-    # Separately staged candidates 50–52, not tracked/adopted.
-    apply("supabase/staged/ct16_translation_budget.sql")
+    # Separately staged candidates 51–52, not tracked/adopted.
     apply("supabase/staged/ct16_translation_memory.sql")
     apply("supabase/staged/ct16_translation_proposals.sql")
     apply("tests/ct16-story-translations-postgres.sql")

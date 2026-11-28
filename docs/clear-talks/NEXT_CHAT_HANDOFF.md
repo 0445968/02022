@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4v; budget adopted, explicit selected-field proposal application
+
+## CT16 R4v — adopt usage migration and explicit proposal field comparison/application
+
+Exact predecessor 86c98b1a23de7374fcba7d42e48800fd0fa2484d 43/43 success, cumulative 46160441406, real 46160441275 confirmed reviewer browser approval HTTP 200, scoped memory and reader denial. Adopt supabase/migrations/20261128153350_ct16_translation_budget.sql from exact tested staged blob 05c3139b940d919c7d2754cd754c31115957512a; forward manifest 50, remove duplicate stage application, generate CLI artifact for candidate 51 after next cumulative pass. Staged 52 adds authenticated owner-of-proposal comparison and explicit one-time selected plain-text field application with version/permission checks, no body or live status, no link freshness advance, audit reason and applied fingerprint. User must choose fields and confirm; unselected copy preserved, stale/repeated application fails closed, publication still requires independent review. Private RLS audit table, invoker RPC wrappers, same-origin bounded POST, gated bilingual UI and unit/rollback tests. CT_TRANSLATION_PROPOSAL_REVIEW_ENABLED=false. Full body, published revision, poll proposal apply, provider adapter and real proposal UI verification remain. No hosted changes or Azure activation.
+
+---
 # CURRENT — CT16 R4u; version-bound separate translation proposal storage
 
 ## CT16 R4u — version-bound separate proposal storage and real reviewer approval tests
