@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {spawn,spawnSync} from 'node:child_process';
+import {once} from 'node:events';
 import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
 import {resolve,basename} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -1778,6 +1779,55 @@ try{
   check('proposal target still requires independent publication',!(await owner.rpc('staff_can_self_publish',{p_story:proposalTarget,p_kind:'draft'})).data);
   check('private proposal application audited',sql('proposal application audit',['-At','-f','-'],"select (exists(select 1 from newsroom_private.translation_story_proposal_applications where request_id="+uuid(proposalRequest)+" and actor="+uuid(users.owner.id)+" and fields @> array['headline','body:0.0'] and cardinality(fields)=2) and not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text;")==='true');
  }finally{await proposalContext.close();await proposalReader.close();}
+ // Separate runtime-only preview rehearsal. No product bypass or provider key.
+ // The real restricted driver was tested above; hosted TLS intentionally is
+ // not emulated. Browser quote rendering below uses an explicitly mocked
+ // same-origin JSON response, not a claim of real hosted quote success.
+ mark('enabled translation preview browser and closed execution gate');
+ const priorApp=app;
+ if(priorApp.exitCode===null){const stopped=once(priorApp,'exit');priorApp.kill('SIGTERM');await stopped;}
+ const previewEnv={...appEnv,CT_TRANSLATION_WORKER_ENABLED:'true',CT_TRANSLATION_AZURE_APPROVED:'false',CT_TRANSLATION_TERMINOLOGY_ENABLED:'true',CT_TRANSLATION_TERMINOLOGY_GUIDANCE_ENABLED:'true'};
+ for(const key of ['CT_TRANSLATION_DB_URL','CT_TRANSLATION_DB_CA','CT_TRANSLATION_AZURE_RESOURCE','CT_TRANSLATION_AZURE_REGION','CT_TRANSLATION_AZURE_KEY'])delete previewEnv[key];
+ app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3016'],{env:previewEnv,stdio:['ignore','pipe','pipe']});
+ app.stdout.on('data',log);app.stderr.on('data',log);
+ let previewReady=false;
+ for(let i=0;i<80;i++){try{if((await fetch(appOrigin+'/en',{signal:AbortSignal.timeout(1500)})).ok){previewReady=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
+ check('preview-only server started with no database or Azure credentials',previewReady);
+ const scopedEntries=[...entries,{term:'Synthetic',preferred:'Sintético',kind:'preferred',note:'Synthetic editorial fixture'}];
+ const updatedGlossary=await owner.rpc('staff_save_translation_terminology',{p_expected:1,p_entries:scopedEntries,p_reason:'Add scoped browser terminology fixture'});
+ check('Owner saves applicable browser glossary fixture',!updatedGlossary.error&&updatedGlossary.data.revision===2);
+ const previewContext=await adminTestContext(users.owner.email),previewReader=await adminTestContext(users.reader.email);
+ try{
+  const pg=previewContext.pages()[0],endpoint=appOrigin+'/api/newsroom/stories/'+proposalSource+'/translation/worker/',input={resourceId:proposalSource,sourceFingerprint:proposalInitial.data.sourceFingerprint,target:'draft',mode:'full'};
+  const post=(ctx,action,data,origin=appOrigin)=>ctx.request.post(endpoint+action,{headers:{Origin:origin},data});
+  check('enabled preview rejects cross-origin request',(await post(previewContext,'preview',input,'https://invalid.example')).status()===403);
+  check('enabled preview rejects browser-supplied actor',(await post(previewContext,'preview',{...input,actor:users.owner.id})).status()===422);
+  check('enabled preview rejects route/resource mismatch',(await post(previewContext,'preview',{...input,resourceId:randomUUID()})).status()===422);
+  const realUnavailable=await post(previewContext,'preview',input);
+  check('enabled preview without connection fails closed with no source copy',realUnavailable.status()===200&&(await realUnavailable.json()).status==='unavailable');
+  const readerUnavailable=await post(previewReader,'preview',input);
+  check('reader cannot receive a worker quote',readerUnavailable.status()===403||(readerUnavailable.status()===200&&(await readerUnavailable.json()).status==='unavailable'));
+  check('execution independently blocked despite enabled worker',(await post(previewContext,'execute',{...input,requestId:randomUUID(),targetVersion:'a'.repeat(64),expectedCharacters:100,confirmed:true})).status()===404);
+  let mockQuotes=0;
+  await pg.route(endpoint+'preview',async route=>{
+   const req=route.request();if(req.method()!=='POST'||req.resourceType()!=='fetch')return route.fallback();
+   assert.deepEqual(req.postDataJSON(),input);mockQuotes++;
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'ready',targetVersion:'a'.repeat(64),expectedCharacters:100,reusedSentences:0})});
+  });
+  await pg.goto(appOrigin+'/newsroom/stories/'+proposalSource+'/translation',{waitUntil:'domcontentloaded',timeout:20000});
+  const panel=pg.locator('section').filter({has:pg.getByRole('heading',{name:/^Assisted translation$|^Traducción asistida$/})}).filter({has:pg.getByRole('button',{name:/Calculate verified character estimate|Calcular caracteres verificados/})}).last();
+  const calculate=panel.getByRole('button',{name:/Calculate verified character estimate|Calcular caracteres verificados/});
+  await calculate.waitFor({state:'visible',timeout:15000});
+  check('preview-only browser hides execution until estimate',await panel.getByRole('button',{name:/Generate separate translation proposal|Generar propuesta de traducción separada/}).count()===0);
+  await calculate.click();await panel.getByText(/Characters to reserve|Caracteres a reservar/).waitFor({state:'visible',timeout:15000});
+  check('mocked quote rendered but provider confirmation and execution remain disabled',mockQuotes===1&&await panel.getByRole('checkbox').isDisabled()&&await panel.getByRole('button',{name:/Generate separate translation proposal|Generar propuesta de traducción separada/}).isDisabled());
+  const glossaryPanel=pg.locator('section').filter({has:pg.getByRole('heading',{name:/^Applicable editorial terminology$|^Terminología editorial aplicable$/})}).last();
+  await glossaryPanel.getByText('Sintético',{exact:false}).waitFor({state:'visible',timeout:15000});
+  check('authorized browser renders scoped applicable terminology',await glossaryPanel.getByText('parking lot',{exact:true}).count()===0);
+  await pg.setViewportSize({width:390,height:844});
+  check('mobile preview and glossary remain accessible',await calculate.isVisible()&&await glossaryPanel.isVisible());
+  check('no additional reservation while preview-only server runs',sql('preview gate remains disabled',['-Atc'],"select (not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text")==='true');
+ }finally{await previewContext.close();await previewReader.close();}
  report.success=true;
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}
 finally{
