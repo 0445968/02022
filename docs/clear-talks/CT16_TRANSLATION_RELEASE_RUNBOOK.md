@@ -28,3 +28,5 @@ Status: **not approved for activation**. All steps below are release gates, not 
 Actual hosted restore, TLS/pooler, real provider smoke test, provider usage reconciliation, scoped glossary guidance in non-Owner review, arbitrary sentence/paragraph execution, richer stable alignment and complete bilingual/mobile acceptance are not established. Manual fallback remains available. 
 
 Candidate 57 adds bounded, source-scoped editorial terminology suggestions. Pending cumulative and real platform verification and formal migration adoption; keep CT_TRANSLATION_TERMINOLOGY_GUIDANCE_ENABLED=false until then. Owner-only global administration/history stays restricted. No glossary transmitted to Azure.
+
+R4aj: migration 57 adopted after 43/43 CI; selected sentence/whole verified field or sole plain paragraph proposals now implemented, pending exact successor CI. Explicit sentence selection is positional and requires all other source sentences and boundaries unchanged and unique. No complex rich text or arbitrary cross-paragraph selection. Explicit replacement of reviewed wording remains proposal-only and independently reviewed. Existing limits apply.

@@ -5,10 +5,10 @@
 import {createAzureTranslationTransport} from './azure-translation-transport.ts';
 import {executeDurableFullProposal,executeDurableIncrementalProposal,type DurableOutcome} from './translation-durable-execution.ts';
 import {estimateFullTranslation,type SavedTranslationSource,type TranslationJob,type TranslationProposal} from './translation-orchestration.ts';
-import {estimateIncrementalTranslation,type IncrementalSnapshot,type IncrementalJob} from './translation-incremental-execution.ts';
+import {estimateIncrementalTranslation,validExplicitSelection,type ExplicitTranslationSelection,type IncrementalSnapshot,type IncrementalJob} from './translation-incremental-execution.ts';
 type Target='draft'|'revision'|'poll';
 type FullCommand={requestId:string;resourceId:string;sourceFingerprint:string;targetVersion:string;target:Target;mode:'full';expectedCharacters:number;confirmed:true};
-type IncrementalCommand=Omit<FullCommand,'mode'|'target'>&{mode:'incremental';target:'revision';selectedBlocks:string[]};
+type IncrementalCommand=Omit<FullCommand,'mode'|'target'>&{mode:'incremental';target:'revision';selectedBlocks:string[];selection?:ExplicitTranslationSelection};
 export type WorkerCommand=FullCommand|IncrementalCommand;
 type QueryPort=(statement:string,parameters:readonly unknown[])=>Promise<unknown>;
 type Config=Parameters<typeof createAzureTranslationTransport>[0];
@@ -22,7 +22,7 @@ export function parseWorkerCommand(raw:unknown):WorkerCommand{
  const common=['requestId','resourceId','sourceFingerprint','targetVersion','target','mode','expectedCharacters','confirmed'];
  if(!uuid(raw.requestId)||!uuid(raw.resourceId)||!hash(raw.sourceFingerprint)||!hash(raw.targetVersion)||(typeof raw.target!=='string'||!['draft','revision','poll'].includes(raw.target))||raw.confirmed!==true||typeof raw.expectedCharacters!=='number'||!Number.isSafeInteger(raw.expectedCharacters)||raw.expectedCharacters<0||raw.expectedCharacters>50000)throw Error('Invalid translation command');
  if(raw.mode==='full'&&exact(raw,common)&&raw.expectedCharacters>0)return raw as unknown as FullCommand;
- if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks'])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length)return raw as unknown as IncrementalCommand;
+ if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks',...(Object.hasOwn(raw,'selection')?['selection']:[])])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length&&(!Object.hasOwn(raw,'selection')||(raw.selectedBlocks.length===1&&validExplicitSelection(raw.selection))))return raw as unknown as IncrementalCommand;
  throw Error('Invalid translation command');
 }
 const LOAD_FULL='select ct_translation_worker_private.load_full_translation_execution($1::uuid,$2::text,$3::uuid,$4::text) as result';
@@ -32,13 +32,13 @@ const RESERVE='select ct_translation_worker_private.reserve_full_translation_exe
 // a JSONB-typed driver parameter would JSON.stringify the string a second time.
 const STORE='select ct_translation_worker_private.store_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::text::jsonb) as result';
 export const translationWorkerStatements=Object.freeze([LOAD_FULL,LOAD_REVISION,RESERVE,STORE]);
-export type PreviewCommand={resourceId:string;sourceFingerprint:string;target:Target;mode:'full'}|{resourceId:string;sourceFingerprint:string;target:'revision';mode:'incremental';selectedBlocks:string[]};
+export type PreviewCommand={resourceId:string;sourceFingerprint:string;target:Target;mode:'full'}|{resourceId:string;sourceFingerprint:string;target:'revision';mode:'incremental';selectedBlocks:string[];selection?:ExplicitTranslationSelection};
 export type PreviewOutcome={status:'ready';targetVersion:string;expectedCharacters:number;reusedSentences:number}|{status:'invalid'|'unavailable'|'stale'|'manual_review'|'no_send_required'};
 export function parseWorkerPreview(raw:unknown):PreviewCommand{
  const common=['resourceId','sourceFingerprint','target','mode'];
  if(!record(raw)||!uuid(raw.resourceId)||!hash(raw.sourceFingerprint)||typeof raw.target!=='string'||!['draft','revision','poll'].includes(raw.target))throw Error('Invalid translation preview');
  if(raw.mode==='full'&&exact(raw,common))return raw as PreviewCommand;
- if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks'])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length)return raw as PreviewCommand;
+ if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks',...(Object.hasOwn(raw,'selection')?['selection']:[])])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length&&(!Object.hasOwn(raw,'selection')||(raw.selectedBlocks.length===1&&validExplicitSelection(raw.selection))))return raw as PreviewCommand;
  throw Error('Invalid translation preview');
 }
 /** Private read-only quote; no provider config, reserve, copy response or write.
@@ -56,7 +56,7 @@ export function createTranslationWorkerPreview(query:QueryPort,maxCharacters:num
   const targetVersion=snapshot.targetVersion;
   if(cmd.mode==='incremental'){
    // No request is reserved during preview; the placeholder never leaves this planner.
-   const job:IncrementalJob={requestId:'00000000-0000-0000-0000-000000000000',resourceId:cmd.resourceId,kind:'story',sourceFingerprint:cmd.sourceFingerprint,targetVersion,selectedBlocks:cmd.selectedBlocks,expectedCharacters:0,confirmed:true};
+   const job:IncrementalJob={requestId:'00000000-0000-0000-0000-000000000000',resourceId:cmd.resourceId,kind:'story',sourceFingerprint:cmd.sourceFingerprint,targetVersion,selectedBlocks:cmd.selectedBlocks,selection:cmd.selection,expectedCharacters:0,confirmed:true};
    const result=estimateIncrementalTranslation(snapshot as unknown as IncrementalSnapshot,job,maxCharacters);
    if(result.status!=='ready')return {status:result.status};
    return {status:'ready',targetVersion,expectedCharacters:result.characters,reusedSentences:result.reused};
@@ -91,7 +91,7 @@ export function createTranslationWorker(query:QueryPort,config:Config,fetchPort:
    throw Error('Storage unverified');
   };
   if(cmd.mode==='incremental'){
-   const i:IncrementalJob={...job,kind:'story',selectedBlocks:cmd.selectedBlocks,expectedCharacters:cmd.expectedCharacters,confirmed:true};
+   const i:IncrementalJob={...job,kind:'story',selectedBlocks:cmd.selectedBlocks,selection:cmd.selection,expectedCharacters:cmd.expectedCharacters,confirmed:true};
    return executeDurableIncrementalProposal(i,{loadCurrent:async j=>await query(LOAD_REVISION,[actor,j.resourceId,j.sourceFingerprint]) as IncrementalSnapshot,reserve,translateBatch,store},maxCharacters);
   }
   return executeDurableFullProposal({...job,expectedCharacters:cmd.expectedCharacters,confirmed:true},{loadCurrent:async j=>await query(LOAD_FULL,[actor,cmd.target,j.resourceId,j.sourceFingerprint]) as SavedTranslationSource,reserve,translateBatch,store},maxCharacters);

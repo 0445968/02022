@@ -6,15 +6,20 @@
 import {prepareTranslation,type TranslationCopy,type TranslationLocale,type TranslationRequest} from './story-translation-contract.ts';
 import {planTranslation,parseProviderResults} from './translation-provider-contract.ts';
 import {planVerifiedPlainBlock,type VerifiedStoredPair} from './translation-memory-reuse-contract.ts';
-import type {SentencePlanItem} from './incremental-translation-contract.ts';
+import {splitEditorialSentences,type SentencePlanItem} from './incremental-translation-contract.ts';
 import type {TranslationJob,TranslationPorts} from './translation-orchestration.ts';
 const fields=['headline','shortTitle','subheadline','summary','seoTitle','seoDescription','imageCaption'] as const;
 type Field=typeof fields[number];
 type Path=[Field]|['body','content',0,'content',0];
 type AlignedRow={blockId:string;path:Path;currentSource:string;previousSource:string;previousTarget:string;pairs:VerifiedStoredPair[]};
-type PlannedBlock={path:Path;items:SentencePlanItem[];row:AlignedRow};
+type PlannedBlock={path:Path;items:SentencePlanItem[];row:AlignedRow;explicitSeparators?:string[]};
+export type ExplicitTranslationSelection={sentenceIndex:number|null};
+export function validExplicitSelection(raw:unknown):raw is ExplicitTranslationSelection{
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==1||!Object.hasOwn(raw,'sentenceIndex'))return false;
+ const n=(raw as Record<string,unknown>).sentenceIndex;return n===null||(typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<100);
+}
 export type IncrementalSnapshot={resourceId:string;sourceFingerprint:string;targetVersion:string;sourceLocale:TranslationLocale;source:TranslationCopy;target:TranslationCopy;memory:{sourceFingerprint:string;rows:AlignedRow[]}};
-export type IncrementalJob=TranslationJob&{kind:'story';selectedBlocks:string[];expectedCharacters:number;confirmed:true};
+export type IncrementalJob=TranslationJob&{kind:'story';selectedBlocks:string[];selection?:ExplicitTranslationSelection;expectedCharacters:number;confirmed:true};
 export type IncrementalPorts={loadCurrent:(job:IncrementalJob)=>Promise<IncrementalSnapshot>;reserve:TranslationPorts['reserve'];translateBatch:TranslationPorts['translateBatch']};
 export type IncrementalOutcome={status:'ready';copy:TranslationCopy;reservedCharacters:number;reused:number}|{status:'invalid'|'unavailable'|'stale'|'manual_review'|'no_send_required'|'estimate_changed'|'duplicate'|'budget_denied'|'provider_failed';reservedCharacters:number}|{status:'reservation_uncertain';reservedCharacters:null};
 const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -42,11 +47,31 @@ function build(s:IncrementalSnapshot,j:IncrementalJob){
   if(!r||!blockId(r.blockId)||!validPath(r.path)||seenIds.has(r.blockId)||seenPaths.has(JSON.stringify(r.path)))throw Error('Invalid alignment');
   seenIds.add(r.blockId);seenPaths.add(JSON.stringify(r.path));
  }
+ if(j.selection!==undefined&&(!validExplicitSelection(j.selection)||j.selectedBlocks.length!==1))throw Error('Invalid explicit selection');
  const blocks:PlannedBlock[]=[];const segments:TranslationRequest['segments']=[];let reused=0,review=0;
  for(const id of j.selectedBlocks){
   const row=s.memory.rows.find(r=>r.blockId===id);
   if(!row||at(s.source,row.path)!==row.currentSource||at(s.target,row.path)!==row.previousTarget)throw Error('Unverified current target');
   const {plan}=planVerifiedPlainBlock(id,row.previousSource,row.previousTarget,row.currentSource,s.sourceLocale==='es'?'es-CO':'en',s.sourceLocale==='es'?'en':'es-CO',row.pairs,50000);
+  if(j.selection!==undefined){
+   // A deliberate whole-field proposal may replace selected human text, but
+   // the current target must still equal its independently approved baseline.
+   // Single-sentence replacement requires exact positional correspondence of
+   // every OTHER sentence and unique source wording. Never guess after moves,
+   // additions, deletions, duplicate matches or unselected changes.
+   const index=j.selection.sentenceIndex;
+   let items:SentencePlanItem[],explicitSeparators:string[];
+   if(index===null){items=[{blockId:id,index:0,source:row.currentSource,separator:'',mode:'translate',translation:null}];explicitSeparators=[''];}
+   else{
+    const current=splitEditorialSentences(row.currentSource,s.sourceLocale==='es'?'es-CO':'en');
+    if(current.length!==row.pairs.length||index>=current.length||new Set(current.map(x=>x.source)).size!==current.length||new Set(row.pairs.map(x=>x.source)).size!==row.pairs.length||current.some((v,i)=>i!==index&&(v.source!==row.pairs[i].source||v.separator!==row.pairs[i].sourceSeparator)))throw Error('Ambiguous sentence selection');
+    items=current.map((v,i)=>({blockId:id,index:i,source:v.source,separator:v.separator,mode:i===index?'translate':'reuse',translation:i===index?null:row.pairs[i].translation}));
+    explicitSeparators=row.pairs.map(p=>p.targetSeparator);reused+=current.length-1;
+   }
+   blocks.push({path:row.path,items,row,explicitSeparators});
+   for(const item of items)if(item.mode==='translate')segments.push({id:String(segments.length),text:item.source});
+   continue;
+  }
   blocks.push({path:row.path,items:plan.items,row});
   reused+=plan.reused;review+=plan.reviewRequired;
   // Removing a sentence is a manual operation until zero-cost proposal storage
@@ -67,7 +92,7 @@ export function estimateIncrementalTranslation(snapshot:IncrementalSnapshot,job:
 }
 export async function executeIncrementalProposal(job:IncrementalJob,ports:IncrementalPorts,maxCharacters:number):Promise<IncrementalOutcome>{
  const fail=(status:Exclude<IncrementalOutcome['status'],'ready'|'reservation_uncertain'>,reservedCharacters=0):IncrementalOutcome=>({status,reservedCharacters});
- if(!job||job.kind!=='story'||!uuid(job.requestId)||!uuid(job.resourceId)||!hash(job.sourceFingerprint)||typeof job.targetVersion!=='string'||!job.targetVersion.length||job.targetVersion.length>128||job.confirmed!==true||!Array.isArray(job.selectedBlocks)||job.selectedBlocks.length<1||job.selectedBlocks.length>100||!job.selectedBlocks.every(blockId)||new Set(job.selectedBlocks).size!==job.selectedBlocks.length||!Number.isSafeInteger(job.expectedCharacters)||job.expectedCharacters<0||!Number.isSafeInteger(maxCharacters)||maxCharacters<1||maxCharacters>50000)return fail('invalid');
+ if(!job||job.kind!=='story'||!uuid(job.requestId)||!uuid(job.resourceId)||!hash(job.sourceFingerprint)||typeof job.targetVersion!=='string'||!job.targetVersion.length||job.targetVersion.length>128||job.confirmed!==true||!Array.isArray(job.selectedBlocks)||job.selectedBlocks.length<1||job.selectedBlocks.length>100||!job.selectedBlocks.every(blockId)||new Set(job.selectedBlocks).size!==job.selectedBlocks.length||(job.selection!==undefined&&(!validExplicitSelection(job.selection)||job.selectedBlocks.length!==1))||!Number.isSafeInteger(job.expectedCharacters)||job.expectedCharacters<0||!Number.isSafeInteger(maxCharacters)||maxCharacters<1||maxCharacters>50000)return fail('invalid');
  let snapshot:IncrementalSnapshot;
  try{snapshot=await ports.loadCurrent(job);}catch{return fail('unavailable');}
  if(!matches(snapshot,job))return fail('stale');
@@ -101,7 +126,7 @@ export async function executeIncrementalProposal(job:IncrementalJob,ports:Increm
     // Preserve approved sentence text exactly. Preserve original target spacing
     // where the source boundary is unchanged; new boundaries use source spacing.
     const prior=b.row.pairs.find(p=>p.source===item.source&&p.translation===item.translation);
-    const separator=prior&&prior.sourceSeparator===item.separator&&((i===b.items.length-1)===(!prior.sourceSeparator))?prior.targetSeparator:item.separator;
+    const separator=b.explicitSeparators?b.explicitSeparators[i]:prior&&prior.sourceSeparator===item.separator&&((i===b.items.length-1)===(!prior.sourceSeparator))?prior.targetSeparator:item.separator;
     return value+separator;
    }).join('');
    set(result,b.path,text);

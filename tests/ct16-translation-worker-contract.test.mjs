@@ -44,3 +44,10 @@ test('incremental quote and execution share exact changed sentence with reviewed
  assert.deepEqual(await run(actor,{...input,requestId:cmd.requestId,targetVersion:estimate.targetVersion,expectedCharacters:estimate.expectedCharacters,confirmed:true}),{status:'stored',reservedCharacters:changed.length});
  assert.deepEqual(calls,['load','load','reserve','load','send','load','store']);
 });
+
+test('explicit selection requires a single verified revision block and strict bounded index',()=>{
+ const input={resourceId:cmd.resourceId,sourceFingerprint:cmd.sourceFingerprint,target:'revision',mode:'incremental',selectedBlocks:['body'],selection:{sentenceIndex:1}};
+ assert.deepEqual(parseWorkerPreview(input),input);assert.equal(parseWorkerPreview({...input,selection:{sentenceIndex:null}}).selection.sentenceIndex,null);
+ for(const bad of [{selection:{sentenceIndex:-1}},{selection:{sentenceIndex:100}},{selection:{sentenceIndex:1,source:'arbitrary copy'}},{selectedBlocks:['body','headline']},{target:'poll'},{selection:null}])assert.throws(()=>parseWorkerPreview({...input,...bad}));
+ assert.deepEqual(parseWorkerCommand({...input,requestId:cmd.requestId,targetVersion:cmd.targetVersion,expectedCharacters:19,confirmed:true}).selection,{sentenceIndex:1});
+});

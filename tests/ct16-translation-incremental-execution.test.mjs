@@ -10,3 +10,18 @@ test('stale target, changed manual text and absent alignment fail closed before 
 test('estimate mismatch, duplicate reservation and unconfirmed intent never send',async()=>{for(const mode of ['estimate','duplicate','confirm']){const {calls,ports}=fixture();if(mode==='duplicate')ports.reserve=async()=>{calls.push('reserve');return 'duplicate';};const j={...job,...(mode==='estimate'?{expectedCharacters:99}:mode==='confirm'?{confirmed:false}:{})};const r=await executeIncrementalProposal(j,ports,500);assert.equal(r.status,mode==='estimate'?'estimate_changed':mode==='duplicate'?'duplicate':'invalid');assert.ok(!calls.includes('send'));}});
 test('unchanged content requires zero sends; deletion-only requires manual review',async()=>{for(const deleted of [false,true]){const {saved,calls,ports}=fixture();const value=deleted?'The council met.':old;saved.source.body.content[0].content[0].text=value;saved.memory.rows[0].currentSource=value;const r=await executeIncrementalProposal({...job,expectedCharacters:0},ports,500);assert.equal(r.status,deleted?'manual_review':'no_send_required');assert.deepEqual(calls,['load']);}});
 test('revocation and storage version changes prevent provider transfer or proposal',async()=>{for(const changedAt of [2,3]){const {saved,calls,ports}=fixture();let n=0;ports.loadCurrent=async()=>({...structuredClone(saved),targetVersion:++n===changedAt?'v2':'v1'});const r=await executeIncrementalProposal(job,ports,500);assert.equal(r.status,'stale');assert.equal(r.reservedCharacters,changed.length);assert.equal(calls.includes('send'),changedAt===3);}});
+
+test('explicit one-sentence retranslation sends only selected source and keeps reviewed target separators',async()=>{
+ const {saved,calls,ports}=fixture();saved.memory.rows[0].pairs[1].manuallyEdited=true;
+ const selected={...job,selection:{sentenceIndex:1}};
+ const r=await executeIncrementalProposal(selected,ports,500);assert.equal(r.status,'ready');assert.equal(r.reused,1);assert.equal(r.copy.headline,'Titular humano');assert.equal(r.copy.body.content[0].content[0].text,'El concejo se reunió. La votación fue de seis.');assert.deepEqual(calls,['load','reserve','load','send','load']);
+});
+test('explicit sentence selection cannot guess after other changes, duplicate wording or changed target',async()=>{
+ for(const mode of ['other','duplicate','target','length']){const {saved,calls,ports}=fixture();const row=saved.memory.rows[0];if(mode==='target')saved.target.body.content[0].content[0].text='Otra revisión humana.';else{const text=mode==='other'?'The mayor met. '+changed:mode==='duplicate'?'The council met. The council met.':'Extra sentence. The council met. '+changed;row.currentSource=text;saved.source.body.content[0].content[0].text=text;}
+ const r=await executeIncrementalProposal({...job,selection:{sentenceIndex:1}},ports,500);assert.equal(r.status,'manual_review');assert.deepEqual(calls,['load']);}
+});
+test('explicit whole paragraph proposal uses only that paragraph and never changes unselected fields',async()=>{
+ const {saved,ports}=fixture(),text=saved.memory.rows[0].currentSource;
+ ports.reserve=async(_,n)=>{assert.equal(n,text.length);return 'reserved';};ports.translateBatch=async batch=>{assert.deepEqual(batch.body,[{Text:text}]);return [{translations:[{text:'El concejo se reunió. La votación fue de seis.',to:'es'}]}];};
+ const r=await executeIncrementalProposal({...job,selection:{sentenceIndex:null},expectedCharacters:text.length},ports,500);assert.equal(r.status,'ready');assert.equal(r.copy.headline,'Titular humano');assert.equal(r.copy.body.content[0].content[0].text,'El concejo se reunió. La votación fue de seis.');
+});
