@@ -108,6 +108,7 @@ try{
  mark('CT16 separately staged translation budget and memory rehearsal');
  apply('supabase/staged/ct16_translation_budget.sql');
  apply('supabase/staged/ct16_translation_memory.sql');
+ apply('supabase/staged/ct16_translation_proposals.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{
@@ -222,7 +223,7 @@ try{
   CT_WRITER_DRAFT_CREATION_ENABLED:'true',CT_STORY_REVIEW_ENABLED:'true',
   CT_STAFF_ADMIN_MUTATIONS_ENABLED:'true',CT_READER_COMMUNICATIONS_ENABLED:'true',
   CT_EDITORIAL_CALENDAR_ENABLED:'true',CT_POLLS_ENABLED:'true',CT_PUBLIC_POLLS_ENABLED:'true',CT_REVIEW_INBOX_ENABLED:'true',CT_STORY_ASSIGNMENTS_ENABLED:'true',
-  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
+  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
   CT_REVIEWED_PUBLICATION_ENABLED:'true',CT_REVIEWED_SCHEDULING_ENABLED:'true',CT_STAFF_INVITATIONS_ENABLED:'true',CT_STAFF_PRESET_MUTATIONS_ENABLED:'true',CT_STAFF_OVERRIDE_MUTATIONS_ENABLED:'true',CT_STAFF_BYLINE_REVIEW_ENABLED:'true'
  };
  const appEnv={...process.env,...flags,NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY};
@@ -1182,6 +1183,28 @@ try{
   check('reviewed translated story publishes (HTTP '+published.status()+')',published.status()===200);
   const publicPair=await anonymous.rpc('public_story_translation_pairs',{p_ids:[storyIds.public,id]});
   check('approved translation pair visible through public projection',!publicPair.error&&publicPair.data.length===2&&publicPair.data.some(x=>x.storyId===storyIds.public&&x.counterpart?.id===id));
+  const current=(await owner.rpc('staff_read_story_translation',{p_story:storyIds.public})).data;
+  const candidateArgs={p_source:storyIds.public,p_expected:current.sourceFingerprint};
+  const deniedCandidate=await owner.rpc('staff_read_alignment_candidates',candidateArgs);
+  check('publisher cannot approve its own alignment',deniedCandidate.error?.code==='42501');
+  const editorClient=users.editor.client;
+  const candidates=await editorClient.rpc('staff_read_alignment_candidates',candidateArgs);
+  check('independent reviewer reads actual alignment candidates',!candidates.error&&candidates.data.rows.some(r=>r.blockId==='headline'&&!r.approved));
+  const reviewerPage=translationEditor.pages()[0],alignEndpoint=url+'/alignment';
+  await reviewerPage.route(alignEndpoint,route=>{
+   const req=route.request();if(req.url()===alignEndpoint&&req.method()==='POST'&&req.resourceType()==='fetch')return route.continue();return route.fallback();
+  });
+  await reviewerPage.goto(appOrigin+'/newsroom/stories/'+storyIds.public+'/translation',{waitUntil:'domcontentloaded',timeout:20000});
+  await reviewerPage.getByRole('heading',{name:/Approve sentence alignment|Aprobar alineación de oraciones/}).waitFor({state:'visible',timeout:15000});
+  const alignCheck=reviewerPage.getByRole('checkbox',{name:/I verified every sentence pair|Verifiqué cada par de oraciones/});
+  await alignCheck.check({timeout:15000});
+  const alignButton=reviewerPage.getByRole('button',{name:/^Approve alignment$|^Aprobar alineación$/});
+  const [alignmentResponse]=await Promise.all([reviewerPage.waitForResponse(r=>r.url()===alignEndpoint&&r.request().method()==='POST',{timeout:15000}),alignButton.click()]);
+  check('reviewer browser approves saved sentence alignment (HTTP '+alignmentResponse.status()+')',alignmentResponse.status()===200&&(await alignmentResponse.json()).approved===true);
+  const memory=await owner.rpc('staff_read_translation_memory_preview',candidateArgs);
+  check('approved alignment visible in scoped actual memory',!memory.error&&memory.data.rows.some(r=>r.blockId==='headline'&&r.pairs.every(p=>p.manuallyEdited===true)));
+  const deniedMemory=await reader.rpc('staff_read_translation_memory_preview',candidateArgs);
+  check('reader denied historical translation memory',!!deniedMemory.error);
   const readerPage=translationReader.pages()[0];
   await readerPage.goto(appOrigin+'/es/article/ct15-public',{waitUntil:'domcontentloaded',timeout:20000});
   await readerPage.getByRole('heading',{name:'CT16 traducción sintética',exact:true}).waitFor({state:'visible',timeout:15000});

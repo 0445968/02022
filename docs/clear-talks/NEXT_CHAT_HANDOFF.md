@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4u; version-bound separate translation proposal storage
+
+## CT16 R4u — version-bound separate proposal storage and real reviewer approval tests
+
+Exact predecessor 79b510b185705867a95ffc3073186e630bed4d3f all 43/43 workflows passed, cumulative 46114447936 and real 46114448016 success. Budget 50 and memory 51 were tested separately staged; generate exact verified budget migration artifact with pinned CLI after cumulative success for next adoption; keep manifest 49 until exact artifact verification. Candidate 52 supabase/staged/ct16_translation_proposals.sql private RLS tables bind reservation request to target ID, revision, exact target fingerprint/timestamp, and store separate proposed copy; private invoker functions lock linked pair, require current verified actor scoped edit/view on both, eligible source and unpublished target draft, no working revisions/pending review/schedule, reserve budget atomically, reject replay mismatch/stale target, protect existing draft. No direct grants including service_role, no provider network, no actual article apply, no published target revisions or poll proposal storage yet. Trusted caller must run existing structural/provider contract before storage; SQL shape check is not standalone rich-text sanitization. Rollback tests for disabled gate, reservation/replay, separate copy, stale target, ACL. Real script enables alignment/preview flags only in disposable app, exact endpoint page-local POST guard, actual reviewer candidate/read/confirmation and scoped memory, owner/reader denial. Next exact CI, adopt generated 50 and generate 51, secure proposal retrieval/explicit apply and full review gates. No hosted changes or Azure activation.
+
+---
 # CURRENT — CT16 R4t; explicit reviewer alignment interface
 
 ## CT16 R4t — explicit independent reviewer alignment interface

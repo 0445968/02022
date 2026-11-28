@@ -57,6 +57,32 @@ begin
  if (select status from public.stories where id=target)<>'published' then raise exception 'Independent publication failed';end if;
 end;$fn$;
 reset role;
+-- Separate disposable draft pair for private proposal reservation/storage.
+do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='b1500000-0000-4000-8000-000000000002';target uuid; sf text; tf text; updated timestamptz; rev integer; rq uuid:=gen_random_uuid(); result jsonb; copy jsonb:='{"headline":"Propuesta","shortTitle":null,"subheadline":null,"summary":null,"seoTitle":null,"seoDescription":null,"imageCaption":null,"body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Texto propuesto."}]}]}}';role_name text;begin
+ if to_regprocedure('newsroom_private.reserve_story_proposal(uuid,uuid,uuid,text,uuid,text,timestamptz,integer,integer)') is not null then
+  begin
+   perform set_config('request.jwt.claim.sub',actor::text,true);
+   sf:=newsroom_private.translation_source_fingerprint(source);
+   result:=public.staff_create_story_translation(source,sf,'Borrador protegido',gen_random_uuid(),'Synthetic separate proposal fixture');
+   target:=(result->>'targetId')::uuid;rev:=(result->>'revision')::integer;updated:=(result->>'targetUpdatedAt')::timestamptz;tf:=newsroom_private.translation_source_fingerprint(target);
+   begin perform newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100);raise exception 'Disabled proposal budget allowed';exception when insufficient_privilege then null;end;
+   update newsroom_private.translation_budget_settings set enabled=true where singleton;
+   result:=newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100);
+   if result->>'reserved' is distinct from 'true' then raise exception 'Bound proposal not reserved';end if;
+   if newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Duplicate bound proposal authorized';end if;
+   if not newsroom_private.store_story_proposal(rq,actor,copy) then raise exception 'Proposal not stored';end if;
+   if newsroom_private.store_story_proposal(rq,actor,copy) then raise exception 'Proposal replay duplicated';end if;
+   begin perform newsroom_private.store_story_proposal(rq,actor,jsonb_set(copy,'{headline}','"Other"'));raise exception 'Conflicting proposal accepted';exception when serialization_failure then null;end;
+   if (select headline from public.stories where id=target) is distinct from 'Borrador protegido' then raise exception 'Human draft overwritten';end if;
+   update public.stories set headline='Human revision',updated_by=actor where id=target;
+   begin perform newsroom_private.store_story_proposal(rq,actor,copy);raise exception 'Stale target accepted';exception when serialization_failure then null;end;
+   foreach role_name in array array['anon','authenticated','service_role'] loop
+    if has_table_privilege(role_name,'newsroom_private.translation_story_proposals','SELECT,INSERT,UPDATE,DELETE') or has_function_privilege(role_name,'newsroom_private.store_story_proposal(uuid,uuid,jsonb)','EXECUTE') then raise exception 'Private proposal exposed';end if;
+   end loop;
+   raise exception 'Restore synthetic proposal fixture' using errcode='P4322';
+  exception when sqlstate 'P4322' then null;end;
+ end if;
+end;$fn$;
 -- Trusted baseline capture is tested only when the separately staged schema
 -- is present. No API role can write a baseline or verified alignment.
 do $fn$
