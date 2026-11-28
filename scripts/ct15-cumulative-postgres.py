@@ -48,19 +48,20 @@ try:
     manifest = (ROOT / "docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md").read_text()
     forward = re.findall(r"^\d+\. `(supabase/migrations/202611[^\x60]+\.sql)`$", manifest, re.M)
     actual = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "supabase/migrations").glob("202611*.sql"))
-    assert forward == actual and len(forward) == 57, "Forward manifest mismatch"
-    assert forward[-11] == "supabase/migrations/20261128005941_ct16_poll_translations.sql"
-    assert forward[-10] == "supabase/migrations/20261128030244_ct16_linked_poll_placements.sql"
-    assert forward[-9] == "supabase/migrations/20261128053207_ct16_translation_retirement.sql"
-    assert forward[-8] == "supabase/migrations/20261128153350_ct16_translation_budget.sql"
-    assert forward[-7] == "supabase/migrations/20261128155239_ct16_translation_memory.sql"
-    assert forward[-6] == "supabase/migrations/20261128160342_ct16_translation_proposals.sql"
-    assert forward[-5] == "supabase/migrations/20261128165522_ct16_translation_revision_proposals.sql"
-    assert forward[-4] == "supabase/migrations/20261128171420_ct16_translation_poll_proposals.sql"
-    assert forward[-3] == "supabase/migrations/20261128173908_ct16_translation_revision_execution.sql"
-    assert forward[-2] == "supabase/migrations/20261128180231_ct16_translation_worker_role.sql"
-    assert forward[-1] == "supabase/migrations/20261128185138_ct16_translation_terminology_guidance.sql"
-    for path, staged in zip(forward[-11:], ["ct16_poll_translations.sql","ct16_linked_poll_placements.sql","ct16_translation_retirement.sql","ct16_translation_budget.sql","ct16_translation_memory.sql","ct16_translation_proposals.sql","ct16_translation_revision_proposals.sql","ct16_translation_poll_proposals.sql","ct16_translation_revision_execution.sql","ct16_translation_worker_role.sql","ct16_translation_terminology_guidance.sql"]):
+    assert forward == actual and len(forward) == 58, "Forward manifest mismatch"
+    assert forward[-12] == "supabase/migrations/20261128005941_ct16_poll_translations.sql"
+    assert forward[-11] == "supabase/migrations/20261128030244_ct16_linked_poll_placements.sql"
+    assert forward[-10] == "supabase/migrations/20261128053207_ct16_translation_retirement.sql"
+    assert forward[-9] == "supabase/migrations/20261128153350_ct16_translation_budget.sql"
+    assert forward[-8] == "supabase/migrations/20261128155239_ct16_translation_memory.sql"
+    assert forward[-7] == "supabase/migrations/20261128160342_ct16_translation_proposals.sql"
+    assert forward[-6] == "supabase/migrations/20261128165522_ct16_translation_revision_proposals.sql"
+    assert forward[-5] == "supabase/migrations/20261128171420_ct16_translation_poll_proposals.sql"
+    assert forward[-4] == "supabase/migrations/20261128173908_ct16_translation_revision_execution.sql"
+    assert forward[-3] == "supabase/migrations/20261128180231_ct16_translation_worker_role.sql"
+    assert forward[-2] == "supabase/migrations/20261128185138_ct16_translation_terminology_guidance.sql"
+    assert forward[-1] == "supabase/migrations/20261128191247_ct16_translation_budget_controls.sql"
+    for path, staged in zip(forward[-12:], ["ct16_poll_translations.sql","ct16_linked_poll_placements.sql","ct16_translation_retirement.sql","ct16_translation_budget.sql","ct16_translation_memory.sql","ct16_translation_proposals.sql","ct16_translation_revision_proposals.sql","ct16_translation_poll_proposals.sql","ct16_translation_revision_execution.sql","ct16_translation_worker_role.sql","ct16_translation_terminology_guidance.sql","ct16_translation_budget_controls.sql"]):
         assert (ROOT / path).read_bytes() == (ROOT / "supabase/staged" / staged).read_bytes(), "Adopted migration differs from rehearsed source"
     apply("tests/fixtures/ct15-local-legacy-platform.sql")
     legacy = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "supabase/migrations").glob("20260*.sql"))
@@ -77,7 +78,6 @@ try:
     apply("tests/fixtures/ct15-local-legacy-seed.sql")
     for path in forward:
         apply(path)
-    apply("supabase/staged/ct16_translation_budget_controls.sql")
     apply("tests/ct15-cumulative-postgres.sql")
     apply("tests/ct16-story-types-postgres.sql")
     apply("tests/ct16-work-assignments-postgres.sql")

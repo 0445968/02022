@@ -36,3 +36,5 @@ R4aj additional disposable browser test: restart built application with preview 
 R4ak: added proposal-review target gate and poll manual edit lock during execution. Prior enabled-preview browser assertions passed, final SQL command argument corrected with pre/post reservation count check. Exact successor CI required.
 
 R4ak: candidate 58 Owner cap controls permit only revision-bound character limit edits; never enable budget/spending, never refund historical reservations. Default-off until adopted and tested. Exact successor CI required.
+
+R4al: migration 58 adopted after 43/43 exact predecessor CI, including actual Owner browser cap changes and unchanged preview reservations. No provider call or hosted worker login. The review environment currently has only the earlier 38 forward migrations; see CT16_CONSOLIDATED_ACCEPTANCE.md for the next hosted review-only gates. Explicit sentence/paragraph retranslation is implemented only for verified supported scope; complex alignment remains manual. No new feature expansion unless review findings require it.
