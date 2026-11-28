@@ -9,6 +9,9 @@ import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
 import {resolve,basename} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createClient} from '@supabase/supabase-js';
+import postgres from 'postgres';
+import {createWorkerQuery} from '../lib/permissions/translation-worker-query.ts';
+import {createTranslationWorker,createTranslationWorkerPreview} from '../lib/permissions/translation-worker-contract.ts';
 import {PROPOSED_STAFF_ROLE_GRANTS} from '../lib/permissions/role-presets.ts';
 
 assert.equal(process.env.CI,'true');
@@ -1328,12 +1331,36 @@ try{
   check('real owner reads poll translation setup',!readTranslation.error&&readTranslation.data.revision===0);
   const fp=readTranslation.data.sourceFingerprint;
   const action=(client,revision,action,copy,reason)=>client.rpc('staff_change_poll_translation',{p_id:pollState.id,p_expected:revision,p_fingerprint:fp,p_action:action,p_copy:copy,p_reason:reason});
-  // Test-only trusted storage, no provider request. Existing real review and
-  // ballot lifecycle below now consumes the draft saved through the proposal UI.
+  // Actual isolated PostgreSQL login and parameterized adapter, synthetic provider only.
+  // This fixture is disposable, never provisioned in hosted environments.
   const pollRequest=randomUUID(),pollId=pollState.id,proposed={question:'CT16 pregunta sintética',options:['Opción A','Opción B']};
-  sql('synthetic poll proposal',['-f','-'],"begin;\nupdate newsroom_private.translation_budget_settings set enabled=true where singleton;\n"+
-   "select newsroom_private.reserve_poll_proposal("+uuid(pollRequest)+","+uuid(users.owner.id)+","+uuid(pollId)+","+quote(fp)+",newsroom_private.poll_proposal_version("+uuid(users.owner.id)+","+uuid(pollId)+","+quote(fp)+"),100);\n"+
-   "select newsroom_private.store_poll_proposal("+uuid(pollRequest)+","+uuid(users.owner.id)+","+quote(JSON.stringify(proposed))+"::jsonb);\nupdate newsroom_private.translation_budget_settings set enabled=false where singleton;\ncommit;");
+  const workerPassword=randomBytes(32).toString('hex');creds.push(workerPassword);
+  mark('isolated translation driver preview and synthetic execution');
+  sql('local restricted login',['-f','-'],"create role ct_translation_worker_login login inherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls password "+quote(workerPassword)+"; grant ct_translation_worker to ct_translation_worker_login; update newsroom_private.translation_budget_settings set enabled=true where singleton;");
+  const workerDb=postgres({host:db.hostname,port:54322,database:'postgres',user:'ct_translation_worker_login',password:workerPassword,ssl:false,max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5,onnotice:()=>{},debug:false});
+  try{
+   const workerQuery=createWorkerQuery(workerDb),preview=createTranslationWorkerPreview(workerQuery,20000),input={resourceId:pollId,sourceFingerprint:fp,target:'poll',mode:'full'};
+   const quoteResult=await preview(users.owner.id,input);
+   const expected=[readTranslation.data.sourceQuestion,...readTranslation.data.sourceOptions].reduce((n,v)=>n+v.length,0);
+   check('restricted driver returns exact saved poll quote',quoteResult.status==='ready'&&quoteResult.expectedCharacters===expected);
+   check('restricted driver denies reader source access',(await preview(users.reader.id,input)).status==='unavailable');
+   await assert.rejects(workerDb`select * from newsroom_private.translation_budget_reservations limit 1`);
+   await assert.rejects(workerQuery('select * from auth.users',[]));
+   check('restricted driver cannot query private tables or arbitrary SQL',true);
+   let sends=0;
+   const run=createTranslationWorker(workerQuery,{approved:true,resourceName:'ct-test-resource',region:'eastus',key:'synthetic_not_a_real_secret_1234',timeoutMs:1000},async(_url,init)=>{
+    sends++;assert.deepEqual(JSON.parse(init.body),[readTranslation.data.sourceQuestion,...readTranslation.data.sourceOptions].map(Text=>({Text})));
+    return new Response(JSON.stringify([proposed.question,...proposed.options].map(text=>({translations:[{text,to:'es'}]}))),{headers:{'content-type':'application/json'}});
+   },20000);
+   const command={...input,requestId:pollRequest,targetVersion:quoteResult.targetVersion,expectedCharacters:quoteResult.expectedCharacters,confirmed:true};
+   check('real worker rejects changed estimate without sending',(await run(users.owner.id,{...command,expectedCharacters:expected+1})).status==='estimate_changed'&&sends===0);
+   const result=await run(users.owner.id,command);
+   check('real restricted worker reserves and stores separate proposal (status '+result.status+')',result.status==='stored'&&result.reservedCharacters===expected&&sends===1);
+   check('real worker replay cannot send again',(await run(users.owner.id,command)).status==='duplicate'&&sends===1);
+  }finally{
+   await workerDb.end({timeout:2});
+   sql('disable local worker and remove login',['-f','-'],"update newsroom_private.translation_budget_settings set enabled=false where singleton; revoke ct_translation_worker from ct_translation_worker_login; drop role ct_translation_worker_login;");
+  }
   const privatePollProposal=await owner.rpc('staff_read_poll_proposal',{p_id:pollId});
   check('actual poll proposal bound to empty target draft',!privatePollProposal.error&&privatePollProposal.data?.requestId===pollRequest&&privatePollProposal.data.revision===0);
   const otherPollProposal=await users.editor.client.rpc('staff_read_poll_proposal',{p_id:pollId});
@@ -1343,6 +1370,8 @@ try{
    const oc=await adminTestContext(users.owner.email);pollContexts.push(oc);
    const rc=await adminTestContext(users.reader.email);pollContexts.push(rc);
    const pg=oc.pages()[0],endpoint=appOrigin+'/api/newsroom/polls/'+pollId+'/translation/proposal',command={requestId:pollRequest,reason:'Approve synthetic poll proposal labels',confirmed:true};
+   check('worker execution route default-off for owner',(await oc.request.post(appOrigin+'/api/newsroom/polls/'+pollId+'/translation/worker/execute',{headers:{Origin:appOrigin},data:command})).status()===404);
+   check('worker preview route default-off for reader',(await rc.request.post(appOrigin+'/api/newsroom/polls/'+pollId+'/translation/worker/preview',{headers:{Origin:appOrigin},data:command})).status()===404);
    check('reader cannot apply poll proposal',(await rc.request.post(endpoint,{headers:{Origin:appOrigin},data:command})).status()===403);
    check('cross-origin poll proposal rejected',(await oc.request.post(endpoint,{headers:{Origin:'https://invalid.example'},data:command})).status()===403);
    check('unconfirmed poll proposal rejected',(await oc.request.post(endpoint,{headers:{Origin:appOrigin},data:{...command,confirmed:false}})).status()===422);
