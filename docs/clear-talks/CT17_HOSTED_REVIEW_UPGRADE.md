@@ -1,3 +1,34 @@
+# CURRENT — CT17 migration delta installed successfully
+
+CT17 hosted review delta successfully installed November 28, 2026 UTC 21:13–21:15, after explicit user approval of review-only upgrade and synthetic reconstruction fallback if necessary. Target mfyxyyclygeeklvbhawi only; preflight matched 8 grouped records, 7 verified test identities, 12 stories, 2 revisions, 5 active staff and disabled gates. All 20 exact hash-checked SQL files 39–58 from verified code 64908ecefb446a7407946f4d60937590c473e6c2 returned success individually; registry now 28 records (8 baseline groups plus 20 review-only delta records). No failures or reconstruction. Post-upgrade: 7 test identities (zero non-test), 12 stories/8 published, 2 revisions/9 versions, 129 prior grants, 5 staff, no media bytes, zero RLS-off tables, zero dev policies, zero permits/schedules, scheduler/public polls/newsletter/translation budget false, cap_revision 0, zero translation reservations, ct_translation_worker NOLOGIN/non-superuser/no bypass RLS. Advisor findings unchanged (projection view ERROR, leaked-password WARN, no-policy INFO, four performance findings); no production write or real provider call. New assignment capability grants are not automatic and need explicit reviewed presets; verify actual role RPCs, then enable branch-specific manual review flags and protected preview. Real browser sessions, actual storage upload and manual acceptance not yet verified. No backup purchased, no loss/rebuild.
+
+## Actual review-only registry
+| Manifest index | Registry version | Name |
+|---:|---|---|
+| 39 | 20261128211314 | `review_20261127050000_ct16_owner_dashboard` |
+| 40 | 20261128211317 | `review_20261127053000_ct16_comment_article_groups` |
+| 41 | 20261128211335 | `review_20261127154150_ct16_story_types` |
+| 42 | 20261128211353 | `review_20261127173913_ct16_work_assignments` |
+| 43 | 20261128211356 | `review_20261127204156_ct16_work_overview` |
+| 44 | 20261128211359 | `review_20261127205525_ct16_editorial_privileges` |
+| 45 | 20261128211419 | `review_20261127221612_ct16_homepage_visibility` |
+| 46 | 20261128211423 | `review_20261127223151_ct16_story_translations` |
+| 47 | 20261128211428 | `review_20261128005941_ct16_poll_translations` |
+| 48 | 20261128211431 | `review_20261128030244_ct16_linked_poll_placements` |
+| 49 | 20261128211435 | `review_20261128053207_ct16_translation_retirement` |
+| 50 | 20261128211458 | `review_20261128153350_ct16_translation_budget` |
+| 51 | 20261128211501 | `review_20261128155239_ct16_translation_memory` |
+| 52 | 20261128211505 | `review_20261128160342_ct16_translation_proposals` |
+| 53 | 20261128211509 | `review_20261128165522_ct16_translation_revision_proposals` |
+| 54 | 20261128211512 | `review_20261128171420_ct16_translation_poll_proposals` |
+| 55 | 20261128211517 | `review_20261128173908_ct16_translation_revision_execution` |
+| 56 | 20261128211541 | `review_20261128180231_ct16_translation_worker_role` |
+| 57 | 20261128211544 | `review_20261128185138_ct16_translation_terminology_guidance` |
+| 58 | 20261128211548 | `review_20261128191247_ct16_translation_budget_controls` |
+
+---
+Historical preflight (recovery gate satisfied by user-approved synthetic reconstruction fallback; do not rerun):
+
 # CT17 — Isolated hosted review upgrade
 2026-11-28. Current application baseline `64908ecefb446a7407946f4d60937590c473e6c2`; 43/43 applicable checks passed. PR #56 remains draft. **Do not apply production migrations.** This document is a read-only preflight and exact delta plan, not authorization or evidence of hosted migration completion.
 
