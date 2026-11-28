@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4ae; adopt 54 and consolidate private execution adapters
+
+## CT16 R4ae — adopt poll proposal migration and consolidate full execution adapters
+
+Exact 571182200939a67caa46e33a0411684c666b8853 43/43 passed; cumulative 46169325709 generated supabase/migrations/20261128171420_ct16_translation_poll_proposals.sql; real 46169325567 verified browser HTTP 200, private proposal, origin/confirmation/replay denials, audit, independent review and five-vote aggregate. Adopt exact staged blob 9ea5128da6a8b44f8728375d351fd7195d3133c0 as manifest 54; remove duplicate applies and retain provenance. Candidate 55 predecessor 97bac714253f3cd3ca5b441b32bc0f9660d93206 cumulative 46169706486 passed, real still running at inspection. Extend staged 55 with trusted full-copy load/reserve/store dispatch for linked draft, existing working revision and poll: existing lock/permission/fingerprint/budget functions, exact hashed target versions, immutable proposal only, no API or service role grants. Rollback tests for draft/poll source, version, reserve and store; new CI must verify expanded 55, generate its CLI migration artifact. No hosted changes or external provider requests. Next connect trusted executor, confirm scope/UI and actual request boundary; credential/region/privacy approval still separate.
+
+---
 # CURRENT — CT16 R4ad; staged worker snapshot and incremental execution
 
 ### CT16 R4ad consolidated private working-revision execution loader (candidate 55)

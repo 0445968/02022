@@ -99,6 +99,18 @@ begin
   v:=newsroom_private.poll_proposal_version(a,pid,fp);
   begin perform newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100);raise exception 'Disabled budget accepted';exception when insufficient_privilege then null;end;
   update newsroom_private.translation_budget_settings set enabled=true where singleton;
+  if to_regprocedure('newsroom_private.load_full_translation_execution(uuid,text,uuid,text)') is not null then
+   declare snap jsonb;wr uuid:=gen_random_uuid();begin
+    snap:=newsroom_private.load_full_translation_execution(a,'poll',pid,fp);
+    if snap->>'kind' is distinct from 'poll' or snap->>'targetVersion' is distinct from v or snap#>'{copy,options}' is distinct from '["Yes","No"]'::jsonb then raise exception 'Poll worker source incorrect';end if;
+    if newsroom_private.reserve_full_translation_execution(wr,a,'poll',pid,fp,v,100)->>'reserved' is distinct from 'true' then raise exception 'Poll worker reserve failed';end if;
+    if not newsroom_private.store_full_translation_execution(wr,a,'poll',copy) then raise exception 'Poll worker store failed';end if;
+    foreach role_name in array array['anon','authenticated','service_role'] loop
+     if has_function_privilege(role_name,'newsroom_private.load_full_translation_execution(uuid,text,uuid,text)','EXECUTE') or has_function_privilege(role_name,'newsroom_private.reserve_full_translation_execution(uuid,uuid,text,uuid,text,text,integer)','EXECUTE') or has_function_privilege(role_name,'newsroom_private.store_full_translation_execution(uuid,uuid,text,jsonb)','EXECUTE') then raise exception 'Worker API exposed';end if;
+    end loop;
+    raise exception 'Restore poll worker fixture' using errcode='P4355';
+   exception when sqlstate 'P4355' then null;end;
+  end if;
   if newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'reserved' is distinct from 'true' then raise exception 'Poll reservation failed';end if;
   if newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Poll reservation replay failed';end if;
   begin perform newsroom_private.store_poll_proposal(rq,a,'{"question":"Pregunta","options":["A","a"]}');raise exception 'Duplicate translated option accepted';exception when invalid_parameter_value then null;end;

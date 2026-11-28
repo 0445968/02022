@@ -78,6 +78,16 @@ do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='
    select updated_at into updated from public.stories where id=target;tf:=newsroom_private.translation_source_fingerprint(target);
    begin perform newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100);raise exception 'Disabled proposal budget allowed';exception when insufficient_privilege then null;end;
    update newsroom_private.translation_budget_settings set enabled=true where singleton;
+   if to_regprocedure('newsroom_private.load_full_translation_execution(uuid,text,uuid,text)') is not null then
+    declare snap jsonb;token text;wr uuid:=gen_random_uuid();begin
+     snap:=newsroom_private.load_full_translation_execution(actor,'draft',source,sf);token:=snap->>'targetVersion';
+     if snap->>'kind' is distinct from 'story' or snap->>'resourceId' is distinct from source::text or snap#>>'{copy,headline}' is distinct from (select headline from public.stories where id=source) then raise exception 'Draft worker source incorrect';end if;
+     begin perform newsroom_private.reserve_full_translation_execution(wr,actor,'draft',source,sf,repeat('0',64),100);raise exception 'Wrong draft worker version accepted';exception when serialization_failure then null;end;
+     if newsroom_private.reserve_full_translation_execution(wr,actor,'draft',source,sf,token,100)->>'reserved' is distinct from 'true' then raise exception 'Draft worker reserve failed';end if;
+     if not newsroom_private.store_full_translation_execution(wr,actor,'draft',copy) then raise exception 'Draft worker store failed';end if;
+     raise exception 'Restore worker draft fixture' using errcode='P4354';
+    exception when sqlstate 'P4354' then null;end;
+   end if;
    result:=newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100);
    if result->>'reserved' is distinct from 'true' then raise exception 'Bound proposal not reserved';end if;
    if newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Duplicate bound proposal authorized';end if;
