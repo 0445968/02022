@@ -1,6 +1,6 @@
 /** Private worker adapter. The actor and query port must come from a trusted
  * server authentication/connection boundary, never a request body. No default
- * connection, credentials, fetch, public route or database role grants.
+ * connection, credentials, fetch or public route. Uses isolated worker entry points.
  */
 import {createAzureTranslationTransport} from './azure-translation-transport.ts';
 import {executeDurableFullProposal,executeDurableIncrementalProposal,type DurableOutcome} from './translation-durable-execution.ts';
@@ -25,12 +25,12 @@ export function parseWorkerCommand(raw:unknown):WorkerCommand{
  if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks'])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length)return raw as unknown as IncrementalCommand;
  throw Error('Invalid translation command');
 }
-const LOAD_FULL='select newsroom_private.load_full_translation_execution($1::uuid,$2::text,$3::uuid,$4::text) as result';
-const LOAD_REVISION='select newsroom_private.load_revision_translation_execution($1::uuid,$2::uuid,$3::text) as result';
-const RESERVE='select newsroom_private.reserve_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::uuid,$5::text,$6::text,$7::integer) as result';
-const STORE='select newsroom_private.store_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::jsonb) as result';
-type PreviewCommand={resourceId:string;sourceFingerprint:string;target:Target;mode:'full'}|{resourceId:string;sourceFingerprint:string;target:'revision';mode:'incremental';selectedBlocks:string[]};
-type PreviewOutcome={status:'ready';targetVersion:string;expectedCharacters:number;reusedSentences:number}|{status:'invalid'|'unavailable'|'stale'|'manual_review'|'no_send_required'};
+const LOAD_FULL='select ct_translation_worker_private.load_full_translation_execution($1::uuid,$2::text,$3::uuid,$4::text) as result';
+const LOAD_REVISION='select ct_translation_worker_private.load_revision_translation_execution($1::uuid,$2::uuid,$3::text) as result';
+const RESERVE='select ct_translation_worker_private.reserve_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::uuid,$5::text,$6::text,$7::integer) as result';
+const STORE='select ct_translation_worker_private.store_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::jsonb) as result';
+export type PreviewCommand={resourceId:string;sourceFingerprint:string;target:Target;mode:'full'}|{resourceId:string;sourceFingerprint:string;target:'revision';mode:'incremental';selectedBlocks:string[]};
+export type PreviewOutcome={status:'ready';targetVersion:string;expectedCharacters:number;reusedSentences:number}|{status:'invalid'|'unavailable'|'stale'|'manual_review'|'no_send_required'};
 export function parseWorkerPreview(raw:unknown):PreviewCommand{
  const common=['resourceId','sourceFingerprint','target','mode'];
  if(!record(raw)||!uuid(raw.resourceId)||!hash(raw.sourceFingerprint)||typeof raw.target!=='string'||!['draft','revision','poll'].includes(raw.target))throw Error('Invalid translation preview');

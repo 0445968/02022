@@ -85,6 +85,18 @@ do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='
      begin perform newsroom_private.reserve_full_translation_execution(wr,actor,'draft',source,sf,repeat('0',64),100);raise exception 'Wrong draft worker version accepted';exception when serialization_failure then null;end;
      if newsroom_private.reserve_full_translation_execution(wr,actor,'draft',source,sf,token,100)->>'reserved' is distinct from 'true' then raise exception 'Draft worker reserve failed';end if;
      if not newsroom_private.store_full_translation_execution(wr,actor,'draft',copy) then raise exception 'Draft worker store failed';end if;
+     if to_regprocedure('ct_translation_worker_private.load_full_translation_execution(uuid,text,uuid,text)') is not null then
+      declare worker_snap jsonb; worker_id uuid:=gen_random_uuid();begin
+       execute 'set local role ct_translation_worker';
+       worker_snap:=ct_translation_worker_private.load_full_translation_execution(actor,'draft',source,sf);
+       if worker_snap is distinct from snap then raise exception 'Isolated worker read mismatch';end if;
+       begin perform ct_translation_worker_private.load_full_translation_execution('00000000-0000-4000-8000-000000000001','draft',source,sf);raise exception 'Unknown actor accepted';exception when insufficient_privilege then null;end;
+       if ct_translation_worker_private.reserve_full_translation_execution(worker_id,actor,'draft',source,sf,token,100)->>'reserved' is distinct from 'true' then raise exception 'Isolated worker reserve failed';end if;
+       if not ct_translation_worker_private.store_full_translation_execution(worker_id,actor,'draft',copy) then raise exception 'Isolated worker store failed';end if;
+       if ct_translation_worker_private.reserve_full_translation_execution(worker_id,actor,'draft',source,sf,token,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Isolated worker replay authorized';end if;
+       execute 'reset role';
+      end;
+     end if;
      raise exception 'Restore worker draft fixture' using errcode='P4354';
     exception when sqlstate 'P4354' then null;end;
    end if;

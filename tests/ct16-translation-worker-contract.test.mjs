@@ -24,3 +24,23 @@ test('malformed target and missing database snapshot fail closed before provider
  assert.deepEqual(await run(actor,cmd),{status:'stale',reservedCharacters:0});
  assert.deepEqual(calls,[]);
 });
+
+test('incremental quote and execution share exact changed sentence with reviewed target preservation',async()=>{
+ const old='The council met. The vote was five.',target='El concejo se reunió. La votación fue de cinco.',changed='The vote was six.';
+ const copy=(headline,text)=>({headline,shortTitle:null,subheadline:null,summary:null,seoTitle:null,seoDescription:null,imageCaption:null,body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text}]}]}});
+ const pairs=[{source:'The council met.',translation:'El concejo se reunió.',sourceSeparator:' ',targetSeparator:' ',reviewed:true,manuallyEdited:true},{source:'The vote was five.',translation:'La votación fue de cinco.',sourceSeparator:'',targetSeparator:'',reviewed:true,manuallyEdited:false}];
+ const snap={resourceId:cmd.resourceId,sourceFingerprint:cmd.sourceFingerprint,targetVersion:cmd.targetVersion,sourceLocale:'en',source:copy('Source headline','The council met. '+changed),target:copy('Titular humano',target),memory:{sourceFingerprint:cmd.sourceFingerprint,rows:[{blockId:'body0',path:['body','content',0,'content',0],previousSource:old,previousTarget:target,currentSource:'The council met. '+changed,pairs}]}};
+ const calls=[];const query=async(sql,params)=>{
+  assert.match(sql,/^select ct_translation_worker_private\./);
+  if(sql.includes('load_revision')){calls.push('load');assert.deepEqual(params,[actor,cmd.resourceId,cmd.sourceFingerprint]);return structuredClone(snap);}
+  if(sql.includes('reserve_full')){calls.push('reserve');assert.equal(params[2],'revision');assert.equal(params[6],changed.length);return {reserved:true,alreadyReserved:false};}
+  if(sql.includes('store_full')){calls.push('store');const c=JSON.parse(params[3]);assert.equal(c.headline,'Titular humano');assert.equal(c.body.content[0].content[0].text,'El concejo se reunió. La votación fue de seis.');return true;}
+  throw Error('Unexpected SQL');
+ };
+ const input={resourceId:cmd.resourceId,sourceFingerprint:cmd.sourceFingerprint,target:'revision',mode:'incremental',selectedBlocks:['body0']};
+ const preview=createTranslationWorkerPreview(query,100);const estimate=await preview(actor,input);
+ assert.deepEqual(estimate,{status:'ready',targetVersion:cmd.targetVersion,expectedCharacters:changed.length,reusedSentences:1});assert.deepEqual(calls,['load']);
+ const run=createTranslationWorker(query,config,async(_,init)=>{calls.push('send');assert.deepEqual(JSON.parse(init.body),[{Text:changed}]);return new Response(JSON.stringify([{translations:[{text:'La votación fue de seis.',to:'es'}]}]),{headers:{'content-type':'application/json'}});},100);
+ assert.deepEqual(await run(actor,{...input,requestId:cmd.requestId,targetVersion:estimate.targetVersion,expectedCharacters:estimate.expectedCharacters,confirmed:true}),{status:'stored',reservedCharacters:changed.length});
+ assert.deepEqual(calls,['load','load','reserve','load','send','load','store']);
+});

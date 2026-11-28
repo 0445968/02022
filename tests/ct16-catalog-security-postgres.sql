@@ -23,6 +23,23 @@ begin
   f:=to_regprocedure(sig);
   if f is null or has_function_privilege('anon',f,'EXECUTE') or has_function_privilege('service_role',f,'EXECUTE') or not has_function_privilege('authenticated',f,'EXECUTE') or not exists(select 1 from pg_proc p where p.oid=f and p.prosecdef and exists(select 1 from unnest(p.proconfig) cfg where split_part(cfg,'=',1)='search_path' and trim(both '"' from split_part(cfg,'=',2))='')) then raise exception 'Unsafe private poll translation RPC: %',sig;end if;
  end loop;
+ if to_regnamespace('ct_translation_worker_private') is not null then
+  if not exists(select 1 from pg_roles where rolname='ct_translation_worker' and not rolcanlogin and not rolsuper and not rolinherit and not rolcreaterole and not rolcreatedb and not rolreplication and not rolbypassrls) then raise exception 'Unsafe isolated worker role';end if;
+  if exists(select 1 from pg_auth_members m join pg_roles r on r.oid=m.roleid or r.oid=m.member where r.rolname='ct_translation_worker') then raise exception 'Worker membership unexpectedly provisioned';end if;
+  if not has_schema_privilege('ct_translation_worker','ct_translation_worker_private','USAGE') or has_schema_privilege('ct_translation_worker','ct_translation_worker_private','CREATE') or has_schema_privilege('ct_translation_worker','newsroom_private','USAGE') then raise exception 'Worker schema ACL incorrect';end if;
+  foreach role_name in array array['anon','authenticated','service_role'] loop
+   if has_schema_privilege(role_name,'ct_translation_worker_private','USAGE') then raise exception 'Worker schema exposed';end if;
+  end loop;
+  foreach sig in array array['load_full_translation_execution(uuid,text,uuid,text)','load_revision_translation_execution(uuid,uuid,text)','reserve_full_translation_execution(uuid,uuid,text,uuid,text,text,integer)','store_full_translation_execution(uuid,uuid,text,jsonb)'] loop
+   f:=to_regprocedure('ct_translation_worker_private.'||sig);
+   if f is null or not has_function_privilege('ct_translation_worker',f,'EXECUTE') or not exists(select 1 from pg_proc p where p.oid=f and p.prosecdef and exists(select 1 from unnest(p.proconfig) cfg where split_part(cfg,'=',1)='search_path' and trim(both '"' from split_part(cfg,'=',2))='')) then raise exception 'Worker function ACL incorrect: %',sig;end if;
+   foreach role_name in array array['anon','authenticated','service_role'] loop
+    if has_function_privilege(role_name,f,'EXECUTE') then raise exception 'Worker function exposed: %',sig;end if;
+   end loop;
+   if has_function_privilege('ct_translation_worker',to_regprocedure('newsroom_private.'||sig),'EXECUTE') then raise exception 'Worker granted underlying implementation';end if;
+  end loop;
+  if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='newsroom_private' and c.relkind in ('r','p','v','m') and has_table_privilege('ct_translation_worker',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) then raise exception 'Worker has direct private data grant';end if;
+ end if;
  if exists(select 1 from newsroom_private.editorial_privilege_settings where enabled) or exists(select 1 from newsroom_private.poll_settings where public_enabled) or exists(select 1 from newsroom_private.poll_translation_settings where public_enabled) or exists(select 1 from newsroom_private.newsletter_settings where delivery_enabled) then raise exception 'Unexpected activated provider/publication gate';end if;
 end;$fn$;
 select 'CT16 catalog security boundaries and default-off activation gates passed' as result;

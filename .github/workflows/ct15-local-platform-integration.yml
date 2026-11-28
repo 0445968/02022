@@ -9,6 +9,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'supabase/migrations/**'
+      - 'supabase/staged/ct16_translation_worker_role.sql'
       - 'tests/fixtures/ct15-local-legacy-*.sql'
       - 'scripts/ct15-local-platform-integration.mjs'
       - '.github/workflows/ct15-local-platform-integration.yml'
