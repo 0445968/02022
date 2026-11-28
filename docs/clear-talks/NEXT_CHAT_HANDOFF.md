@@ -1,3 +1,8 @@
+# CURRENT — CT16 R4ak; audited owner character limits candidate 58
+
+R4ak continuation of 8582955dd960c4c19f8f5a4cb575b01f880126bb: candidate 58 Owner-only revision-bound budget cap settings, same singleton row lock as reservation, private audited history, bounded hierarchical caps, no enabled field/no activation or reservation deletion, existing exact usage projection unchanged. Default-off API/UI in translation settings with audit reason, role/CSRF/stale checks; rollback SQL and real REST/browser tests; CLI artifact on cumulative success; manifest stays 57 until adoption. No hosted SQL, production deploy or Azure request. Next exact CI, adopt 58 if green, close local implementation and consolidate user acceptance handoff with hosted blockers.
+
+---
 # CURRENT — CT16 R4ak; preview evidence and proposal gates
 
 Exact predecessor edeb9d962e1ae6f74f173d2e31511e1b9337b979: 42/43, cumulative 46178762018 and quality 46178762305 passed; real 46178762169 passed all new endpoint, quote rendering, scoped glossary and mobile assertions; final disposable psql -Atc missing command argument failed. Repair argument and compare actual pre/post reservation counts. Add independent worker target review flag guard (no preview or execution unless applicable proposal comparison/application route enabled); poll manual inputs and actions locked once worker execution begins until explicit refresh, prevents losing in-flight edits. No hosted SQL, production deploy or Azure request. Next exact CI, owner cap controls and consolidated acceptance handoff.

@@ -44,12 +44,21 @@ begin
  result:=public.staff_read_translation_budget();
  if result->>'enabled' is distinct from 'false' or result->>'reservedCharacters' is distinct from '1000' or result->>'storyCharacters' is distinct from '1000' or result->>'pollCharacters' is distinct from '0' or result->>'requestCount' is distinct from '2' or result->>'monthlyLimit' is distinct from '1200' or (select count(*) from jsonb_object_keys(result))<>10 then raise exception 'Incorrect usage summary';end if;
 end;$fn$;
+do $fn$declare c jsonb;begin
+ c:=public.staff_read_translation_budget_caps();if c->>'revision'<>'0' then raise exception 'Initial cap version incorrect';end if;
+ c:=public.staff_save_translation_budget_caps(0,900,900,500,'Lower local character allowance');if c->>'revision'<>'1' or c->>'monthlyLimit'<>'900' then raise exception 'Cap change missing';end if;
+ if public.staff_read_translation_budget()->>'enabled'<>'false' or public.staff_read_translation_budget()->>'reservedCharacters'<>'1000' then raise exception 'Cap change altered gate or usage';end if;
+ begin perform public.staff_save_translation_budget_caps(0,800,800,400,'Attempt stale cap update');raise exception 'Stale cap update accepted';exception when serialization_failure then null;end;
+ begin perform public.staff_save_translation_budget_caps(1,800,900,400,'Attempt invalid nested limit');raise exception 'Invalid cap accepted';exception when invalid_parameter_value then null;end;
+end;$fn$;
 set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000002';
 do $fn$begin
  begin perform public.staff_read_translation_budget();raise exception 'Nonowner usage read accepted';exception when insufficient_privilege then null;end;
+ begin perform public.staff_save_translation_budget_caps(1,800,800,400,'Unauthorized cap change attempt');raise exception 'Nonowner cap write accepted';exception when insufficient_privilege then null;end;
 end;$fn$;
 reset role;
 do $fn$begin
+ if (select count(*) from newsroom_private.translation_budget_cap_events where revision=1 and next_limits->>'monthlyLimit'='900')<>1 or has_table_privilege('authenticated','newsroom_private.translation_budget_cap_events','SELECT,INSERT,UPDATE,DELETE') or has_function_privilege('anon','public.staff_save_translation_budget_caps(integer,integer,integer,integer,text)','EXECUTE') or has_function_privilege('service_role','public.staff_read_translation_budget_caps()','EXECUTE') then raise exception 'Cap audit or ACL violation';end if;
  if has_function_privilege('anon','public.staff_read_translation_budget()','EXECUTE') or has_function_privilege('service_role','public.staff_read_translation_budget()','EXECUTE') or has_function_privilege('anon','newsroom_private.read_translation_budget()','EXECUTE') or has_function_privilege('service_role','newsroom_private.read_translation_budget()','EXECUTE') then raise exception 'Usage RPC ACL violation';end if;
 end;$fn$;
 rollback;

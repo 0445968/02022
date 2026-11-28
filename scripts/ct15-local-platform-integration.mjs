@@ -109,6 +109,7 @@ try{
   }
   apply(path);
  }
+ apply('supabase/staged/ct16_translation_budget_controls.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{
@@ -151,6 +152,14 @@ try{
  }
  const budget=await owner.rpc('staff_read_translation_budget');
  check('Owner reads disabled translation budget through real REST',!budget.error&&budget.data.enabled===false&&budget.data.reservedCharacters===0&&budget.data.monthlyLimit===1900000);
+ const caps=await owner.rpc('staff_read_translation_budget_caps');
+ check('Owner reads actual cap settings',!caps.error&&caps.data.revision===0&&caps.data.monthlyLimit===1900000);
+ const capCommand={p_expected:0,p_monthly:1800000,p_daily:100000,p_request:20000,p_reason:'Synthetic lower application character cap'};
+ const capSaved=await owner.rpc('staff_save_translation_budget_caps',capCommand);
+ check('Owner updates cap without activating budget',!capSaved.error&&capSaved.data.revision===1&&capSaved.data.requestLimit===20000&&!(await owner.rpc('staff_read_translation_budget')).data.enabled);
+ check('stale cap update rejected',(await owner.rpc('staff_save_translation_budget_caps',capCommand)).error?.code==='40001');
+ check('reader cannot read or change caps',!!(await reader.rpc('staff_read_translation_budget_caps')).error&&!!(await reader.rpc('staff_save_translation_budget_caps',{...capCommand,p_expected:1})).error);
+ check('anonymous cannot read caps',!!(await anonymous.rpc('staff_read_translation_budget_caps')).error);
  const glossary=await owner.rpc('staff_read_translation_terminology');
  check('Owner reads initial glossary through real REST',!glossary.error&&glossary.data.revision===0&&glossary.data.entries.length===0);
  const entries=[{term:'parking lot',preferred:'parqueadero',kind:'preferred',note:'Colombian editorial usage'},{term:'CT15',preferred:'CT15',kind:'protected',note:'Synthetic editorial name'}];
@@ -1787,7 +1796,7 @@ try{
  const reservationsBeforePreview=sql('preview reservations before',['-Atc','select count(*)::text from newsroom_private.translation_budget_reservations']);
  const priorApp=app;
  if(priorApp.exitCode===null){const stopped=once(priorApp,'exit');priorApp.kill('SIGTERM');await stopped;}
- const previewEnv={...appEnv,CT_TRANSLATION_WORKER_ENABLED:'true',CT_TRANSLATION_AZURE_APPROVED:'false',CT_TRANSLATION_TERMINOLOGY_ENABLED:'true',CT_TRANSLATION_TERMINOLOGY_GUIDANCE_ENABLED:'true'};
+ const previewEnv={...appEnv,CT_TRANSLATION_WORKER_ENABLED:'true',CT_TRANSLATION_AZURE_APPROVED:'false',CT_TRANSLATION_TERMINOLOGY_ENABLED:'true',CT_TRANSLATION_TERMINOLOGY_GUIDANCE_ENABLED:'true',CT_TRANSLATION_BUDGET_CONTROLS_ENABLED:'true'};
  for(const key of ['CT_TRANSLATION_DB_URL','CT_TRANSLATION_DB_CA','CT_TRANSLATION_AZURE_RESOURCE','CT_TRANSLATION_AZURE_REGION','CT_TRANSLATION_AZURE_KEY'])delete previewEnv[key];
  app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3016'],{env:previewEnv,stdio:['ignore','pipe','pipe']});
  app.stdout.on('data',log);app.stderr.on('data',log);
@@ -1827,6 +1836,19 @@ try{
   check('authorized browser renders scoped applicable terminology',await glossaryPanel.getByText('parking lot',{exact:true}).count()===0);
   await pg.setViewportSize({width:390,height:844});
   check('mobile preview and glossary remain accessible',await calculate.isVisible()&&await glossaryPanel.isVisible());
+  const capsEndpoint=appOrigin+'/api/newsroom/translation-budget';
+  const capsPost=(ctx,data,origin=appOrigin)=>ctx.request.post(capsEndpoint,{headers:{Origin:origin},data});
+  const capEdit={expectedRevision:1,monthlyLimit:1700000,dailyActorLimit:100000,requestLimit:20000,reason:'Synthetic browser budget reduction'};
+  check('cap endpoint rejects cross-origin and activation field',(await capsPost(previewContext,capEdit,'https://invalid.example')).status()===403&&(await capsPost(previewContext,{...capEdit,enabled:true})).status()===422);
+  check('reader cannot update caps API',(await capsPost(previewReader,capEdit)).status()===403);
+  await pg.route(capsEndpoint,route=>{const req=route.request();if(req.method()==='POST'&&req.resourceType()==='fetch')return route.continue();return route.fallback();});
+  await pg.goto(appOrigin+'/newsroom/translation-settings',{waitUntil:'domcontentloaded',timeout:20000});
+  await pg.getByRole('heading',{name:/^Translation character limits$|^Límites de caracteres de traducción$/}).waitFor({state:'visible',timeout:15000});
+  await pg.getByLabel(/^(Monthly limit|Límite mensual)$/).fill(String(capEdit.monthlyLimit));
+  await pg.getByLabel(/Reason for changing limits|Motivo del cambio de límites/).fill(capEdit.reason);
+  const [capResponse]=await Promise.all([pg.waitForResponse(r=>r.url()===capsEndpoint&&r.request().method()==='POST',{timeout:15000}),pg.getByRole('button',{name:/Save character limits|Guardar límites de caracteres/}).click()]);
+  check('actual Owner browser saves limits without activation',capResponse.status()===200&&(await capResponse.json()).revision===2);
+  check('audited cap change retained',sql('budget cap audit',['-Atc',"select (exists(select 1 from newsroom_private.translation_budget_cap_events where revision=2 and actor="+uuid(users.owner.id)+" and next_limits->>'monthlyLimit'='1700000'))::text"])==='true');
   check('no additional reservation while preview-only server runs',sql('preview gate remains disabled',['-Atc',"select (not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text"])==='true'&&sql('preview reservations after',['-Atc','select count(*)::text from newsroom_private.translation_budget_reservations'])===reservationsBeforePreview);
  }finally{await previewContext.close();await previewReader.close();}
  report.success=true;
