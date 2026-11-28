@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4ab; working revision migration adopted
+
+## CT16 R4ab — adopt verified revision proposal migration
+
+Exact predecessor 5eab31974ecd01a40319f7c63c51e1666cd9ea7c all 43/43 workflows passed; cumulative 46167618835 generated supabase/migrations/20261128165522_ct16_translation_revision_proposals.sql with pinned CLI, real 46167618852 job 141048550816 verified authenticated browser HTTP 200, preserved marks/unselected text and entire published target row, reader/other editor denial, origin rejection, replay denial, independent review and audit. Adopt exact staged blob c2c109eddb64aa5c455ad94f0d8ed2f7db0d33fd, manifest 53; retain staged source for byte-for-byte comparison, remove duplicate execution in both harnesses, remove obsolete artifact generation step. No provider calls or hosted changes. Exact successor CI pending. Next stage poll proposal version binding/storage and separately authorized provider execution; migration adoption is repository-only, not hosted application.
+
+---
 # CURRENT — CT16 R4aa; authenticated working revision proposal rehearsal
 
 ## CT16 R4aa — actual working-revision selective proposal regression

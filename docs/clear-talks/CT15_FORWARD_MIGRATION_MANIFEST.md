@@ -54,5 +54,6 @@ Baseline: restored Clear Talks project `yqqzohrlhiitctwacdad`, empty hosted migr
 50. `supabase/migrations/20261128153350_ct16_translation_budget.sql`
 51. `supabase/migrations/20261128155239_ct16_translation_memory.sql`
 52. `supabase/migrations/20261128160342_ct16_translation_proposals.sql`
+53. `supabase/migrations/20261128165522_ct16_translation_revision_proposals.sql`
 
 Before each migration verify expected preconditions, record success/rollback boundary, recheck permissions and aggregate counts. Do not use fixture SQL or seed accounts on hosted production. After rehearsal confirm the migration registry and schema accurately reflect the approved baseline. Pause scheduler, public voting and mail gates. First Owner bootstrap requires approved verified identity and audited role/capability grant; never infer from legacy flags. Reconcile media rights and existing public URLs before enabling new public projection. No hosted execution performed.
