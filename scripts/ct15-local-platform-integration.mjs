@@ -220,7 +220,7 @@ try{
   CT_WRITER_DRAFT_CREATION_ENABLED:'true',CT_STORY_REVIEW_ENABLED:'true',
   CT_STAFF_ADMIN_MUTATIONS_ENABLED:'true',CT_READER_COMMUNICATIONS_ENABLED:'true',
   CT_EDITORIAL_CALENDAR_ENABLED:'true',CT_POLLS_ENABLED:'true',CT_PUBLIC_POLLS_ENABLED:'true',CT_REVIEW_INBOX_ENABLED:'true',CT_STORY_ASSIGNMENTS_ENABLED:'true',
-  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_TRANSLATION_PROPOSAL_REVIEW_ENABLED:'true',CT_TRANSLATION_REVISION_PROPOSAL_REVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
+  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_TRANSLATION_PROPOSAL_REVIEW_ENABLED:'true',CT_TRANSLATION_REVISION_PROPOSAL_REVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_POLL_PROPOSAL_REVIEW_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
   CT_REVIEWED_PUBLICATION_ENABLED:'true',CT_REVIEWED_SCHEDULING_ENABLED:'true',CT_STAFF_INVITATIONS_ENABLED:'true',CT_STAFF_PRESET_MUTATIONS_ENABLED:'true',CT_STAFF_OVERRIDE_MUTATIONS_ENABLED:'true',CT_STAFF_BYLINE_REVIEW_ENABLED:'true'
  };
  const appEnv={...process.env,...flags,NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY};
@@ -1329,8 +1329,43 @@ try{
   check('real owner reads poll translation setup',!readTranslation.error&&readTranslation.data.revision===0);
   const fp=readTranslation.data.sourceFingerprint;
   const action=(client,revision,action,copy,reason)=>client.rpc('staff_change_poll_translation',{p_id:pollState.id,p_expected:revision,p_fingerprint:fp,p_action:action,p_copy:copy,p_reason:reason});
-  const saved=await action(owner,0,'save',{question:'CT16 pregunta sintética',options:['Opción A','Opción B']},'Save synthetic bilingual poll labels');
-  check('real owner saves bilingual labels'+(saved.error?' (SQLSTATE '+saved.error.code+')':''),!saved.error&&saved.data.revision===1);
+  // Test-only trusted storage, no provider request. Existing real review and
+  // ballot lifecycle below now consumes the draft saved through the proposal UI.
+  const pollRequest=randomUUID(),pollId=pollState.id,proposed={question:'CT16 pregunta sintética',options:['Opción A','Opción B']};
+  sql('synthetic poll proposal',['-f','-'],"begin;\nupdate newsroom_private.translation_budget_settings set enabled=true where singleton;\n"+
+   "select newsroom_private.reserve_poll_proposal("+uuid(pollRequest)+","+uuid(users.owner.id)+","+uuid(pollId)+","+quote(fp)+",newsroom_private.poll_proposal_version("+uuid(users.owner.id)+","+uuid(pollId)+","+quote(fp)+"),100);\n"+
+   "select newsroom_private.store_poll_proposal("+uuid(pollRequest)+","+uuid(users.owner.id)+","+quote(JSON.stringify(proposed))+"::jsonb);\nupdate newsroom_private.translation_budget_settings set enabled=false where singleton;\ncommit;");
+  const privatePollProposal=await owner.rpc('staff_read_poll_proposal',{p_id:pollId});
+  check('actual poll proposal bound to empty target draft',!privatePollProposal.error&&privatePollProposal.data?.requestId===pollRequest&&privatePollProposal.data.revision===0);
+  const otherPollProposal=await users.editor.client.rpc('staff_read_poll_proposal',{p_id:pollId});
+  check('other editor cannot see poll proposal',!!otherPollProposal.error||otherPollProposal.data===null);
+  const pollContexts=[];
+  try{
+   const oc=await adminTestContext(users.owner.email);pollContexts.push(oc);
+   const rc=await adminTestContext(users.reader.email);pollContexts.push(rc);
+   const pg=oc.pages()[0],endpoint=appOrigin+'/api/newsroom/polls/'+pollId+'/translation/proposal',command={requestId:pollRequest,reason:'Approve synthetic poll proposal labels',confirmed:true};
+   check('reader cannot apply poll proposal',(await rc.request.post(endpoint,{headers:{Origin:appOrigin},data:command})).status()===403);
+   check('cross-origin poll proposal rejected',(await oc.request.post(endpoint,{headers:{Origin:'https://invalid.example'},data:command})).status()===403);
+   check('unconfirmed poll proposal rejected',(await oc.request.post(endpoint,{headers:{Origin:appOrigin},data:{...command,confirmed:false}})).status()===422);
+   await pg.route(endpoint,route=>{const req=route.request();return req.url()===endpoint&&req.method()==='POST'&&req.resourceType()==='fetch'?route.continue():route.fallback();});
+   await pg.goto(appOrigin+'/newsroom/polls/'+pollId+'/translation',{waitUntil:'domcontentloaded',timeout:20000});
+   const panel=pg.locator('section').filter({has:pg.getByRole('heading',{name:/^Compare poll translation proposal$|^Comparar propuesta de traducción de encuesta$/})}).last();
+   const apply=panel.getByRole('button',{name:/^Apply proposal to draft$|^Aplicar propuesta al borrador$/});
+   await apply.waitFor({state:'visible',timeout:15000});
+   const question=pg.getByLabel(/Translated question|Pregunta traducida/);
+   await question.fill('Temporary manual edit');
+   await pg.getByLabel(/Audit reason|Motivo de auditoría/).fill(command.reason);
+   check('unsaved manual poll draft blocks proposal application',await apply.isDisabled()&&await panel.getByRole('checkbox').isDisabled());
+   await question.fill('');
+   check('poll proposal requires explicit confirmation',await apply.isDisabled());
+   await panel.getByRole('checkbox').check({timeout:15000});
+   const [response]=await Promise.all([pg.waitForResponse(r=>r.url()===endpoint&&r.request().method()==='POST',{timeout:15000}),apply.click()]);
+   check('real browser applies poll proposal (HTTP '+response.status()+')',response.status()===200);
+   const saved=await response.json();
+   check('proposal creates only bilingual draft with stable labels',saved.revision===1&&saved.status==='draft'&&saved.published===false&&JSON.stringify(saved.options)===JSON.stringify(proposed.options)&&saved.question===proposed.question);
+   check('poll proposal replay rejected',(await oc.request.post(endpoint,{headers:{Origin:appOrigin},data:command})).status()===409);
+   check('poll proposal application audited and budget disabled',sql('poll proposal application audit',['-At','-f','-'],"select (exists(select 1 from newsroom_private.translation_poll_proposal_applications where request_id="+uuid(pollRequest)+" and actor="+uuid(users.owner.id)+" and revision=1) and not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text;")==='true');
+  }finally{for(const ctx of pollContexts)await ctx.close();}
   const submitted=await action(owner,1,'submit',null,'Submit synthetic labels for review');
   check('real poll translation submitted',!submitted.error&&submitted.data.status==='in_review');
   check('real creator cannot approve own translation',(await action(owner,2,'approve',null,'Attempt self approval for translation')).error?.code==='42501');

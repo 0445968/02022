@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4ac; poll proposal actual browser rehearsal
+
+### CT16 R4ac consolidated real poll proposal test
+
+Follow-on to f5e2bfa2c20f966b88d04dec043a83de04cabf2f: exercise actual proposal UI and same-origin API with disposable Owner and reader Auth sessions, ensure unsaved edits and explicit confirmation gates, exact initial draft and replay/audit checks. Existing downstream real independent poll review/publish, shared bilingual ballots, released counts and retirement now consume the proposed draft rather than a directly saved fixture. Add strict parser unit coverage, keep prior standalone rollback fixture compatible when candidate 54 is absent. No hosted or provider activity; exact combined successor CI still pending.
+
+---
 # CURRENT — CT16 R4ac; staged poll proposals and review
 
 ## CT16 R4ac — poll proposal version binding, storage, explicit draft review

@@ -92,16 +92,19 @@ set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000001';
 do $fn$
 declare pid uuid:='e1600000-0000-4000-8000-000000000010';a uuid:=auth.uid();rq uuid:=gen_random_uuid();fp text:=current_setting('test.poll_translation_fp');v text;s jsonb;before_poll jsonb;before_votes jsonb;copy jsonb:='{"question":"Propuesta de pregunta","options":["De acuerdo","En desacuerdo"]}';role_name text;
 begin
+ if to_regprocedure('newsroom_private.poll_proposal_version(uuid,uuid,text)') is null then return;end if;
  begin
   select to_jsonb(p) into before_poll from newsroom_private.polls p where id=pid;
   select jsonb_agg(to_jsonb(vote)) into before_votes from newsroom_private.poll_votes vote where poll_id=pid;
   v:=newsroom_private.poll_proposal_version(a,pid,fp);
   begin perform newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100);raise exception 'Disabled budget accepted';exception when insufficient_privilege then null;end;
   update newsroom_private.translation_budget_settings set enabled=true where singleton;
-  if newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'reserved' is distinct from 'true' or newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Poll reservation replay failed';end if;
+  if newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'reserved' is distinct from 'true' then raise exception 'Poll reservation failed';end if;
+  if newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Poll reservation replay failed';end if;
   begin perform newsroom_private.store_poll_proposal(rq,a,'{"question":"Pregunta","options":["A","a"]}');raise exception 'Duplicate translated option accepted';exception when invalid_parameter_value then null;end;
   begin perform newsroom_private.store_poll_proposal(rq,a,'{"question":"Pregunta","options":["A","B","C"]}');raise exception 'Option count changed';exception when invalid_parameter_value then null;end;
-  if not newsroom_private.store_poll_proposal(rq,a,copy) or newsroom_private.store_poll_proposal(rq,a,copy) then raise exception 'Poll storage replay failed';end if;
+  if not newsroom_private.store_poll_proposal(rq,a,copy) then raise exception 'Poll storage failed';end if;
+  if newsroom_private.store_poll_proposal(rq,a,copy) then raise exception 'Poll storage replay failed';end if;
   update newsroom_private.translation_budget_settings set enabled=false where singleton;
   perform set_config('request.jwt.claim.sub','a1500000-0000-4000-8000-000000000002',true);
   if public.staff_read_poll_proposal(pid) is not null then raise exception 'Other editor saw private poll proposal';end if;
