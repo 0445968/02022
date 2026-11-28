@@ -97,7 +97,7 @@ begin
  elsif p_kind='poll' then return newsroom_private.reserve_poll_proposal(p_request,p_actor,p_source,p_expected,p_version,p_characters);
  elsif p_kind='draft' then
   v:=newsroom_private.draft_translation_execution_version(p_actor,p_source,p_expected);
-  if p_version is null or p_version!~'^[a-f0-9]{64} or encode(sha256(convert_to(v::text,'UTF8')),'hex') is distinct from p_version then raise exception 'Draft execution version changed' using errcode='40001';end if;
+  if p_version is null or p_version!~'^[a-f0-9]{64}$' or encode(sha256(convert_to(v::text,'UTF8')),'hex') is distinct from p_version then raise exception 'Draft execution version changed' using errcode='40001';end if;
   return newsroom_private.reserve_story_proposal(p_request,p_actor,p_source,p_expected,(v->>'targetId')::uuid,v->>'targetFingerprint',(v->>'targetUpdatedAt')::timestamptz,(v->>'linkRevision')::integer,p_characters);
  else raise exception 'Invalid translation execution kind' using errcode='22023';end if;
 end;$fn$;

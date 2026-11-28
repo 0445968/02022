@@ -25,8 +25,12 @@ export type TranslationPorts={
 export type TranslationOutcome={status:'ready';proposal:TranslationProposal;reservedCharacters:number}|{status:'invalid'|'unavailable'|'duplicate'|'budget_denied'|'stale'|'provider_failed';reservedCharacters:number}|{status:'reservation_uncertain';reservedCharacters:null};
 const uuid=(x:unknown)=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 const fingerprint=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
-const matches=(s:SavedTranslationSource,j:TranslationJob)=>s.kind===j.kind&&s.resourceId===j.resourceId&&s.sourceFingerprint===j.sourceFingerprint&&s.targetVersion===j.targetVersion;
+const matches=(s:SavedTranslationSource,j:TranslationJob)=>!!s&&s.kind===j.kind&&s.resourceId===j.resourceId&&s.sourceFingerprint===j.sourceFingerprint&&s.targetVersion===j.targetVersion;
 function prepare(s:SavedTranslationSource):TranslationRequest{return s.kind==='story'?prepareTranslation(s.copy,s.sourceLocale,s.sourceFingerprint):preparePollTranslation(s.copy,s.sourceLocale,s.sourceFingerprint);}
+/** Read-only estimate uses the identical full-copy planner as execution. */
+export function estimateFullTranslation(source:SavedTranslationSource,maxCharacters:number):number{
+ return planTranslation(prepare(source),maxCharacters).characters;
+}
 export async function prepareTranslationProposal(job:TranslationJob,ports:TranslationPorts,maxCharacters:number):Promise<TranslationOutcome>{
  const fail=(status:Exclude<TranslationOutcome['status'],'ready'|'reservation_uncertain'>,reservedCharacters=0):TranslationOutcome=>({status,reservedCharacters});
  if(!job||!uuid(job.requestId)||!uuid(job.resourceId)||(job.kind!=='story'&&job.kind!=='poll')||!fingerprint(job.sourceFingerprint)||typeof job.targetVersion!=='string'||!job.targetVersion.length||job.targetVersion.length>128||!Number.isSafeInteger(maxCharacters)||maxCharacters<1||maxCharacters>50000)return fail('invalid');

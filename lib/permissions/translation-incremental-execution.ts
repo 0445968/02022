@@ -32,7 +32,7 @@ function set(c:TranslationCopy,p:Path,value:string){
  if(p.length===1)c[p[0]]=value;
  else {const nodes=c.body.content as {content:{text:string}[]}[];nodes[0].content[0].text=value;}
 }
-const matches=(s:IncrementalSnapshot,j:IncrementalJob)=>s.resourceId===j.resourceId&&s.sourceFingerprint===j.sourceFingerprint&&s.targetVersion===j.targetVersion;
+const matches=(s:IncrementalSnapshot,j:IncrementalJob)=>!!s&&s.resourceId===j.resourceId&&s.sourceFingerprint===j.sourceFingerprint&&s.targetVersion===j.targetVersion;
 function build(s:IncrementalSnapshot,j:IncrementalJob){
  const source=prepareTranslation(s.source,s.sourceLocale,s.sourceFingerprint);
  prepareTranslation(s.target,source.targetLocale,s.sourceFingerprint);
@@ -56,6 +56,14 @@ function build(s:IncrementalSnapshot,j:IncrementalJob){
  }
  const request:TranslationRequest={sourceLocale:source.sourceLocale,targetLocale:source.targetLocale,sourceFingerprint:source.sourceFingerprint,segments};
  return {blocks,request,reused,review};
+}
+/** Read-only estimate and review gate, sharing the exact execution planner. */
+export function estimateIncrementalTranslation(snapshot:IncrementalSnapshot,job:IncrementalJob,maxCharacters:number):{status:'ready';characters:number;reused:number}|{status:'manual_review'|'no_send_required'|'invalid'}{
+ let prepared:ReturnType<typeof build>;
+ try{prepared=build(snapshot,job);}catch{return {status:'manual_review'};}
+ if(prepared.review)return {status:'manual_review'};
+ if(!prepared.request.segments.length)return {status:'no_send_required'};
+ try{return {status:'ready',characters:planTranslation(prepared.request,maxCharacters).characters,reused:prepared.reused};}catch{return {status:'invalid'};}
 }
 export async function executeIncrementalProposal(job:IncrementalJob,ports:IncrementalPorts,maxCharacters:number):Promise<IncrementalOutcome>{
  const fail=(status:Exclude<IncrementalOutcome['status'],'ready'|'reservation_uncertain'>,reservedCharacters=0):IncrementalOutcome=>({status,reservedCharacters});

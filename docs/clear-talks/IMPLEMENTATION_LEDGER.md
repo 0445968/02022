@@ -918,3 +918,8 @@ Exact 571182200939a67caa46e33a0411684c666b8853 43/43 passed; cumulative 46169325
 ### R4ae consolidated worker adapter
 
 Connect fixed, parameterized private database functions to the injected Azure transport and durable full/incremental execution. Strict command permits IDs, hashes, scope, confirmed character estimate and selected verified block IDs only; rejects client actor, arbitrary copy, URLs and credentials. Trusted caller must supply freshly authenticated actor and least-privilege query connection; no route, default database connection, live fetch or credential activation added. Mock transport/SQL tests prove fixed parameters, reservation-before-send, final verification/storage, estimate mismatch and uncertain reserve denial. Exact new CI pending. Actual worker identity grants and editor command boundary remain before activation.
+
+
+## CT16 R4af — staged SQL repair and private execution quote
+
+Exact predecessor e766ea6802d9210321be0a3c7eb889ee50952041: 41/43 passed; cumulative 46169952308 and real 46169952302 both stopped at staged candidate 55 SQL. Repair malformed draft version regex (restore anchored 64-hex check); no migration adoption. Add strict private read-only execution quote for draft/revision/poll full and verified revision incremental, using identical execution planners, binding verified actor and saved source/target version, returning only version/character count/reuse/status. No provider config, reserve/send/write, browser route or role grant. Reject malformed target and absent snapshot; mock preview/denial tests. Successor CI pending. Next inspect exact candidate 55 SQL and artifact, then authorized DB boundary, request controls and real offline end-to-end. No production, hosted migration or Azure activation.

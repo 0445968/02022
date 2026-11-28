@@ -1,3 +1,8 @@
+# CURRENT — CT16 R4af; repair staged SQL and private execution quote
+
+Exact predecessor e766ea6802d9210321be0a3c7eb889ee50952041: 41/43 passed; cumulative 46169952308 and real 46169952302 both stopped at staged candidate 55 SQL. Repair malformed draft version regex (restore anchored 64-hex check); no migration adoption. Add strict private read-only execution quote for draft/revision/poll full and verified revision incremental, using identical execution planners, binding verified actor and saved source/target version, returning only version/character count/reuse/status. No provider config, reserve/send/write, browser route or role grant. Reject malformed target and absent snapshot; mock preview/denial tests. Successor CI pending. Next inspect exact candidate 55 SQL and artifact, then authorized DB boundary, request controls and real offline end-to-end. No production, hosted migration or Azure activation.
+
+---
 # CURRENT — CT16 R4ae; private worker adapter and verified poll migration
 
 ### R4ae consolidated worker adapter

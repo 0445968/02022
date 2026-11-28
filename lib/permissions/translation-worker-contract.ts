@@ -4,8 +4,8 @@
  */
 import {createAzureTranslationTransport} from './azure-translation-transport.ts';
 import {executeDurableFullProposal,executeDurableIncrementalProposal,type DurableOutcome} from './translation-durable-execution.ts';
-import type {SavedTranslationSource,TranslationJob,TranslationProposal} from './translation-orchestration.ts';
-import type {IncrementalSnapshot,IncrementalJob} from './translation-incremental-execution.ts';
+import {estimateFullTranslation,type SavedTranslationSource,type TranslationJob,type TranslationProposal} from './translation-orchestration.ts';
+import {estimateIncrementalTranslation,type IncrementalSnapshot,type IncrementalJob} from './translation-incremental-execution.ts';
 type Target='draft'|'revision'|'poll';
 type FullCommand={requestId:string;resourceId:string;sourceFingerprint:string;targetVersion:string;target:Target;mode:'full';expectedCharacters:number;confirmed:true};
 type IncrementalCommand=Omit<FullCommand,'mode'|'target'>&{mode:'incremental';target:'revision';selectedBlocks:string[]};
@@ -20,7 +20,7 @@ const exact=(x:Record<string,unknown>,keys:string[])=>Object.keys(x).length===ke
 export function parseWorkerCommand(raw:unknown):WorkerCommand{
  if(!record(raw))throw Error('Invalid translation command');
  const common=['requestId','resourceId','sourceFingerprint','targetVersion','target','mode','expectedCharacters','confirmed'];
- if(!uuid(raw.requestId)||!uuid(raw.resourceId)||!hash(raw.sourceFingerprint)||!hash(raw.targetVersion)||!['draft','revision','poll'].includes(String(raw.target))||raw.confirmed!==true||typeof raw.expectedCharacters!=='number'||!Number.isSafeInteger(raw.expectedCharacters)||raw.expectedCharacters<0||raw.expectedCharacters>50000)throw Error('Invalid translation command');
+ if(!uuid(raw.requestId)||!uuid(raw.resourceId)||!hash(raw.sourceFingerprint)||!hash(raw.targetVersion)||(typeof raw.target!=='string'||!['draft','revision','poll'].includes(raw.target))||raw.confirmed!==true||typeof raw.expectedCharacters!=='number'||!Number.isSafeInteger(raw.expectedCharacters)||raw.expectedCharacters<0||raw.expectedCharacters>50000)throw Error('Invalid translation command');
  if(raw.mode==='full'&&exact(raw,common)&&raw.expectedCharacters>0)return raw as unknown as FullCommand;
  if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks'])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length)return raw as unknown as IncrementalCommand;
  throw Error('Invalid translation command');
@@ -29,6 +29,39 @@ const LOAD_FULL='select newsroom_private.load_full_translation_execution($1::uui
 const LOAD_REVISION='select newsroom_private.load_revision_translation_execution($1::uuid,$2::uuid,$3::text) as result';
 const RESERVE='select newsroom_private.reserve_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::uuid,$5::text,$6::text,$7::integer) as result';
 const STORE='select newsroom_private.store_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::jsonb) as result';
+type PreviewCommand={resourceId:string;sourceFingerprint:string;target:Target;mode:'full'}|{resourceId:string;sourceFingerprint:string;target:'revision';mode:'incremental';selectedBlocks:string[]};
+type PreviewOutcome={status:'ready';targetVersion:string;expectedCharacters:number;reusedSentences:number}|{status:'invalid'|'unavailable'|'stale'|'manual_review'|'no_send_required'};
+export function parseWorkerPreview(raw:unknown):PreviewCommand{
+ const common=['resourceId','sourceFingerprint','target','mode'];
+ if(!record(raw)||!uuid(raw.resourceId)||!hash(raw.sourceFingerprint)||typeof raw.target!=='string'||!['draft','revision','poll'].includes(raw.target))throw Error('Invalid translation preview');
+ if(raw.mode==='full'&&exact(raw,common))return raw as PreviewCommand;
+ if(raw.mode==='incremental'&&raw.target==='revision'&&exact(raw,[...common,'selectedBlocks'])&&Array.isArray(raw.selectedBlocks)&&raw.selectedBlocks.length>0&&raw.selectedBlocks.length<=100&&raw.selectedBlocks.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x))&&new Set(raw.selectedBlocks).size===raw.selectedBlocks.length)return raw as PreviewCommand;
+ throw Error('Invalid translation preview');
+}
+/** Private read-only quote; no provider config, reserve, copy response or write.
+ * Caller must bind a freshly verified actor and least-privilege query port.
+ * Quote is not authorization; the execution path recomputes and version-checks.
+ */
+export function createTranslationWorkerPreview(query:QueryPort,maxCharacters:number){
+ if(typeof query!=='function'||!Number.isSafeInteger(maxCharacters)||maxCharacters<1||maxCharacters>50000)throw Error('Translation preview unavailable');
+ return async(actor:string,raw:unknown):Promise<PreviewOutcome>=>{
+  if(!uuid(actor))return {status:'invalid'};
+  let cmd:PreviewCommand;try{cmd=parseWorkerPreview(raw);}catch{return {status:'invalid'};}
+  let snapshot:unknown;
+  try{snapshot=cmd.mode==='incremental'?await query(LOAD_REVISION,[actor,cmd.resourceId,cmd.sourceFingerprint]):await query(LOAD_FULL,[actor,cmd.target,cmd.resourceId,cmd.sourceFingerprint]);}catch{return {status:'unavailable'};}
+  if(!record(snapshot)||snapshot.resourceId!==cmd.resourceId||snapshot.sourceFingerprint!==cmd.sourceFingerprint||!hash(snapshot.targetVersion))return {status:'stale'};
+  const targetVersion=snapshot.targetVersion;
+  if(cmd.mode==='incremental'){
+   // No request is reserved during preview; the placeholder never leaves this planner.
+   const job:IncrementalJob={requestId:'00000000-0000-0000-0000-000000000000',resourceId:cmd.resourceId,kind:'story',sourceFingerprint:cmd.sourceFingerprint,targetVersion,selectedBlocks:cmd.selectedBlocks,expectedCharacters:0,confirmed:true};
+   const result=estimateIncrementalTranslation(snapshot as unknown as IncrementalSnapshot,job,maxCharacters);
+   if(result.status!=='ready')return {status:result.status};
+   return {status:'ready',targetVersion,expectedCharacters:result.characters,reusedSentences:result.reused};
+  }
+  if(snapshot.kind!==(cmd.target==='poll'?'poll':'story'))return {status:'stale'};
+  try{return {status:'ready',targetVersion,expectedCharacters:estimateFullTranslation(snapshot as unknown as SavedTranslationSource,maxCharacters),reusedSentences:0};}catch{return {status:'invalid'};}
+ };
+}
 /** The query port returns the single result column, not a driver-specific row.
  * Database exceptions after reservation/storage remain uncertain; never retry.
  * A fresh authenticated actor must be bound by the trusted caller for each job.
