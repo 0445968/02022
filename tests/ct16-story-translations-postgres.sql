@@ -190,6 +190,18 @@ do $fn$declare result jsonb; fp text;begin
      if not newsroom_private.store_revision_proposal(rq,actor,copy) then raise exception 'Revision proposal storage failed';end if;
      if newsroom_private.store_revision_proposal(rq,actor,copy) then raise exception 'Duplicate revision proposal stored';end if;
      if (select to_jsonb(t) from public.stories t where id=target) is distinct from live_before or (select headline from public.story_revisions where id=rid) is distinct from 'Borrador de revisión' then raise exception 'Revision proposal changed live or working copy';end if;
+     if to_regprocedure('public.staff_apply_revision_proposal_fields(uuid,uuid,text[],text)') is not null then
+      declare cmp jsonb; result jsonb;begin
+       cmp:=public.staff_read_revision_proposal_comparison(source);
+       if cmp->>'requestId' is distinct from rq::text or cmp#>>'{fields,0,current}' is distinct from 'Borrador de revisión' or cmp#>>'{fields,0,proposed}' is distinct from 'Propuesta revisada' then raise exception 'Revision comparison incorrect';end if;
+       begin perform public.staff_apply_revision_proposal_fields(source,rq,array['body'],'Reject full body overwrite');raise exception 'Whole body overwrite accepted';exception when invalid_parameter_value then null;end;
+       result:=public.staff_apply_revision_proposal_fields(source,rq,array['headline'],'Review and apply revision headline');
+       if result->>'applied' is distinct from 'true' or (select headline from public.story_revisions where id=rid) is distinct from 'Propuesta revisada' or (select status from public.story_revisions where id=rid)<>'draft' or (select to_jsonb(t) from public.stories t where id=target) is distinct from live_before or not exists(select 1 from newsroom_private.translation_revision_proposal_applications where request_id=rq) then raise exception 'Revision application or live protection failed';end if;
+       begin perform public.staff_apply_revision_proposal_fields(source,rq,array['headline'],'Reject replay of revision proposal');raise exception 'Revision application replay accepted';exception when serialization_failure then null;end;
+       if has_function_privilege('anon','public.staff_apply_revision_proposal_fields(uuid,uuid,text[],text)','EXECUTE') or has_function_privilege('service_role','public.staff_read_revision_proposal_comparison(uuid)','EXECUTE') then raise exception 'Revision proposal RPC ACL violation';end if;
+       raise exception 'Restore working revision proposal before stale test' using errcode='P4325';
+      exception when sqlstate 'P4325' then null;end;
+     end if;
      update public.story_revisions set headline='Edición humana posterior' where id=rid;
      begin perform newsroom_private.store_revision_proposal(rq,actor,copy);raise exception 'Stale working revision accepted';exception when serialization_failure then null;end;
      foreach role_name in array array['anon','authenticated','service_role'] loop

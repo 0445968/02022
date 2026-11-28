@@ -7,7 +7,7 @@ import {readTranslationScopePreview} from '@/lib/services/translation-scope-prev
 import {TranslationScopePreview} from '@/components/editorial/story-editor/TranslationScopePreview';
 import {alignmentReviewEnabled,readAlignmentReview} from '@/lib/services/translation-alignment-review';
 import {TranslationAlignmentReview} from '@/components/editorial/story-editor/TranslationAlignmentReview';
-import {proposalReviewEnabled,readProposalComparison} from '@/lib/services/translation-proposal-review';
+import {proposalReviewEnabled,readProposalComparison,revisionProposalReviewEnabled,readRevisionProposalComparison} from '@/lib/services/translation-proposal-review';
 import {TranslationProposalReview} from '@/components/editorial/story-editor/TranslationProposalReview';
 import {StoryTranslationPanel} from '@/components/editorial/story-editor/StoryTranslationPanel';
 export const dynamic='force-dynamic';
@@ -17,5 +17,6 @@ export default async function StoryTranslationPage(props:{params:Promise<{id:str
  const [locale,state]=await Promise.all([newsroomLocale(user),readStoryTranslation(params.id).catch(()=>null)]);if(!state)notFound();
  const [preview,alignment]=await Promise.all([readTranslationScopePreview(state),alignmentReviewEnabled()&&state.linked&&state.targetStatus==='published'?readAlignmentReview(state.sourceId,state.sourceFingerprint).catch(()=>null):Promise.resolve(null)]);
  const proposal=proposalReviewEnabled()&&state.linked&&state.targetStatus==='draft'?await readProposalComparison(state.sourceId).catch(()=>null):null;
- return <section className="space-y-4 p-4 md:p-6"><Link href={'/newsroom/stories/'+params.id+'/edit'} className="text-sm text-primary underline">{locale==='es'?'Volver al artículo':'Back to story'}</Link><h1 className="font-headline text-2xl font-bold text-deep">{locale==='es'?'Traducciones vinculadas':'Linked translations'}</h1><StoryTranslationPanel initial={state} locale={locale}/>{preview&&<TranslationScopePreview preview={preview} locale={locale}/>} {alignment&&<TranslationAlignmentReview initial={alignment} locale={locale}/>} {proposal&&<TranslationProposalReview proposal={proposal} locale={locale}/>}</section>;
+ const revisionProposal=revisionProposalReviewEnabled()&&state.linked&&state.targetStatus==='published'?await readRevisionProposalComparison(state.sourceId).catch(()=>null):null;
+ return <section className="space-y-4 p-4 md:p-6"><Link href={'/newsroom/stories/'+params.id+'/edit'} className="text-sm text-primary underline">{locale==='es'?'Volver al artículo':'Back to story'}</Link><h1 className="font-headline text-2xl font-bold text-deep">{locale==='es'?'Traducciones vinculadas':'Linked translations'}</h1><StoryTranslationPanel initial={state} locale={locale}/>{preview&&<TranslationScopePreview preview={preview} locale={locale}/>} {alignment&&<TranslationAlignmentReview initial={alignment} locale={locale}/>} {proposal&&<TranslationProposalReview proposal={proposal} locale={locale}/>} {revisionProposal&&<TranslationProposalReview proposal={revisionProposal} locale={locale} revision/>}</section>;
 }

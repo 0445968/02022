@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4z; proposal migration adopted, working revision comparison/application
+
+## CT16 R4z — adopt verified proposal migration and apply selected working-revision text
+
+Exact predecessor fc6e6b19732512641c4376bcdad15163b0137ac6 43/43 passed; cumulative 46163023365 generated supabase/migrations/20261128160342_ct16_translation_proposals.sql; real 46163023152 passed actual browser proposal HTTP 200, formatting/unselected text preservation, replay denial, audit and independent publication. Adopt exact staged blob 065692db065d7063da6f2672463b84020744e798 as manifest 52; remove duplicate staged apply; generate CLI artifact for candidate 53 after next cumulative pass. Candidate 53 extends verified revision storage with owner-of-proposal comparison and single explicit selected text application, version/permission checks under existing locks, identical body structure comparator from 52, only UPDATE public.story_revisions draft by exact ID; no live stories mutation, status, audience, link freshness or publication advance. Private RLS audit, authenticated wrappers, same-origin bounded API route and reused bilingual comparison UI, independent disabled revision review flag. Rollback tests for correct comparison, selected headline, protected live row, replay/ACL and later human edit. Real revision UI tests and poll proposal workflow remain; no provider connection, no hosted changes.
+
+---
 # CURRENT — CT16 R4y; version-bound working revision proposals and offline provider transport
 
 ## CT16 R4y — version-bound published revision proposal storage and offline provider transport
