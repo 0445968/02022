@@ -32,3 +32,5 @@ Candidate 57 adds bounded, source-scoped editorial terminology suggestions. Pend
 R4aj: migration 57 adopted after 43/43 CI; selected sentence/whole verified field or sole plain paragraph proposals now implemented, pending exact successor CI. Explicit sentence selection is positional and requires all other source sentences and boundaries unchanged and unique. No complex rich text or arbitrary cross-paragraph selection. Explicit replacement of reviewed wording remains proposal-only and independently reviewed. Existing limits apply.
 
 R4aj additional disposable browser test: restart built application with preview flag on and no connection or Azure credentials; actual fail-closed endpoint and disabled execution checks, mocked quote rendering and actual scoped glossary UI/mobile visibility. This is not a successful hosted connection or enabled real provider browser test. Pending exact successor CI.
+
+R4ak: added proposal-review target gate and poll manual edit lock during execution. Prior enabled-preview browser assertions passed, final SQL command argument corrected with pre/post reservation count check. Exact successor CI required.

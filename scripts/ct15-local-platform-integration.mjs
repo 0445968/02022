@@ -1784,6 +1784,7 @@ try{
  // not emulated. Browser quote rendering below uses an explicitly mocked
  // same-origin JSON response, not a claim of real hosted quote success.
  mark('enabled translation preview browser and closed execution gate');
+ const reservationsBeforePreview=sql('preview reservations before',['-Atc','select count(*)::text from newsroom_private.translation_budget_reservations']);
  const priorApp=app;
  if(priorApp.exitCode===null){const stopped=once(priorApp,'exit');priorApp.kill('SIGTERM');await stopped;}
  const previewEnv={...appEnv,CT_TRANSLATION_WORKER_ENABLED:'true',CT_TRANSLATION_AZURE_APPROVED:'false',CT_TRANSLATION_TERMINOLOGY_ENABLED:'true',CT_TRANSLATION_TERMINOLOGY_GUIDANCE_ENABLED:'true'};
@@ -1826,7 +1827,7 @@ try{
   check('authorized browser renders scoped applicable terminology',await glossaryPanel.getByText('parking lot',{exact:true}).count()===0);
   await pg.setViewportSize({width:390,height:844});
   check('mobile preview and glossary remain accessible',await calculate.isVisible()&&await glossaryPanel.isVisible());
-  check('no additional reservation while preview-only server runs',sql('preview gate remains disabled',['-Atc'],"select (not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text")==='true');
+  check('no additional reservation while preview-only server runs',sql('preview gate remains disabled',['-Atc',"select (not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text"])==='true'&&sql('preview reservations after',['-Atc','select count(*)::text from newsroom_private.translation_budget_reservations'])===reservationsBeforePreview);
  }finally{await previewContext.close();await previewReader.close();}
  report.success=true;
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}

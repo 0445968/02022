@@ -1,3 +1,8 @@
+# CURRENT — CT16 R4ak; preview evidence and proposal gates
+
+Exact predecessor edeb9d962e1ae6f74f173d2e31511e1b9337b979: 42/43, cumulative 46178762018 and quality 46178762305 passed; real 46178762169 passed all new endpoint, quote rendering, scoped glossary and mobile assertions; final disposable psql -Atc missing command argument failed. Repair argument and compare actual pre/post reservation counts. Add independent worker target review flag guard (no preview or execution unless applicable proposal comparison/application route enabled); poll manual inputs and actions locked once worker execution begins until explicit refresh, prevents losing in-flight edits. No hosted SQL, production deploy or Azure request. Next exact CI, owner cap controls and consolidated acceptance handoff.
+
+---
 # CURRENT — CT16 R4aj; preview-only enabled browser rehearsal
 
 R4aj follow-through: adopted migration 57 exact blob verified; predecessor 63a93c193cb8d1d828571451f90e3012aee2e7bf CI queued/running. Add separate runtime-only browser rehearsal after original default-off suite, worker flag on but provider approval off and all DB/Azure credentials absent. Verify actual endpoint cross-origin/actor/route rejection and no connection fail-closed, execution blocked; use explicitly mocked same-origin quote only to validate rendered UI and disabled confirmation/send. Real scoped glossary loaded from actual RPC and mobile visibility checked. Existing restricted-driver test remains actual DB and synthetic provider. No product bypass; no successful hosted TLS/browser-to-worker quote claimed. Exact successor CI required.
