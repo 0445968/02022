@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4w; SQL repair and exact-structure body text application
+
+## CT16 R4w — repair comparison SQL and exact-structure rich-text node application
+
+Exact predecessor d58f27ab2f090046e9614b7bd6ee8e4d70864da1 41/43; cumulative 46161246459 and real 46161246360 failed same parser error in staged 52 at line 98 (unparenthesized CASE expression inside PL/pgSQL IF). Parenthesize conditional length cap. Candidate 51 artifact generation skipped because cumulative failed; adoption remains pending, manifest 50. Add private bounded recursive body comparator requiring identical structure, node types, marks, attributes, child order and counts; deny code/marked-code changes, unsupported structures, nonempty/control/size violations. Returns individual changed text-node IDs; comparison UI and contract permit explicit selected body node replacements only, apply jsonb_set on existing target body under version lock; no wholesale body replacement, no change to unselected text, links or media. Independent review still required, one-time application/audit. Rollback tests for identical bold structure, altered marks, code, deletion and actual selected body text only; existing headline-only and stale tests preserved. No actual hosted migration, provider calls or live writes. Next exact CI, memory artifact adoption, real proposal fixture/browser, published revisions and provider gates. Full structural insertion/deletion and sentence alignment of complex body remain manual.
+
+---
 # CURRENT — CT16 R4v; budget adopted, explicit selected-field proposal application
 
 ## CT16 R4v — adopt usage migration and explicit proposal field comparison/application

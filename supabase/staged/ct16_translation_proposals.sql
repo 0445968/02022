@@ -67,10 +67,40 @@ begin
  return true;
 end;$fn$;
 revoke all on function newsroom_private.check_story_proposal_version(uuid,uuid,text,uuid,text,timestamptz,integer),newsroom_private.reserve_story_proposal(uuid,uuid,uuid,text,uuid,text,timestamptz,integer,integer),newsroom_private.store_story_proposal(uuid,uuid,jsonb) from public,anon,authenticated,service_role;
--- Explicit single application of selected plain-text fields, no body mutation.
+-- Exact structural comparison: reject any non-text difference, protected code,
+-- unsupported nodes, oversized text or excessive depth. Never replace the tree.
+create function newsroom_private.proposal_body_text_changes(p_old jsonb,p_new jsonb,p_path text default '',p_depth integer default 0,p_protected boolean default false)
+returns jsonb language plpgsql immutable security invoker set search_path='' as $fn$
+declare typ text; child jsonb; rows jsonb:='[]'; i integer; n integer; protected boolean;
+begin
+ if p_depth>20 or jsonb_typeof(p_old) is distinct from 'object' or jsonb_typeof(p_new) is distinct from 'object' then return null;end if;
+ typ:=p_old->>'type';
+ if typ is null or typ not in('doc','paragraph','heading','text','bulletList','orderedList','listItem','blockquote','codeBlock','horizontalRule','hardBreak','image') or p_new->>'type' is distinct from typ or (p_depth=0 and typ<>'doc') or (p_depth>0 and typ='doc') then return null;end if;
+ protected:=p_protected or typ='codeBlock' or (case when jsonb_typeof(p_old->'marks')='array' then exists(select 1 from jsonb_array_elements(p_old->'marks') m where m->>'type'='code') else false end);
+ if typ='text' then
+  if p_old-'text' is distinct from p_new-'text' or p_old ? 'content' or jsonb_typeof(p_old->'text') is distinct from 'string' or jsonb_typeof(p_new->'text') is distinct from 'string' then return null;end if;
+  if p_old=p_new then return rows;end if;
+  if protected or length(btrim(p_new->>'text'))=0 or length(p_new->>'text')>3000 or length(p_old->>'text')>3000 or (p_new->>'text')~'[[:cntrl:]]' or p_path='' then return null;end if;
+  return jsonb_build_array(jsonb_build_object('field','body:'||p_path,'current',p_old->>'text','proposed',p_new->>'text'));
+ end if;
+ if p_old-'content' is distinct from p_new-'content' then return null;end if;
+ if not(p_old ? 'content') and not(p_new ? 'content') then return rows;end if;
+ if jsonb_typeof(p_old->'content') is distinct from 'array' or jsonb_typeof(p_new->'content') is distinct from 'array' then return null;end if;
+ n:=jsonb_array_length(p_old->'content');
+ if n<>jsonb_array_length(p_new->'content') or n>200 then return null;end if;
+ for i in 0..n-1 loop
+  child:=newsroom_private.proposal_body_text_changes(p_old->'content'->i,p_new->'content'->i,case when p_path='' then i::text else p_path||'.'||i::text end,p_depth+1,protected);
+  if child is null then return null;end if;
+  rows:=rows||child;
+  if jsonb_array_length(rows)>100 or octet_length(rows::text)>262144 then return null;end if;
+ end loop;
+ return rows;
+end;$fn$;
+revoke all on function newsroom_private.proposal_body_text_changes(jsonb,jsonb,text,integer,boolean) from public,anon,authenticated,service_role;
+-- Explicit one-time application of selected fields or compatible body text nodes.
 create table newsroom_private.translation_story_proposal_applications(
  request_id uuid primary key references newsroom_private.translation_story_proposals(request_id) on delete restrict,
- actor uuid not null, fields text[] not null check(cardinality(fields) between 1 and 7),
+ actor uuid not null, fields text[] not null check(cardinality(fields) between 1 and 107),
  reason text not null check(length(btrim(reason)) between 12 and 500),
  applied_at timestamptz not null default clock_timestamp(),
  target_fingerprint text not null check(target_fingerprint~'^[a-f0-9]{64}$')
@@ -79,7 +109,7 @@ alter table newsroom_private.translation_story_proposal_applications enable row 
 revoke all on newsroom_private.translation_story_proposal_applications from public,anon,authenticated,service_role;
 create function newsroom_private.read_story_proposal_comparison(p_source uuid)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
-declare a uuid:=auth.uid(); r newsroom_private.translation_budget_reservations%rowtype; b newsroom_private.translation_story_job_bindings%rowtype; p jsonb; t public.stories%rowtype; current_copy jsonb; fields jsonb:='[]'; k text; proposed text; prior text;
+declare a uuid:=auth.uid(); r newsroom_private.translation_budget_reservations%rowtype; b newsroom_private.translation_story_job_bindings%rowtype; p jsonb; t public.stories%rowtype; current_copy jsonb; fields jsonb:='[]'; body_rows jsonb; k text; proposed text; prior text;
 begin
  if p_source is null or not coalesce(public.staff_invite_verified_identity(a),false) or not newsroom_private.publication_actor_permission(a,'newsroom.access') or not newsroom_private.publication_actor_permission(a,'story.view_all',p_source) or not newsroom_private.publication_actor_permission(a,'story.edit_all',p_source) then raise exception 'Proposal unavailable' using errcode='42501';end if;
  select res.* into r from newsroom_private.translation_budget_reservations res join newsroom_private.translation_story_proposals prop on prop.request_id=res.request_id where res.actor=a and res.resource_kind='story' and res.resource_id=p_source and not exists(select 1 from newsroom_private.translation_story_proposal_applications x where x.request_id=res.request_id) order by prop.created_at desc,res.request_id desc limit 1;
@@ -91,16 +121,18 @@ begin
  current_copy:=jsonb_build_object('headline',t.headline,'shortTitle',t.short_title,'subheadline',t.subheadline,'summary',t.summary,'seoTitle',t.seo_title,'seoDescription',t.seo_description,'imageCaption',t.image_caption);
  foreach k in array array['headline','shortTitle','subheadline','summary','seoTitle','seoDescription','imageCaption'] loop
   proposed:=p->>k; prior:=current_copy->>k;
-  if proposed is null or length(btrim(proposed))=0 or proposed is not distinct from prior or length(proposed)>case when k in('headline','shortTitle','seoTitle') then 300 when k='subheadline' then 600 else 3000 end then continue;end if;
+  if proposed is null or length(btrim(proposed))=0 or proposed is not distinct from prior or length(proposed)>(case when k in('headline','shortTitle','seoTitle') then 300 when k='subheadline' then 600 else 3000 end) then continue;end if;
   fields:=fields||jsonb_build_array(jsonb_build_object('field',k,'current',prior,'proposed',proposed));
  end loop;
+ body_rows:=newsroom_private.proposal_body_text_changes(t.body,p->'body');
+ if body_rows is not null then fields:=fields||body_rows;end if;
  return jsonb_build_object('requestId',r.request_id,'sourceId',p_source,'targetId',b.target_id,'sourceFingerprint',r.source_fingerprint,'targetFingerprint',b.target_fingerprint,'fields',fields);
 end;$fn$;
 create function newsroom_private.apply_story_proposal_fields(p_source uuid,p_request uuid,p_fields text[],p_reason text)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
-declare a uuid:=auth.uid(); state jsonb; p jsonb; target uuid; k text; chosen text; fp text;
+declare a uuid:=auth.uid(); state jsonb; p jsonb; target uuid; k text; fp text; next_body jsonb; body_path text[]; idx text; node_change jsonb;
 begin
- if p_source is null or p_request is null or p_fields is null or cardinality(p_fields) not between 1 and 7 or array_ndims(p_fields)<>1 or (select count(distinct x) from unnest(p_fields) x)<>cardinality(p_fields) or p_reason is null or length(btrim(p_reason)) not between 12 and 500 or p_reason~'[[:cntrl:]]' then raise exception 'Invalid proposal application' using errcode='22023';end if;
+ if p_source is null or p_request is null or p_fields is null or cardinality(p_fields) not between 1 and 107 or array_ndims(p_fields)<>1 or (select count(distinct x) from unnest(p_fields) x)<>cardinality(p_fields) or p_reason is null or length(btrim(p_reason)) not between 12 and 500 or p_reason~'[[:cntrl:]]' then raise exception 'Invalid proposal application' using errcode='22023';end if;
  perform pg_advisory_xact_lock(202611,2302);
  state:=newsroom_private.read_story_proposal_comparison(p_source);
  if state is null or state->>'requestId' is distinct from p_request::text then raise exception 'Proposal changed or already applied' using errcode='40001';end if;
@@ -109,8 +141,20 @@ begin
  end loop;
  target:=(state->>'targetId')::uuid;
  select proposed_copy into p from newsroom_private.translation_story_proposals where request_id=p_request;
- -- Only selected nonempty plain text is copied. No body, metadata identity,
- -- audience, link fingerprint or status is advanced by this operation.
+ select body into next_body from public.stories where id=target;
+ foreach k in array p_fields loop
+  if k like 'body:%' then
+   body_path:='{}'::text[];
+   foreach idx in array string_to_array(substr(k,6),'.') loop
+    body_path:=body_path||array['content',idx];
+   end loop;
+   body_path:=body_path||array['text'];
+   select value into node_change from jsonb_array_elements(state->'fields') where value->>'field'=k;
+   if next_body#>>body_path is distinct from node_change->>'current' then raise exception 'Body text changed' using errcode='40001';end if;
+   next_body:=jsonb_set(next_body,body_path,to_jsonb(node_change->>'proposed'),false);
+  end if;
+ end loop;
+ -- Only selected validated text is copied; existing structure and marks retained.
  update public.stories set
  headline=case when 'headline'=any(p_fields) then p->>'headline' else headline end,
  short_title=case when 'shortTitle'=any(p_fields) then p->>'shortTitle' else short_title end,
@@ -119,7 +163,7 @@ begin
  seo_title=case when 'seoTitle'=any(p_fields) then p->>'seoTitle' else seo_title end,
  seo_description=case when 'seoDescription'=any(p_fields) then p->>'seoDescription' else seo_description end,
  image_caption=case when 'imageCaption'=any(p_fields) then p->>'imageCaption' else image_caption end,
- updated_by=a,updated_at=clock_timestamp() where id=target and status='draft';
+ body=next_body,updated_by=a,updated_at=clock_timestamp() where id=target and status='draft';
  if not found then raise exception 'Target draft changed' using errcode='40001';end if;
  fp:=newsroom_private.translation_source_fingerprint(target);
  insert into newsroom_private.translation_story_proposal_applications(request_id,actor,fields,reason,target_fingerprint) values(p_request,a,p_fields,btrim(p_reason),fp);

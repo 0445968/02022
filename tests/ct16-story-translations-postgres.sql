@@ -57,6 +57,15 @@ begin
  if (select status from public.stories where id=target)<>'published' then raise exception 'Independent publication failed';end if;
 end;$fn$;
 reset role;
+-- Exact structure, marks and protected code checks.
+do $fn$declare a jsonb:='{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Original","marks":[{"type":"bold"}]},{"type":"text","text":"Keep"}]},{"type":"codeBlock","content":[{"type":"text","text":"const x=1;"}]}]}'; b jsonb; result jsonb;begin
+ if to_regprocedure('newsroom_private.proposal_body_text_changes(jsonb,jsonb,text,integer,boolean)') is not null then
+  b:=jsonb_set(a,'{content,0,content,0,text}','"Traducido"');
+  result:=newsroom_private.proposal_body_text_changes(a,b);
+  if result is distinct from '[{"field":"body:0.0","current":"Original","proposed":"Traducido"}]'::jsonb then raise exception 'Safe body text comparison incorrect';end if;
+  if newsroom_private.proposal_body_text_changes(a,jsonb_set(b,'{content,0,content,0,marks,0,type}','"italic"')) is not null or newsroom_private.proposal_body_text_changes(a,jsonb_set(b,'{content,1,content,0,text}','"const x=2;"')) is not null or newsroom_private.proposal_body_text_changes(a,b#-'{content,0,content,1}') is not null then raise exception 'Structural or protected text mutation accepted';end if;
+ end if;
+end;$fn$;
 -- Separate disposable draft pair for private proposal reservation/storage.
 do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='b1500000-0000-4000-8000-000000000002';target uuid; sf text; tf text; updated timestamptz; rev integer; rq uuid:=gen_random_uuid(); result jsonb; copy jsonb:='{"headline":"Propuesta","shortTitle":null,"subheadline":null,"summary":null,"seoTitle":null,"seoDescription":null,"imageCaption":null,"body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Texto propuesto."}]}]}}';role_name text;begin
  if to_regprocedure('newsroom_private.reserve_story_proposal(uuid,uuid,uuid,text,uuid,text,timestamptz,integer,integer)') is not null then
@@ -64,7 +73,9 @@ do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='
    perform set_config('request.jwt.claim.sub',actor::text,true);
    sf:=newsroom_private.translation_source_fingerprint(source);
    result:=public.staff_create_story_translation(source,sf,'Borrador protegido',gen_random_uuid(),'Synthetic separate proposal fixture');
-   target:=(result->>'targetId')::uuid;rev:=(result->>'revision')::integer;updated:=(result->>'targetUpdatedAt')::timestamptz;tf:=newsroom_private.translation_source_fingerprint(target);
+   target:=(result->>'targetId')::uuid;rev:=(result->>'revision')::integer;
+   update public.stories set body='{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Texto actual."}]}]}'::jsonb,updated_by=actor where id=target;
+   select updated_at into updated from public.stories where id=target;tf:=newsroom_private.translation_source_fingerprint(target);
    begin perform newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100);raise exception 'Disabled proposal budget allowed';exception when insufficient_privilege then null;end;
    update newsroom_private.translation_budget_settings set enabled=true where singleton;
    result:=newsroom_private.reserve_story_proposal(rq,actor,source,sf,target,tf,updated,rev,100);
@@ -79,6 +90,13 @@ do $fn$declare actor uuid:='a1500000-0000-4000-8000-000000000001';source uuid:='
      result:=public.staff_read_story_proposal_comparison(source);
      if result->>'requestId' is distinct from rq::text or result#>>'{fields,0,current}' is distinct from 'Borrador protegido' or result#>>'{fields,0,proposed}' is distinct from 'Propuesta' then raise exception 'Proposal comparison incorrect';end if;
      begin perform public.staff_apply_story_proposal_fields(source,rq,array['body'],'Attempt unsafe body overwrite');raise exception 'Body selection accepted';exception when invalid_parameter_value then null;end;
+     if to_regprocedure('newsroom_private.proposal_body_text_changes(jsonb,jsonb,text,integer,boolean)') is not null then
+      begin
+       result:=public.staff_apply_story_proposal_fields(source,rq,array['body:0.0'],'Explicitly apply selected body text');
+       if result->>'applied' is distinct from 'true' or (select body from public.stories where id=target) is distinct from copy->'body' or (select headline from public.stories where id=target) is distinct from 'Borrador protegido' then raise exception 'Body text-only application incorrect';end if;
+       raise exception 'Restore proposal before headline test' using errcode='P4324';
+      exception when sqlstate 'P4324' then null;end;
+     end if;
      result:=public.staff_apply_story_proposal_fields(source,rq,array['headline'],'Explicitly apply proposed headline');
      if result->>'applied' is distinct from 'true' or (select headline from public.stories where id=target) is distinct from 'Propuesta' or (select body from public.stories where id=target) is not distinct from copy->'body' or not exists(select 1 from newsroom_private.translation_story_proposal_applications where request_id=rq) then raise exception 'Selected proposal application incorrect';end if;
      begin perform public.staff_apply_story_proposal_fields(source,rq,array['headline'],'Attempt repeated proposal application');raise exception 'Replay accepted';exception when serialization_failure then null;end;
