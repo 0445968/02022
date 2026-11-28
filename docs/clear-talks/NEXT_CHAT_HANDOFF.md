@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4ac; staged poll proposals and review
+
+## CT16 R4ac — poll proposal version binding, storage, explicit draft review
+
+Predecessor 9e22cfc7dc49a8a7280f91d961e2416ec0496529 cumulative 46168817827 passed; last observed 42/43, real 46168817791 running. Candidate 54 staged only: private poll reservation binding to verified actor, published source fingerprint and complete target translation row hash, separate immutable proposal with fixed option count/order, duplicate/invalid labels rejected, one-time explicit draft application via existing audited save workflow and separate audit. No source poll/vote/placement/public wording mutations; pending review/stale draft denied. Auth-only private comparison/apply wrappers, bounded same-origin POST, disabled-by-default bilingual comparison UI with confirmation and unsaved manual edit guard. Rehearsal SQL tests disabled budget, replay, stale, ACL, existing public wording and ballots; real harness applies candidate but new poll browser path not yet exercised. CLI artifact generated only after cumulative pass; manifest stays 53. No live provider or hosted mutation. Next exact CI, real poll proposal browser regression, trusted execution and incremental request path. Consolidate remaining work where independent.
+
+---
 # CURRENT — CT16 R4ab; working revision migration adopted
 
 ## CT16 R4ab — adopt verified revision proposal migration

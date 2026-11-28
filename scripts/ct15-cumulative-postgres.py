@@ -82,6 +82,7 @@ try:
     apply("tests/ct16-poll-placements-postgres.sql")
     apply("tests/ct16-story-translations-postgres.sql")
     apply("tests/ct16-translation-memory-postgres.sql")
+    apply("supabase/staged/ct16_translation_poll_proposals.sql")
     apply("tests/ct16-poll-translations-postgres.sql")
     apply("tests/ct16-catalog-security-postgres.sql")
     apply("tests/ct16-translation-budget-postgres.sql")

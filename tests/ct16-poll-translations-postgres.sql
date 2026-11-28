@@ -87,5 +87,44 @@ reset role;
 do $fn$begin
  if (select count(*) from newsroom_private.poll_votes)<>1 or (select count(*) from newsroom_private.polls)<>1 or (select count(*) from newsroom_private.poll_translation_events)<>5 then raise exception 'Duplicate ballot or missing audit';end if;
 end;$fn$;
+-- Roll back proposal test independently to preserve the original ballot/event assertions.
+set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000001';
+do $fn$
+declare pid uuid:='e1600000-0000-4000-8000-000000000010';a uuid:=auth.uid();rq uuid:=gen_random_uuid();fp text:=current_setting('test.poll_translation_fp');v text;s jsonb;before_poll jsonb;before_votes jsonb;copy jsonb:='{"question":"Propuesta de pregunta","options":["De acuerdo","En desacuerdo"]}';role_name text;
+begin
+ begin
+  select to_jsonb(p) into before_poll from newsroom_private.polls p where id=pid;
+  select jsonb_agg(to_jsonb(vote)) into before_votes from newsroom_private.poll_votes vote where poll_id=pid;
+  v:=newsroom_private.poll_proposal_version(a,pid,fp);
+  begin perform newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100);raise exception 'Disabled budget accepted';exception when insufficient_privilege then null;end;
+  update newsroom_private.translation_budget_settings set enabled=true where singleton;
+  if newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'reserved' is distinct from 'true' or newsroom_private.reserve_poll_proposal(rq,a,pid,fp,v,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Poll reservation replay failed';end if;
+  begin perform newsroom_private.store_poll_proposal(rq,a,'{"question":"Pregunta","options":["A","a"]}');raise exception 'Duplicate translated option accepted';exception when invalid_parameter_value then null;end;
+  begin perform newsroom_private.store_poll_proposal(rq,a,'{"question":"Pregunta","options":["A","B","C"]}');raise exception 'Option count changed';exception when invalid_parameter_value then null;end;
+  if not newsroom_private.store_poll_proposal(rq,a,copy) or newsroom_private.store_poll_proposal(rq,a,copy) then raise exception 'Poll storage replay failed';end if;
+  update newsroom_private.translation_budget_settings set enabled=false where singleton;
+  perform set_config('request.jwt.claim.sub','a1500000-0000-4000-8000-000000000002',true);
+  if public.staff_read_poll_proposal(pid) is not null then raise exception 'Other editor saw private poll proposal';end if;
+  perform set_config('request.jwt.claim.sub',a::text,true);
+  s:=public.staff_read_poll_proposal(pid);
+  if s->>'requestId' is distinct from rq::text or s->'copy' is distinct from copy then raise exception 'Poll proposal comparison missing';end if;
+  -- Prove later manual edits invalidate a stored proposal without weakening the gate.
+  begin
+   perform public.staff_change_poll_translation(pid,(s->>'revision')::integer,fp,'save','{"question":"Edición posterior","options":["Sí","No"]}','Save later manual poll draft');
+   begin perform public.staff_apply_poll_proposal(pid,rq,'Attempt stale proposal application');raise exception 'Stale poll proposal applied';exception when serialization_failure then null;end;
+   raise exception 'Restore test draft' using errcode='P4351';
+  exception when sqlstate 'P4351' then null;end;
+  s:=public.staff_apply_poll_proposal(pid,rq,'Apply reviewed synthetic poll labels');
+  if s->>'status' is distinct from 'draft' or s->>'question' is distinct from copy->>'question' or s->'options' is distinct from copy->'options' or s->>'publishedQuestion' is distinct from 'Pregunta sintética' or (select to_jsonb(p) from newsroom_private.polls p where id=pid) is distinct from before_poll or (select jsonb_agg(to_jsonb(vote)) from newsroom_private.poll_votes vote where poll_id=pid) is distinct from before_votes or not exists(select 1 from newsroom_private.translation_poll_proposal_applications where request_id=rq and actor=a) then raise exception 'Poll draft, live labels, ballot or audit changed unexpectedly';end if;
+  begin perform public.staff_apply_poll_proposal(pid,rq,'Replay poll proposal application');raise exception 'Poll replay accepted';exception when serialization_failure then null;end;
+  foreach role_name in array array['anon','authenticated','service_role'] loop
+   if has_table_privilege(role_name,'newsroom_private.translation_poll_proposals','SELECT,INSERT,UPDATE,DELETE') or has_function_privilege(role_name,'newsroom_private.store_poll_proposal(uuid,uuid,jsonb)','EXECUTE') then raise exception 'Poll private storage exposed';end if;
+  end loop;
+  if has_function_privilege('anon','public.staff_read_poll_proposal(uuid)','EXECUTE') or has_function_privilege('service_role','public.staff_apply_poll_proposal(uuid,uuid,text)','EXECUTE') then raise exception 'Poll proposal wrapper grants unsafe';end if;
+  raise exception 'Restore original poll test fixture' using errcode='P4352';
+ exception when sqlstate 'P4352' then null;end;
+end;$fn$;
+select 'CT16 poll proposal reservation, version, draft-only application, ballot preservation and ACL passed' as result;
+
 rollback;
 select 'CT16 bilingual poll independent review, activation, shared ballot and draft isolation passed' as result;

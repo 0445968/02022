@@ -20,3 +20,16 @@ export function parsePollTranslationState(raw:unknown,id:string):PollTranslation
  for(const entry of x.history){const h=obj(entry);if(!exact(h,['revision','action','at','reason'])||!rev(h.revision)||!actions.includes(String(h.action))||typeof h.at!=='string'||!Number.isFinite(Date.parse(h.at))||!text(h.reason,12,500))throw Error('Invalid history');}
  return x as unknown as PollTranslationState;
 }
+
+export type PollProposal={pollId:string;requestId:string;sourceFingerprint:string;revision:number;copy:PollTranslationCopy};
+const proposalUuid=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
+export function parsePollProposal(raw:unknown,id:string):PollProposal|null{
+ if(raw===null)return null;
+ const x=obj(raw),c=obj(x.copy);
+ if(!exact(x,['pollId','requestId','sourceFingerprint','revision','copy'])||x.pollId!==id||!proposalUuid(x.requestId)||!hash(x.sourceFingerprint)||!rev(x.revision)||!exact(c,['question','options'])||!text(c.question,3,240)||!labels(c.options))throw Error('Invalid poll proposal');
+ return x as unknown as PollProposal;
+}
+export function parsePollProposalApplication(raw:unknown):{requestId:string;reason:string;confirmed:true}{
+ const x=obj(raw);if(!exact(x,['requestId','reason','confirmed'])||!proposalUuid(x.requestId)||!text(x.reason,12,500)||x.confirmed!==true)throw Error('Invalid poll proposal application');
+ return {requestId:x.requestId,reason:x.reason,confirmed:true};
+}
