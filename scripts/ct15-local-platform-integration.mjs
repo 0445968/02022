@@ -1339,7 +1339,9 @@ try{
   sql('local restricted login',['-f','-'],"create role ct_translation_worker_login login inherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls password "+quote(workerPassword)+"; grant ct_translation_worker to ct_translation_worker_login; update newsroom_private.translation_budget_settings set enabled=true where singleton;");
   const workerDb=postgres({host:db.hostname,port:54322,database:'postgres',user:'ct_translation_worker_login',password:workerPassword,ssl:false,max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5,onnotice:()=>{},debug:false});
   try{
-   const workerQuery=createWorkerQuery(workerDb),preview=createTranslationWorkerPreview(workerQuery,20000),input={resourceId:pollId,sourceFingerprint:fp,target:'poll',mode:'full'};
+   const rawWorkerQuery=createWorkerQuery(workerDb);
+   const workerQuery=async(statement,parameters)=>{try{return await rawWorkerQuery(statement,parameters);}catch(e){if(statement.includes('store_full')&&typeof e?.code==='string'&&/^[0-9A-Z]{5}$/.test(e.code))console.log('Restricted proposal storage SQLSTATE '+e.code);throw e;}};
+   const preview=createTranslationWorkerPreview(workerQuery,20000),input={resourceId:pollId,sourceFingerprint:fp,target:'poll',mode:'full'};
    const quoteResult=await preview(users.owner.id,input);
    const expected=[readTranslation.data.sourceQuestion,...readTranslation.data.sourceOptions].reduce((n,v)=>n+v.length,0);
    check('restricted driver returns exact saved poll quote',quoteResult.status==='ready'&&quoteResult.expectedCharacters===expected);
@@ -1357,6 +1359,7 @@ try{
    const result=await run(users.owner.id,command);
    check('real restricted worker reserves and stores separate proposal (status '+result.status+')',result.status==='stored'&&result.reservedCharacters===expected&&sends===1);
    check('real worker replay cannot send again',(await run(users.owner.id,command)).status==='duplicate'&&sends===1);
+   check('stored copy is JSON object, not doubly encoded string',sql('poll proposal JSON shape',['-At','-f','-'],"select (jsonb_typeof(proposed_copy)='object' and proposed_copy="+quote(JSON.stringify(proposed))+"::jsonb)::text from newsroom_private.translation_poll_proposals where request_id="+uuid(pollRequest)+";")==='true');
   }finally{
    await workerDb.end({timeout:2});
    sql('disable local worker and remove login',['-f','-'],"update newsroom_private.translation_budget_settings set enabled=false where singleton; revoke ct_translation_worker from ct_translation_worker_login; drop role ct_translation_worker_login;");

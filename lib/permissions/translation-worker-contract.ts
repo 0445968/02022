@@ -28,7 +28,9 @@ export function parseWorkerCommand(raw:unknown):WorkerCommand{
 const LOAD_FULL='select ct_translation_worker_private.load_full_translation_execution($1::uuid,$2::text,$3::uuid,$4::text) as result';
 const LOAD_REVISION='select ct_translation_worker_private.load_revision_translation_execution($1::uuid,$2::uuid,$3::text) as result';
 const RESERVE='select ct_translation_worker_private.reserve_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::uuid,$5::text,$6::text,$7::integer) as result';
-const STORE='select ct_translation_worker_private.store_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::jsonb) as result';
+// Pass already serialized JSON as text on the wire. PostgreSQL parses it once;
+// a JSONB-typed driver parameter would JSON.stringify the string a second time.
+const STORE='select ct_translation_worker_private.store_full_translation_execution($1::uuid,$2::uuid,$3::text,$4::text::jsonb) as result';
 export const translationWorkerStatements=Object.freeze([LOAD_FULL,LOAD_REVISION,RESERVE,STORE]);
 export type PreviewCommand={resourceId:string;sourceFingerprint:string;target:Target;mode:'full'}|{resourceId:string;sourceFingerprint:string;target:'revision';mode:'incremental';selectedBlocks:string[]};
 export type PreviewOutcome={status:'ready';targetVersion:string;expectedCharacters:number;reusedSentences:number}|{status:'invalid'|'unavailable'|'stale'|'manual_review'|'no_send_required'};

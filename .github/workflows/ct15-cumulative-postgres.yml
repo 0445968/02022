@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/**'
+      - 'lib/permissions/translation-worker-*.ts'
+      - 'lib/services/translation-worker-*.ts'
       - 'supabase/staged/ct16_homepage_visibility.sql'
       - 'tests/ct16-homepage-visibility-postgres.sql'
       - 'tests/ct16-poll-placements-postgres.sql'
