@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4aa; authenticated working revision proposal rehearsal
+
+## CT16 R4aa — actual working-revision selective proposal regression
+
+Exact predecessor b4760ecd9618b0cb190cebfc42c085dc5df48f2c: all 43/43 workflows succeeded, cumulative run 46163617827 and real local 46163618035. Test commit f38a2e2cc8e09161dd8432bbae78ecf45aa609ab enables revision review only in the disposable harness; seeds an existing linked published target's working revision and private proposal through trusted local SQL, immediately disables budget, exercises real owner UI with explicit selection/confirmation and actual API, verifies other-editor and reader denial, cross-origin rejection, marked text and unselected text preservation, full published target row fingerprint unchanged, replay rejection, independent publication requirement and audit. Removes local fixture revision before archival tests. No product flag, hosted write, migration adoption, deployment or provider call. Exact new CI pending; candidate 53 remains staged until this browser path passes, then adopt exact CLI-generated migration, extend poll proposals and trusted provider path. No user action needed for this test batch.
+
+---
 # CURRENT — CT16 R4z; proposal migration adopted, working revision comparison/application
 
 ## CT16 R4z — adopt verified proposal migration and apply selected working-revision text
