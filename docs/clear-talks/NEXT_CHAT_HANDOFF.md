@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4ae; private worker adapter and verified poll migration
+
+### R4ae consolidated worker adapter
+
+Connect fixed, parameterized private database functions to the injected Azure transport and durable full/incremental execution. Strict command permits IDs, hashes, scope, confirmed character estimate and selected verified block IDs only; rejects client actor, arbitrary copy, URLs and credentials. Trusted caller must supply freshly authenticated actor and least-privilege query connection; no route, default database connection, live fetch or credential activation added. Mock transport/SQL tests prove fixed parameters, reservation-before-send, final verification/storage, estimate mismatch and uncertain reserve denial. Exact new CI pending. Actual worker identity grants and editor command boundary remain before activation.
+
+---
 # CURRENT — CT16 R4ae; adopt 54 and consolidate private execution adapters
 
 ## CT16 R4ae — adopt poll proposal migration and consolidate full execution adapters
