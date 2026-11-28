@@ -221,7 +221,7 @@ try{
   CT_WRITER_DRAFT_CREATION_ENABLED:'true',CT_STORY_REVIEW_ENABLED:'true',
   CT_STAFF_ADMIN_MUTATIONS_ENABLED:'true',CT_READER_COMMUNICATIONS_ENABLED:'true',
   CT_EDITORIAL_CALENDAR_ENABLED:'true',CT_POLLS_ENABLED:'true',CT_PUBLIC_POLLS_ENABLED:'true',CT_REVIEW_INBOX_ENABLED:'true',CT_STORY_ASSIGNMENTS_ENABLED:'true',
-  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_TRANSLATION_PROPOSAL_REVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
+  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_TRANSLATION_PROPOSAL_REVIEW_ENABLED:'true',CT_TRANSLATION_REVISION_PROPOSAL_REVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
   CT_REVIEWED_PUBLICATION_ENABLED:'true',CT_REVIEWED_SCHEDULING_ENABLED:'true',CT_STAFF_INVITATIONS_ENABLED:'true',CT_STAFF_PRESET_MUTATIONS_ENABLED:'true',CT_STAFF_OVERRIDE_MUTATIONS_ENABLED:'true',CT_STAFF_BYLINE_REVIEW_ENABLED:'true'
  };
  const appEnv={...process.env,...flags,NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY};
@@ -1502,6 +1502,55 @@ try{
   check('real Owner publishes own copy without fabricated review'+(publication.error?' (SQLSTATE '+publication.error.code+')':''),!publication.error&&publication.data.method==='self_publication');
   check('separate self publication audit, not independent review',sql('own publication audit',['-At','-f','-'],"select (exists(select 1 from newsroom_private.self_publication_events where story_id="+uuid(ownId)+" and actor="+uuid(users.owner.id)+") and not exists(select 1 from newsroom_private.publication_events where story_id="+uuid(ownId)+"))::text;")==='true');
  }finally{sql('local editorial privileges off',['-f','-'],'update newsroom_private.editorial_privilege_settings set enabled=false where id;');}
+ mark('CT16 real selective working revision proposal application');
+ {
+  const source=storyIds.public,target=translatedArticleId,rq=randomUUID(),rid=randomUUID();
+  const workingBody={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Frase de revisión.',marks:[{type:'bold'}]},{type:'text',text:' Texto humano conservado.'}]}]};
+  const copy={headline:'Titular de revisión propuesto',shortTitle:null,subheadline:null,summary:null,seoTitle:null,seoDescription:null,imageCaption:null,body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Frase de revisión propuesta.',marks:[{type:'bold'}]},{type:'text',text:' No aplicar este cambio.'}]}]}};
+  const liveHash=()=>sql('published row fingerprint',['-At','-f','-'],"set timezone='UTC';select encode(sha256(convert_to(to_jsonb(t)::text,'UTF8')),'hex') from public.stories t where id="+uuid(target)+";").split('\n').at(-1);
+  const before=liveHash();
+  check('published target fingerprint captured',/^[0-9a-f]{64}$/.test(before));
+  // Disposable DB-owner fixture only; never use this to create hosted revisions.
+  sql('synthetic working revision proposal',['-f','-'],"begin;\n"+
+   "insert into public.story_revisions(id,story_id,headline,body,slug,language,access_level,author_id,created_by,updated_by,short_title) select "+uuid(rid)+",id,'Titular de revisión actual',"+quote(JSON.stringify(workingBody))+"::jsonb,slug,language,access_level,author_id,"+uuid(users.owner.id)+","+uuid(users.owner.id)+",short_title from public.stories where id="+uuid(target)+";\n"+
+   "update newsroom_private.translation_budget_settings set enabled=true where singleton;\n"+
+   "select newsroom_private.reserve_revision_proposal("+uuid(rq)+","+uuid(users.owner.id)+","+uuid(source)+",newsroom_private.translation_source_fingerprint("+uuid(source)+"),newsroom_private.translation_revision_version("+uuid(users.owner.id)+","+uuid(source)+",newsroom_private.translation_source_fingerprint("+uuid(source)+")),100);\n"+
+   "select newsroom_private.store_revision_proposal("+uuid(rq)+","+uuid(users.owner.id)+","+quote(JSON.stringify(copy))+"::jsonb);\nupdate newsroom_private.translation_budget_settings set enabled=false where singleton;\ncommit;");
+  const cmp=await owner.rpc('staff_read_revision_proposal_comparison',{p_source:source});
+  check('working revision comparison contains three selected candidates',!cmp.error&&cmp.data?.requestId===rq&&cmp.data.fields.length===3&&cmp.data.fields.some(f=>f.field==='body:0.0'&&f.current==='Frase de revisión.'));
+  const other=await users.editor.client.rpc('staff_read_revision_proposal_comparison',{p_source:source});
+  check('another editor cannot inspect private revision proposal',!!other.error||other.data===null);
+  const contexts=[];
+  try{
+   const oc=await adminTestContext(users.owner.email);contexts.push(oc);
+   const rc=await adminTestContext(users.reader.email);contexts.push(rc);
+   const pg=oc.pages()[0],url=appOrigin+'/api/newsroom/stories/'+source+'/translation/revision-proposal';
+   const command={requestId:rq,fields:['headline','body:0.0'],reason:'Apply selected synthetic working revision text',confirmed:true};
+   check('reader denied revision proposal API',(await rc.request.post(url,{headers:{Origin:appOrigin},data:command})).status()===403);
+   check('cross-origin revision proposal rejected',(await oc.request.post(url,{headers:{Origin:'https://invalid.example'},data:command})).status()===403);
+   await pg.route(url,route=>{const req=route.request();return req.url()===url&&req.method()==='POST'&&req.resourceType()==='fetch'?route.continue():route.fallback();});
+   await pg.goto(appOrigin+'/newsroom/stories/'+source+'/translation',{waitUntil:'domcontentloaded',timeout:20000});
+   const panel=pg.locator('section').filter({has:pg.getByRole('heading',{name:/^Compare working revision translation proposal$|^Comparar propuesta de traducción de la revisión$/})}).last();
+   await panel.getByText(/Only the unpublished working revision will change|Solo cambia la revisión sin publicar/).waitFor({state:'visible',timeout:15000});
+   const apply=panel.getByRole('button',{name:/^Apply selected fields$|^Aplicar campos seleccionados$/});
+   check('revision apply initially disabled',await apply.isDisabled());
+   await panel.getByRole('checkbox',{name:/^Headline$|^Titular$/}).check({timeout:15000});
+   await panel.getByRole('checkbox',{name:/^Body text · 1\.1$|^Texto del cuerpo · 1\.1$/}).check({timeout:15000});
+   await panel.getByLabel(/Reason for application|Motivo de aplicación/).fill(command.reason);
+   check('revision selection requires explicit confirmation',await apply.isDisabled());
+   await panel.getByRole('checkbox',{name:/I reviewed the selected replacements|Revisé los reemplazos seleccionados/}).check();
+   const [response]=await Promise.all([pg.waitForResponse(r=>r.url()===url&&r.request().method()==='POST',{timeout:15000}),apply.click()]);
+   check('real browser revision proposal applies (HTTP '+response.status()+')',response.status()===200&&(await response.json()).applied===true);
+   const stored=await owner.from('story_revisions').select('id,headline,body,status,language,access_level').eq('id',rid).single();
+   const expected=structuredClone(workingBody);expected.content[0].content[0].text='Frase de revisión propuesta.';
+   check('revision selection preserves marks and unselected text',!stored.error&&stored.data.headline===copy.headline&&stored.data.status==='draft'&&stored.data.language==='es'&&stored.data.access_level==='public'&&JSON.stringify(stored.data.body.content[0].content.map(n=>[n.type,n.text,n.marks??null]))===JSON.stringify(expected.content[0].content.map(n=>[n.type,n.text,n.marks??null])));
+   check('entire published target row remains unchanged',liveHash()===before);
+   check('revision proposal replay rejected',(await oc.request.post(url,{headers:{Origin:appOrigin},data:command})).status()===409);
+   const self=await owner.rpc('staff_can_self_publish',{p_story:target,p_kind:'revision'});
+   check('revision still requires independent publication',!self.error&&self.data===false);
+   check('revision application audited with spend gate disabled',sql('revision application audit',['-At','-f','-'],"select (exists(select 1 from newsroom_private.translation_revision_proposal_applications where request_id="+uuid(rq)+" and actor="+uuid(users.owner.id)+" and fields @> array['headline','body:0.0'] and cardinality(fields)=2) and not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text;")==='true');
+  }finally{for(const ctx of contexts)await ctx.close();sql('remove disposable revision fixture',['-f','-'],"delete from public.story_revisions where id="+uuid(rid)+";");}
+ }
  const archive=async id=>owner.from('stories').update({status:'archived',updated_by:users.owner.id}).eq('id',id).select('id,status').single();
  const blockedOriginal=await archive(storyIds.public);
  check('live translated counterpart blocks original archival',blockedOriginal.error?.code==='42501');
