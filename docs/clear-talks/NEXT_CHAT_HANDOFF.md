@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4x; memory adopted, real selective proposal application rehearsal
+
+## CT16 R4x — adopt verified memory migration and real selective proposal application rehearsal
+
+Exact predecessor 15e261a649c21eaa7ab1b5b1aa1908a080a1fa6e all 43/43 passed, cumulative 46162086634 and real 46162086371 success. Adopt supabase/migrations/20261128155239_ct16_translation_memory.sql exact tested staged blob a89642dbb5bcd1b5eddca6ed096ea40f4a33d9b6; manifest 51, remove duplicate staged apply, generate candidate 52 CLI artifact after next cumulative pass. Real disposable integration creates separate linked draft fixture, stores synthetic proposal via private trusted database-owner reservation/store only, disables spend gate within same transaction; actual owner comparison, another editor/reader denial, cross-origin denial, exact browser POST guard, selection/explicit confirmation, selective headline+marked body text mutation, unselected node/format/metadata preservation, audit, replay and independent publication requirement. No real provider calls or hosted changes. Candidate 52 remains staged pending new real UI checks and artifact. Published revision/poll support deferred until this exact application path verified; existing published copy never modified by proposal apply. Next check CI, adopt candidate 52, extend version-bound published revision proposals and provider transport gates.
+
+---
 # CURRENT — CT16 R4w; SQL repair and exact-structure body text application
 
 ## CT16 R4w — repair comparison SQL and exact-structure rich-text node application

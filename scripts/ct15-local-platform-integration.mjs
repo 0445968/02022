@@ -89,7 +89,7 @@ try{
  "insert into public.story_revisions(story_id,headline,slug,author_id,created_by) values("+uuid(storyIds.public)+",'CT15 unpublished revision','ct15-public',"+uuid(users.legacy.id)+","+uuid(users.legacy.id)+");");
  const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
  const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/202611[^\x60]+\.sql)\x60$/gm)].map(m=>m[1]);
- assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^202611.*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,50);
+ assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^202611.*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,51);
  function grantSql(role){
   const grants=PROPOSED_STAFF_ROLE_GRANTS[role];
   assert.ok(grants?.length);
@@ -106,7 +106,6 @@ try{
   apply(path);
  }
  mark('CT16 separately staged translation budget and memory rehearsal');
- apply('supabase/staged/ct16_translation_memory.sql');
  apply('supabase/staged/ct16_translation_proposals.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
@@ -222,7 +221,7 @@ try{
   CT_WRITER_DRAFT_CREATION_ENABLED:'true',CT_STORY_REVIEW_ENABLED:'true',
   CT_STAFF_ADMIN_MUTATIONS_ENABLED:'true',CT_READER_COMMUNICATIONS_ENABLED:'true',
   CT_EDITORIAL_CALENDAR_ENABLED:'true',CT_POLLS_ENABLED:'true',CT_PUBLIC_POLLS_ENABLED:'true',CT_REVIEW_INBOX_ENABLED:'true',CT_STORY_ASSIGNMENTS_ENABLED:'true',
-  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
+  CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_POLL_PLACEMENTS_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_TRANSLATION_ALIGNMENT_ENABLED:'true',CT_TRANSLATION_PREVIEW_ENABLED:'true',CT_TRANSLATION_PROPOSAL_REVIEW_ENABLED:'true',CT_POLL_TRANSLATIONS_ENABLED:'true',CT_READER_LANGUAGE_SYNC_ENABLED:'true',CT_READER_REPORTING_ENABLED:'true',
   CT_REVIEWED_PUBLICATION_ENABLED:'true',CT_REVIEWED_SCHEDULING_ENABLED:'true',CT_STAFF_INVITATIONS_ENABLED:'true',CT_STAFF_PRESET_MUTATIONS_ENABLED:'true',CT_STAFF_OVERRIDE_MUTATIONS_ENABLED:'true',CT_STAFF_BYLINE_REVIEW_ENABLED:'true'
  };
  const appEnv={...process.env,...flags,NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY};
@@ -1599,6 +1598,61 @@ try{
   check('real browser retires pair and preserves no-relink state',retired.linked===false&&retired.retired===true&&retired.canCreate===false);
   check('retired audit and archived originals preserved',sql('retired pair audit',['-At','-f','-'],"select (exists(select 1 from newsroom_private.story_translation_links where source_id="+uuid(source)+" and retired_at is not null) and (select count(*) from public.stories where id in ("+uuid(source)+","+uuid(pair.targetId)+") and status='archived')=2)::text;")==='true');
  }finally{await retirementOwner.close();await retirementReader.close();}
+ mark('CT16 actual proposal comparison and selective application');
+ const proposalSource=randomUUID(),proposalRequest=randomUUID();
+ const originalBody={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Original sentence.',marks:[{type:'bold'}]},{type:'text',text:' Keep this sentence.'}]}]};
+ const currentBody={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Frase actual.',marks:[{type:'bold'}]},{type:'text',text:' Conservar esta frase.'}]}]};
+ const proposedBody=JSON.parse(JSON.stringify(currentBody));proposedBody.content[0].content[0].text='Frase propuesta.';proposedBody.content[0].content[1].text=' No reemplazar sin aprobación.';
+ const expectedBody=JSON.parse(JSON.stringify(currentBody));expectedBody.content[0].content[0].text='Frase propuesta.';
+ const newSource=await owner.from('stories').insert({id:proposalSource,slug:'ct16-proposal-'+proposalSource,headline:'Synthetic proposal source',body:originalBody,status:'draft',language:'en',access_level:'public',author_id:users.owner.id,created_by:users.owner.id,updated_by:users.owner.id}).select('id').single();
+ check('create separate actual proposal source',!newSource.error&&newSource.data.id===proposalSource);
+ const proposalInitial=await owner.rpc('staff_read_story_translation',{p_story:proposalSource});
+ check('read separate proposal source',!proposalInitial.error&&proposalInitial.data.canCreate===true);
+ const proposalPair=await owner.rpc('staff_create_story_translation',{p_source:proposalSource,p_expected:proposalInitial.data.sourceFingerprint,p_headline:'Titular actual',p_request:randomUUID(),p_reason:'Create synthetic proposal counterpart'});
+ check('create linked proposal target draft',!proposalPair.error&&proposalPair.data.targetStatus==='draft');
+ const proposalTarget=proposalPair.data.targetId;
+ const targetSave=await owner.from('stories').update({body:currentBody,updated_by:users.owner.id}).eq('id',proposalTarget).select('id').single();
+ check('save human-edited target fixture',!targetSave.error&&targetSave.data.id===proposalTarget);
+ const proposedCopy={headline:'Titular propuesto',shortTitle:null,subheadline:null,summary:null,seoTitle:null,seoDescription:null,imageCaption:null,body:proposedBody};
+ // Trusted disposable SQL only: no live credentials, no actual provider calls,
+ // no API role grant to reservation or storage functions. Disable spend gate
+ // within the same transaction immediately after synthetic fixture storage.
+ sql('synthetic proposal storage',['-f','-'],"begin;\nupdate newsroom_private.translation_budget_settings set enabled=true where singleton;\n"+
+ "select newsroom_private.reserve_story_proposal("+uuid(proposalRequest)+","+uuid(users.owner.id)+","+uuid(proposalSource)+",newsroom_private.translation_source_fingerprint("+uuid(proposalSource)+"),"+uuid(proposalTarget)+",newsroom_private.translation_source_fingerprint("+uuid(proposalTarget)+"),(select updated_at from public.stories where id="+uuid(proposalTarget)+"),(select revision from newsroom_private.story_translation_links where source_id="+uuid(proposalSource)+"),100);\n"+
+ "select newsroom_private.store_story_proposal("+uuid(proposalRequest)+","+uuid(users.owner.id)+","+quote(JSON.stringify(proposedCopy))+"::jsonb);\nupdate newsroom_private.translation_budget_settings set enabled=false where singleton;\ncommit;");
+ const comparison=await owner.rpc('staff_read_story_proposal_comparison',{p_source:proposalSource});
+ check('actual comparison returns exact three changed fields',!comparison.error&&comparison.data.requestId===proposalRequest&&comparison.data.fields.length===3&&comparison.data.fields.some(f=>f.field==='body:0.0'&&f.current==='Frase actual.'&&f.proposed==='Frase propuesta.'));
+ const otherComparison=await users.editor.client.rpc('staff_read_story_proposal_comparison',{p_source:proposalSource});
+ check('another editor cannot read private proposal',!!otherComparison.error||otherComparison.data===null);
+ const readerComparison=await reader.rpc('staff_read_story_proposal_comparison',{p_source:proposalSource});
+ check('reader cannot read actual proposal',!!readerComparison.error);
+ const proposalContext=await adminTestContext(users.owner.email),proposalReader=await adminTestContext(users.reader.email);
+ try{
+  const proposalPage=proposalContext.pages()[0],proposalEndpoint=appOrigin+'/api/newsroom/stories/'+proposalSource+'/translation/proposal';
+  const applyCommand={requestId:proposalRequest,fields:['headline','body:0.0'],reason:'Review and apply selected synthetic text',confirmed:true};
+  check('reader cannot apply proposal via API',(await proposalReader.request.post(proposalEndpoint,{headers:{Origin:appOrigin},data:applyCommand})).status()===403);
+  check('cross-origin proposal mutation rejected',(await proposalContext.request.post(proposalEndpoint,{headers:{Origin:'https://invalid.example'},data:applyCommand})).status()===403);
+  await proposalPage.route(proposalEndpoint,route=>{
+   const req=route.request();if(req.url()===proposalEndpoint&&req.method()==='POST'&&req.resourceType()==='fetch')return route.continue();return route.fallback();
+  });
+  await proposalPage.goto(appOrigin+'/newsroom/stories/'+proposalSource+'/translation',{waitUntil:'domcontentloaded',timeout:20000});
+  const panel=proposalPage.locator('section').filter({has:proposalPage.getByRole('heading',{name:/^Compare translation proposal$|^Comparar propuesta de traducción$/})}).filter({has:proposalPage.getByRole('button',{name:/^Apply selected fields$|^Aplicar campos seleccionados$/})}).last();
+  await panel.getByRole('heading',{name:/Compare translation proposal|Comparar propuesta de traducción/}).waitFor({state:'visible',timeout:15000});
+  const apply=panel.getByRole('button',{name:/^Apply selected fields$|^Aplicar campos seleccionados$/});
+  check('proposal apply initially disabled',await apply.isDisabled());
+  await panel.getByRole('checkbox',{name:/^Headline$|^Titular$/}).check({timeout:15000});
+  await panel.getByRole('checkbox',{name:/^Body text · 1\.1$|^Texto del cuerpo · 1\.1$/}).check({timeout:15000});
+  await panel.getByLabel(/Reason for application|Motivo de aplicación/).fill(applyCommand.reason);
+  check('selection still requires explicit confirmation',await apply.isDisabled());
+  await panel.getByRole('checkbox',{name:/I reviewed the selected replacements|Revisé los reemplazos seleccionados/}).check();
+  const [applied]=await Promise.all([proposalPage.waitForResponse(r=>r.url()===proposalEndpoint&&r.request().method()==='POST',{timeout:15000}),apply.click()]);
+  check('real browser selective proposal application (HTTP '+applied.status()+')',applied.status()===200&&(await applied.json()).applied===true);
+  const stored=await owner.from('stories').select('headline,body,status,language,access_level').eq('id',proposalTarget).single();
+  check('selected text changed without formatting or unselected text damage',!stored.error&&stored.data.headline==='Titular propuesto'&&stored.data.status==='draft'&&stored.data.language==='es'&&stored.data.access_level==='public'&&JSON.stringify(stored.data.body.content[0].content.map(n=>[n.type,n.text,n.marks??null]))===JSON.stringify(expectedBody.content[0].content.map(n=>[n.type,n.text,n.marks??null])));
+  check('applied proposal cannot be replayed',(await proposalContext.request.post(proposalEndpoint,{headers:{Origin:appOrigin},data:applyCommand})).status()===409);
+  check('proposal target still requires independent publication',!(await owner.rpc('staff_can_self_publish',{p_story:proposalTarget,p_kind:'draft'})).data);
+  check('private proposal application audited',sql('proposal application audit',['-At','-f','-'],"select (exists(select 1 from newsroom_private.translation_story_proposal_applications where request_id="+uuid(proposalRequest)+" and actor="+uuid(users.owner.id)+" and fields @> array['headline','body:0.0'] and cardinality(fields)=2) and not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text;")==='true');
+ }finally{await proposalContext.close();await proposalReader.close();}
  report.success=true;
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}
 finally{
