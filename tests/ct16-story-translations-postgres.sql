@@ -185,6 +185,25 @@ do $fn$declare result jsonb; fp text;begin
      if ver->>'revisionId' is distinct from rid::text then raise exception 'Working revision binding incorrect';end if;
      begin perform newsroom_private.reserve_revision_proposal(rq,actor,source,fp,ver,100);raise exception 'Disabled revision budget accepted';exception when insufficient_privilege then null;end;
      update newsroom_private.translation_budget_settings set enabled=true where singleton;
+     if to_regprocedure('newsroom_private.load_revision_translation_execution(uuid,uuid,text)') is not null then
+      declare snap jsonb;token text;worker_request uuid:=gen_random_uuid();begin
+       snap:=newsroom_private.load_revision_translation_execution(actor,source,fp);
+       if snap->>'resourceId' is distinct from source::text or snap->>'sourceFingerprint' is distinct from fp or snap#>>'{target,headline}' is distinct from 'Borrador de revisión' or exists(select 1 from jsonb_array_elements(snap#>'{memory,rows}') m where m->>'blockId'='headline') then raise exception 'Worker snapshot exposed overwritten target alignment';end if;
+       update public.story_revisions set headline=(select headline from public.stories where id=target) where id=rid;
+       snap:=newsroom_private.load_revision_translation_execution(actor,source,fp);token:=snap->>'targetVersion';
+       if not exists(select 1 from jsonb_array_elements(snap#>'{memory,rows}') m where m->>'blockId'='headline' and m->>'previousTarget'='Noticias sintéticas') then raise exception 'Approved current target alignment missing';end if;
+       begin perform newsroom_private.reserve_revision_translation_execution(worker_request,actor,source,fp,repeat('0',64),100);raise exception 'Stale worker version accepted';exception when serialization_failure then null;end;
+       if newsroom_private.reserve_revision_translation_execution(worker_request,actor,source,fp,token,100)->>'reserved' is distinct from 'true' then raise exception 'Worker version-bound reservation failed';end if;
+       if newsroom_private.reserve_revision_translation_execution(worker_request,actor,source,fp,token,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Worker reservation replay failed';end if;
+       if not newsroom_private.store_revision_proposal(worker_request,actor,copy) then raise exception 'Worker proposal storage failed';end if;
+       update newsroom_private.translation_budget_settings set enabled=false where singleton;
+       begin perform newsroom_private.load_revision_translation_execution(actor,source,fp);raise exception 'Disabled gate exposed execution source';exception when insufficient_privilege then null;end;
+       foreach role_name in array array['anon','authenticated','service_role'] loop
+        if has_function_privilege(role_name,'newsroom_private.load_revision_translation_execution(uuid,uuid,text)','EXECUTE') or has_function_privilege(role_name,'newsroom_private.reserve_revision_translation_execution(uuid,uuid,uuid,text,text,integer)','EXECUTE') then raise exception 'Worker function exposed';end if;
+       end loop;
+       raise exception 'Restore synthetic worker fixture' using errcode='P4353';
+      exception when sqlstate 'P4353' then null;end;
+     end if;
      if newsroom_private.reserve_revision_proposal(rq,actor,source,fp,ver,100)->>'reserved' is distinct from 'true' then raise exception 'Revision reservation failed';end if;
      if newsroom_private.reserve_revision_proposal(rq,actor,source,fp,ver,100)->>'alreadyReserved' is distinct from 'true' then raise exception 'Duplicate revision reservation authorized';end if;
      if not newsroom_private.store_revision_proposal(rq,actor,copy) then raise exception 'Revision proposal storage failed';end if;

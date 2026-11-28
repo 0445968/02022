@@ -80,6 +80,7 @@ try:
     apply("tests/ct16-editorial-privileges-postgres.sql")
     apply("tests/ct16-homepage-visibility-postgres.sql")
     apply("tests/ct16-poll-placements-postgres.sql")
+    apply("supabase/staged/ct16_translation_revision_execution.sql")
     apply("tests/ct16-story-translations-postgres.sql")
     apply("tests/ct16-translation-memory-postgres.sql")
     apply("supabase/staged/ct16_translation_poll_proposals.sql")

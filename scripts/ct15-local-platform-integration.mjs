@@ -106,6 +106,7 @@ try{
   apply(path);
  }
  apply('supabase/staged/ct16_translation_poll_proposals.sql');
+ apply('supabase/staged/ct16_translation_revision_execution.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{

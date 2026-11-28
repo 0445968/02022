@@ -1,3 +1,10 @@
+# CURRENT — CT16 R4ad; staged worker snapshot and incremental execution
+
+### CT16 R4ad consolidated private working-revision execution loader (candidate 55)
+
+Add separately staged, non-exposed revision worker snapshot: reuse existing locked version checks, require enabled spend gate, read exact current saved source and working target, return stable version token and only same-article independently approved aligned blocks whose target text is still unchanged in working revision. Bind reservation to exact version token; existing private store performs final validation. No browser, authenticated or service_role grant. Add rollback tests for manual-edited target exclusion, approved alignment inclusion, stale reservation, replay, private storage and gate disable, ACL. Candidate 55 applied only in disposable CI after 53; manifest remains 53, candidate 54 CLI artifact first. No production changes or provider activation. Actual worker authentication/least-privilege DB connection and UI request scope still required; next confirm exact CI for 54/55 and incremental contract. No provider data transfer.
+
+---
 # CURRENT — CT16 R4ad; incremental and durable execution contracts
 
 ## CT16 R4ad — incremental sentence execution and durable proposal orchestration
