@@ -77,6 +77,8 @@ export function Header({
   const [editionDate,setEditionDate]=useState<string>('');
   useEffect(()=>{const update=()=>setEditionDate(new Intl.DateTimeFormat(locale==='es'?'es-CO':'en-US',{timeZone:'America/Bogota',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date()));const first=window.setTimeout(update,0),interval=window.setInterval(update,60_000);return()=>{window.clearTimeout(first);window.clearInterval(interval);};},[locale]);
 
+  useEffect(()=>{const mq=window.matchMedia('(min-width: 1024px)');const changed=()=>{if(mq.matches)setMobileOpen(false);};mq.addEventListener('change',changed);return()=>mq.removeEventListener('change',changed);},[]);
+
   function toggleSearch() {
     setSearchOpen(
       (current) =>
@@ -123,6 +125,10 @@ export function Header({
         >
           {/* Mobile menu */}
           <button
+            id="public-mobile-menu-trigger"
+            aria-expanded={mobileOpen}
+            aria-haspopup="dialog"
+            aria-controls={mobileOpen?'public-mobile-navigation':undefined}
             type="button"
             onClick={
               openMobileMenu
@@ -222,7 +228,7 @@ export function Header({
               aria-expanded={
                 searchOpen
               }
-              aria-haspopup="dialog"
+              aria-controls={searchOpen?'public-search-panel':undefined}
             >
               <Search
                 className="
