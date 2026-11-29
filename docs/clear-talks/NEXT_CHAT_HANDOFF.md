@@ -1,3 +1,10 @@
+# CURRENT — CT18-D11b audio correction and migration filename rehearsal; CI pending
+
+## CT18-D11b — audio SQL correction and CLI-generated migration-name rehearsal
+
+Exact D11a 5ec9d1c3b8b6356f03b43be109c4a85c70dc6e9b finished 42/43; cumulative run 46290278506 failed in tests/ct18-article-audio-postgres.sql because local PL/pgSQL variable reviewer collided with the asset reviewer column. Quality, Next16, local browser smoke, and real local Supabase integration 46290278790 passed; real local integration applied the candidate but did not prove the new audio lifecycle. Fixed the variable to v_can_review in the staged candidate (a3bac3726de8798e60971a257d449f31ec45153f), preserving grants and predicates; strengthened reservation and state assertions to reject NULL/missing results (735949ac6414c95f442f83d32dd58c1d715846bb). Added read-only CI migration-name generation using already pinned Supabase CLI 3.2.0 in a separate unlinked temporary directory; validates unique ascending names for candidates 60–64, prints CT18_CLI_MIGRATION_NAME lines, never applies SQL or commits generated files, and includes CT18 candidate/test paths in real-local workflow triggers (b9c81e83d653adfd707ac699ed323a58f629ae41). No local CLI or PostgreSQL executable in chat runtime. New CI must verify fix and generated names; only then copy exact staged bytes into generated paths, update ordered manifest and both harnesses, and verify exact adoption commit. Real byte upload, authenticated browser/rights checks, explicit isolated recovery and installation approval remain outstanding. No hosted writes, production changes, provider activation, credentials or feature-flag changes. Library batch optimizer remains required under CT18-L1; not implemented here.
+
+---
 # CURRENT — CT18-D11a review preflight and integration fixes; CI pending
 
 ## CT18-D11a — integration preflight, quick-link lint repair and coverage
