@@ -39,6 +39,7 @@ import type {
 
 interface MediaUploadDrawerProps {
   open: boolean;
+  locale?:'en'|'es';
 
   onClose: () => void;
 
@@ -208,6 +209,7 @@ function parseUploadError(
 
 export function MediaUploadDrawer({
   open,
+  locale='en',
   onClose,
   onUploaded,
 }: MediaUploadDrawerProps) {
@@ -1413,7 +1415,7 @@ export function MediaUploadDrawer({
               />
             </div>
 
-            {pendingImages.length>0&&<BatchImageOptimizer files={pendingImages} defaults={{photographer:defaults.photographer,credit:defaults.credit,copyrightHolder:defaults.copyrightHolder,sourceName:defaults.sourceName}} onUploadReady={acceptOptimized} onDiscard={()=>setPendingImages([])}/>}
+            {pendingImages.length>0&&<BatchImageOptimizer locale={locale} files={pendingImages} defaults={{photographer:defaults.photographer,credit:defaults.credit,copyrightHolder:defaults.copyrightHolder,sourceName:defaults.sourceName}} onUploadReady={acceptOptimized} onDiscard={()=>setPendingImages([])}/>}
             {/* ============================================= */}
             {/* ERROR */}
             {/* ============================================= */}
