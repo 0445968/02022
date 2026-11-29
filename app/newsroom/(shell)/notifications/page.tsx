@@ -5,7 +5,7 @@ import {getCurrentUser} from '@/lib/auth/session';
 import {getWorkspaceAccess,newsroomLocale,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
 import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
 import {readWorkOverview,workOverviewEnabled} from '@/lib/services/work-assignments';
-import {listStaffPolls} from '@/lib/services/polls';
+import {readPollWorkspace} from '@/lib/services/polls';
 import {readCommentQueue} from '@/lib/services/comment-moderation';
 export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
@@ -38,7 +38,7 @@ export default async function NotificationsPage(){
  if(access.nav.includes('polls'))tasks.push(section(base('polls',t('Poll review requests','Solicitudes de revisión de encuestas'),BarChart3,'bg-amber-100 text-amber-900','/newsroom/polls?view=review'),async()=>{
   // Use the existing permission-checked projection only; no private table reads.
   // Until the filtered RPC is implemented, the preview is intentionally bounded.
-  const data=await listStaffPolls(0),rows=data.items.filter(i=>i.status==='in_review');
+  const {page:data}=await readPollWorkspace(0,true),rows=data.items.filter(i=>i.status==='in_review');
   return {items:rows.slice(0,5).map(i=>({key:i.id,title:i.question,detail:i.canApprove?t('Ready for your review','Lista para su revisión'):t('Awaiting another authorized reviewer','Espera otro revisor autorizado'),href:'/newsroom/polls?view=review&page=0#poll-'+i.id})),more:data.hasMore||rows.length>5};
  }));
  if(access.nav.includes('comments'))tasks.push(section(base('comments',t('Pending reader comments','Comentarios de lectores pendientes'),MessageSquare,'bg-emerald-100 text-emerald-800','/newsroom/comments?view=comments&status=pending'),async()=>{

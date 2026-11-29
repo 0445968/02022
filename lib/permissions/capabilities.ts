@@ -64,10 +64,11 @@ export const CAPABILITY_KEYS = [
   'story.publish_own_without_review',
   'byline.self_service',
   'media.quota_exempt',
+  'poll.publish_own_without_review',
 ] as const;
 
 export type Capability = (typeof CAPABILITY_KEYS)[number];
-export const EDITORIAL_OWN_PRIVILEGES:ReadonlySet<string>=new Set(['story.publish_own_without_review','byline.self_service','media.quota_exempt']);
+export const EDITORIAL_OWN_PRIVILEGES:ReadonlySet<string>=new Set(['story.publish_own_without_review','byline.self_service','media.quota_exempt','poll.publish_own_without_review']);
 export type AccessScope = 'all' | 'assigned' | 'own';
 export type MembershipStatus = 'invited' | 'active' | 'suspended' | 'revoked';
 

@@ -109,6 +109,7 @@ try{
   }
   apply(path);
  }
+ apply('supabase/staged/ct18_poll_review_tools.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{
@@ -853,7 +854,8 @@ try{
     await page.getByRole('region',{name:'Articles with comments',exact:true}).waitFor({state:'visible'});
     const articleLink=page.locator('a[href*="storyId='+storyIds.public+'"][href*="view=article"]').first();
     await articleLink.click();await page.waitForURL(url=>url.searchParams.get('storyId')===storyIds.public);
-    await page.getByRole('heading',{name:'CT15 public story',exact:true}).waitFor({state:'visible'});
+    await page.getByRole('region',{name:'Published article preview',exact:true}).getByRole('heading',{name:'CT15 public story',exact:true}).waitFor({state:'visible'});
+    check('article preview excludes unpublished revision',await page.getByRole('region',{name:'Published article preview',exact:true}).getByText('CT15 unpublished revision',{exact:true}).count()===0);
     check('article grouped navigation opens selected article comments',true);
 
     const modPost=(url,data)=>context.request.post(url,{headers:{Origin:appOrigin},data});
@@ -1851,6 +1853,23 @@ try{
   check('audited cap change retained',sql('budget cap audit',['-Atc',"select (exists(select 1 from newsroom_private.translation_budget_cap_events where revision=2 and actor="+uuid(users.owner.id)+" and next_limits->>'monthlyLimit'='1700000'))::text"])==='true');
   check('no additional reservation while preview-only server runs',sql('preview gate remains disabled',['-Atc',"select (not exists(select 1 from newsroom_private.translation_budget_settings where enabled))::text"])==='true'&&sql('preview reservations after',['-Atc','select count(*)::text from newsroom_private.translation_budget_reservations'])===reservationsBeforePreview);
  }finally{await previewContext.close();await previewReader.close();}
+ mark('CT18 staged poll review tools: real authenticated owner and delegated scope');
+ const newCopy={language:'en',question:'CT18 audited bypass fixture',options:['Yes','No'],opensAt:new Date(Date.now()-3600000).toISOString(),closesAt:new Date(Date.now()+86400000).toISOString(),cap:5};
+ const newPoll=await owner.rpc('staff_change_poll',{p_action:'create',p_id:null,p_version:null,p_copy:newCopy});
+ check('owner creates bypass fixture',!newPoll.error&&newPoll.data.status==='draft');
+ const bypassArgs={p_id:newPoll.data.id,p_version:1,p_reason:'CT18 approved isolated editorial bypass fixture'};
+ check('database gate rejects bypass by default',(await owner.rpc('staff_publish_poll_without_review',bypassArgs)).error?.code==='42501');
+ sql('local bypass gate on',['-f','-'],'update newsroom_private.poll_settings set bypass_enabled=true where singleton;');
+ try{
+  const workspace=await owner.rpc('staff_read_poll_workspace',{p_page:0,p_review_only:false});
+  check('owner bypass eligibility projection',!workspace.error&&workspace.data.bypassIds.includes(newPoll.data.id));
+  check('reader cannot read poll workspace',(await reader.rpc('staff_read_poll_workspace',{p_page:0,p_review_only:true})).error?.code==='42501');
+  check('reader cannot bypass poll',(await reader.rpc('staff_publish_poll_without_review',bypassArgs)).error?.code==='42501');
+  check('owner stale bypass rejected',(await owner.rpc('staff_publish_poll_without_review',{...bypassArgs,p_version:2})).error?.code==='40001');
+  const out=await owner.rpc('staff_publish_poll_without_review',bypassArgs);
+  check('owner audited direct poll publication',!out.error&&out.data.status==='published'&&out.data.version===2);
+  check('bypass recorded separately from independent review',sql('poll bypass event',['-Atc',"select (exists(select 1 from newsroom_private.poll_events where poll_id="+uuid(newPoll.data.id)+" and action='publish_without_review' and reason is not null) and exists(select 1 from newsroom_private.polls where id="+uuid(newPoll.data.id)+" and reviewer is null))::text"])==='true');
+ }finally{sql('local bypass gate off',['-f','-'],'update newsroom_private.poll_settings set bypass_enabled=false where singleton;');}
  report.success=true;
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}
 finally{

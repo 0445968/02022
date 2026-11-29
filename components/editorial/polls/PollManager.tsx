@@ -1,6 +1,7 @@
 'use client';
 import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import Link from 'next/link';
+import type {PollBypassCommand} from '@/lib/permissions/poll-review-tools';
 import type {PlacementKind} from '@/lib/permissions/poll-placement-contract';
 import {useState,useRef,useEffect} from 'react';
 import type {Locale} from '@/types';
@@ -30,13 +31,13 @@ function PollForm({poll,locale,disabled,send}:{poll?:StaffPoll;locale:Locale;dis
   <button type="submit" disabled={disabled} className={button}>{poll?(es?'Guardar borrador':'Save draft'):(es?'Crear borrador':'Create draft')}</button>
  </form>;
 }
-export function PollManager({data,locale,initialNow,translationsEnabled=false,placementsEnabled=false,placementContext=null,reviewView=false,page=0}:{data:StaffPollPage;reviewView?:boolean;page?:number;locale:Locale;initialNow:number;translationsEnabled?:boolean;placementsEnabled?:boolean;placementContext?:{kind:PlacementKind;target:string}|null}){
+export function PollManager({data,locale,initialNow,translationsEnabled=false,placementsEnabled=false,placementContext=null,reviewView=false,filteredReview=false,bypassIds=[],page=0}:{data:StaffPollPage;reviewView?:boolean;filteredReview?:boolean;bypassIds?:string[];page?:number;locale:Locale;initialNow:number;translationsEnabled?:boolean;placementsEnabled?:boolean;placementContext?:{kind:PlacementKind;target:string}|null}){
  const es=locale==='es',lang=es?1:0;
  const [busy,setBusy]=useState(false),[locked,setLocked]=useState(false),[error,setError]=useState(''),[editing,setEditing]=useState<string|null>(null),[creating,setCreating]=useState(false);
  const inFlight=useRef(false);
- async function send(c:PollCommand){
+ async function send(c:PollCommand|PollBypassCommand){
   if(inFlight.current||locked)return;
-  if(['publish','close','retire','release_results'].includes(c.action)&&!window.confirm(es?'¿Confirmar esta acción editorial?':'Confirm this editorial action?'))return;
+  if(['publish','publish_without_review','close','retire','release_results'].includes(c.action)&&!window.confirm(es?'¿Confirmar esta acción editorial?':'Confirm this editorial action?'))return;
   inFlight.current=true;setBusy(true);setError('');
   try{
    const response=await fetch('/api/newsroom/polls',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)});
@@ -48,15 +49,16 @@ export function PollManager({data,locale,initialNow,translationsEnabled=false,pl
  }
  const [now,setNow]=useState(initialNow);
  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
+ const [bypass,setBypass]=useState<string|null>(null),[reason,setReason]=useState('');
  const disabled=busy||locked;
  const reviewRows=data.items.filter(p=>p.status==='in_review'),visible=reviewView?reviewRows:data.items;
- const href=(review:boolean)=>'/newsroom/polls?'+new URLSearchParams({page:String(page),...(review?{view:'review'}:{}),...(placementContext??{})}).toString();
+ const href=(review:boolean)=>'/newsroom/polls?'+new URLSearchParams({page:String(review===reviewView?page:0),...(review?{view:'review'}:{}),...(placementContext??{})}).toString();
  const act=(p:StaffPoll,action:PollAction,label:string)=><button type="button" className={button} disabled={disabled} onClick={()=>void send({action,id:p.id,version:p.version,copy:null})}>{label}</button>;
  return <div className="space-y-4">
   {error&&<p role="alert" className="text-sm text-breaking">{error}</p>}
   <NewsroomToolbarActions><div className="mt-2 flex flex-wrap items-center gap-2"><nav className="flex gap-1" aria-label={es?'Vista de encuestas':'Poll view'}><Link href={href(false)} aria-current={!reviewView?'page':undefined} className={button+(!reviewView?' bg-surface-muted ring-1 ring-primary':'')}>{es?'Todas las encuestas':'All polls'}</Link><Link href={href(true)} aria-current={reviewView?'page':undefined} className={button+(reviewView?' bg-surface-muted ring-1 ring-primary':'')}>{es?'Solicitudes de revisión':'Review requests'} · {reviewRows.length}</Link></nav>{data.canEdit&&<button type="button" disabled={disabled} className={button+" mt-2"} onClick={()=>setCreating(x=>!x)}>{es?'Nueva encuesta':'New poll'}</button>}</div></NewsroomToolbarActions>
   {creating&&<section className="rounded-xl border border-border bg-white p-4"><PollForm locale={locale} disabled={disabled} send={send}/></section>}
-  {reviewView&&<p className="rounded-xl border border-border bg-amber-50 p-3 text-xs text-amber-950">{es?'Solicitudes en esta página de resultados. Use la paginación para consultar otras páginas. La aprobación ordinaria requiere otro revisor autorizado.':'Requests on this results page. Use pagination to check other pages. Ordinary approval requires another authorized reviewer.'}</p>}
+  {reviewView&&!filteredReview&&<p className="rounded-xl border border-border bg-amber-50 p-3 text-xs text-amber-950">{es?'Solicitudes en esta página de resultados. Use la paginación para consultar otras páginas. La aprobación ordinaria requiere otro revisor autorizado.':'Requests on this results page. Use pagination to check other pages. Ordinary approval requires another authorized reviewer.'}</p>}
   {!visible.length&&<p className="text-sm text-muted-foreground">{es?'No hay encuestas con esta vista en esta página.':'No polls match this view on this page.'}</p>}
   {visible.map(p=><article id={'poll-'+p.id} key={p.id} className="space-y-3 rounded-xl border border-border bg-white p-4">
    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-headline text-lg font-semibold text-deep break-words">{p.question}</h2><span className="text-xs text-muted-foreground">{labels[p.status][lang]} · {p.language.toUpperCase()} · v{p.version}</span></div>
@@ -69,10 +71,12 @@ export function PollManager({data,locale,initialNow,translationsEnabled=false,pl
     {data.canEdit&&p.status==='draft'&&<><button type="button" className={button} disabled={disabled} onClick={()=>setEditing(editing===p.id?null:p.id)}>{es?'Editar':'Edit'}</button>{act(p,'submit',es?'Enviar a revisión':'Submit for review')}</>}
     {data.canEdit&&['in_review','approved'].includes(p.status)&&act(p,'withdraw',es?'Volver a borrador':'Withdraw to draft')}
     {data.canPublish&&p.status==='in_review'&&<>{p.canApprove?act(p,'approve',es?'Aprobar':'Approve'):<span className="self-center rounded-lg bg-amber-100 px-2 py-1 text-xs text-amber-900">{es?'Requiere otro revisor autorizado':'Needs another authorized reviewer'}</span>}{act(p,'return',es?'Devolver':'Return to draft')}</>}
+    {bypassIds.includes(p.id)&&<button type="button" className={button+' border-amber-300 text-amber-900'} disabled={disabled} onClick={()=>{setBypass(bypass===p.id?null:p.id);setReason('');}}>{es?'Publicar sin revisión':'Publish without review'}</button>}
     {data.canPublish&&p.status==='approved'&&act(p,'publish',es?'Publicar':'Publish')}
     {data.canPublish&&p.status==='published'&&<>{!p.closedAt&&Date.parse(p.closesAt)>now&&act(p,'close',es?'Cerrar votación':'Close voting')}{act(p,'retire',es?'Retirar':'Retire')}</>}
     {data.canManageResults&&p.status==='published'&&!p.resultsReleased&&(p.closedAt||Date.parse(p.closesAt)<=now)&&act(p,'release_results',es?'Publicar resultados':'Release results')}
    </div>
+   {bypass===p.id&&bypassIds.includes(p.id)&&<form className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3" onSubmit={e=>{e.preventDefault();if(!disabled&&reason.trim().length>=12)void send({action:'publish_without_review',id:p.id,version:p.version,reason:reason.trim()});}}><p className="text-xs text-amber-950">{es?'Excepción editorial auditada. No se registra una aprobación independiente.':'Audited editorial exception. No independent approval will be recorded.'}</p><label className="block text-sm">{es?'Motivo de la excepción':'Reason for bypass'}<textarea required minLength={12} maxLength={1000} value={reason} disabled={disabled} onChange={e=>setReason(e.target.value)} className={input}/></label><button type="submit" disabled={disabled||reason.trim().length<12} className={button}>{es?'Confirmar publicación':'Confirm publication'}</button></form>}
    {editing===p.id&&data.canEdit&&p.status==='draft'&&<PollForm poll={p} locale={locale} disabled={disabled} send={send}/>}
   </article>)}
  </div>;

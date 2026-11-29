@@ -27,6 +27,7 @@ export async function applyStaffOverrideChange(input:OverrideChangeInput):Promis
   catch{return {ok:false,code:'invalid'};}
   if(validated.operation==='set'&&EDITORIAL_OWN_PRIVILEGES.has(validated.capability)&&process.env.CT_EDITORIAL_PRIVILEGES_ENABLED!=='true')return {ok:false,code:'disabled'};
 
+  if(validated.operation==='set'&&validated.capability==='poll.publish_own_without_review'&&process.env.CT_POLL_REVIEW_TOOLS_ENABLED!=='true')return {ok:false,code:'disabled'};
   try{
     const session=createSessionClient();
     const {data:{user},error}=await session.auth.getUser();

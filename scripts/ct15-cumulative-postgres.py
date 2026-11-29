@@ -78,6 +78,7 @@ try:
     apply("tests/fixtures/ct15-local-legacy-seed.sql")
     for path in forward:
         apply(path)
+    apply("supabase/staged/ct18_poll_review_tools.sql")
     apply("tests/ct15-cumulative-postgres.sql")
     apply("tests/ct16-story-types-postgres.sql")
     apply("tests/ct16-work-assignments-postgres.sql")
@@ -90,6 +91,7 @@ try:
     apply("tests/ct16-poll-translations-postgres.sql")
     apply("tests/ct16-catalog-security-postgres.sql")
     apply("tests/ct16-translation-budget-postgres.sql")
+    apply("tests/ct18-poll-review-postgres.sql")
     results["success"] = True
 finally:
     checkpoint()

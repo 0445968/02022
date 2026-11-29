@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parsePollBypass} from '../lib/permissions/poll-review-tools.ts';
+test('explicit bypass rejects forged reviewer, missing reason and stale-format versions',()=>{const cmd={action:'publish_without_review',id:'c1800000-0000-4000-8000-000000000001',version:1,reason:'Explicit audited exception'};assert.deepEqual(parsePollBypass(cmd),cmd);for(const patch of [{actor:cmd.id},{reviewer:cmd.id},{reason:'short'},{version:0},{version:1.5}])assert.throws(()=>parsePollBypass({...cmd,...patch}));});
