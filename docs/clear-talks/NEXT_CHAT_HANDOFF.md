@@ -1,3 +1,10 @@
+# CURRENT — CT20-C Page Editor/public mobile refinement; recovery deferred
+
+## CT20-C — Page Editor and bilingual public/mobile polish
+
+Exact prior CT20-B d6aac9ad23cb9c9ccb3763feb37a84589b133290 passed 44/44, including corrected real local and owner-browser workflows. CT20-C removes duplicate sticky shared toolbar on exact Page Editor route, compacts page/nav/workspace/section spacing, adds actual locale-specific published homepage link in a new tab (not draft preview), retains confirm-gated publish/revert/history, makes draft save status explicit with accessible live feedback. Public mobile drawer now uses existing Radix dialog with focus trap, Escape, focus return, safe-area footer, true existing Clear Talks masthead and active-route indicator. Reader account menu in drawer opens upwards; header menu closes on desktop resize. Public search uses true brand instead of obsolete West Island Times, bounded viewport scroll and focus return on close. No font family, logo, editorial content, data permissions, schema, environment flags or production changes. Source commits 4f89d26 through 0084c52. Added real owner browser tests for exact Page Editor public link and single toolbar, both locales mobile drawer branding/Escape/focus and search bounds/branding/focus. Latest CI and visual acceptance pending. Not a comprehensive bilingual audit or proof of hosted preview; advanced features remain deferred. Next verify exact HEAD, review visual feedback on appropriately flagged protected review (do not promote current advanced preview), and identify remaining owner UI issues. Recovery v10 offline preflight passed and full restore remains paused at user request. Production cutover not authorized.
+
+---
 # CURRENT — CT20-B editor, Library and Authors; recovery deferred
 
 ## CT20-B — editor, Library optimizer and Authors refinement
