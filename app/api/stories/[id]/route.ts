@@ -205,6 +205,11 @@ export async function PUT(
 
   if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid request'},{status:400});
   if(body.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(body.storyType)))return NextResponse.json({error:'Invalid or unavailable story type'},{status:422});
+  if(process.env.CT_OWNER_LAUNCH_MODE==='true'){
+    if(body.accessLevel!==undefined&&body.accessLevel!=='public')return NextResponse.json({error:'Only public stories are supported in the initial release.'},{status:422});
+    if(story.status==='published'&&!(body.workflowOnly===true&&(body.status==='archived'||body.status==='draft')))return NextResponse.json({error:'Save changes as an unpublished revision first.'},{status:409});
+    if(body.status==='published')body.scheduledAt=null;
+  }
 
   if(reviewedPublicationEnabled()&&(body.status==='published'||body.status==='scheduled'||(story.status==='published'&&!(body.workflowOnly===true&&body.status==='archived')))){
     return NextResponse.json({error:'Use the reviewed publication workflow.'},{status:409});
