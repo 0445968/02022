@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 
 import Link from 'next/link';
+import {BRAND_NAME} from '@/lib/brand';
 
 import {
   useEffect,
@@ -346,11 +347,18 @@ export function SearchMegaMenu({
 
   return (
     <div
+      id="public-search-panel"
+      role="region"
+      aria-label={locale==='es'?'Buscar noticias':'Search news'}
       className="
         absolute
         left-0
         right-0
         top-full
+        max-h-[calc(100dvh-3.5rem)]
+        overflow-y-auto
+        overscroll-contain
+        lg:max-h-[calc(100dvh-120px)]
         z-50
         border-t
         border-border
@@ -361,9 +369,9 @@ export function SearchMegaMenu({
       <div
         className="
           container-wide
-          py-6
-          sm:py-8
-          lg:py-10
+          py-3
+          sm:py-5
+          lg:py-6
         "
       >
         <div
@@ -408,8 +416,8 @@ export function SearchMegaMenu({
                 "
               >
                 {locale === 'es'
-                  ? 'Buscar en West Island Times'
-                  : 'Search West Island Times'}
+                  ? 'Buscar en '+BRAND_NAME
+                  : 'Search '+BRAND_NAME}
               </h2>
             </div>
 
