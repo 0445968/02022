@@ -13,7 +13,7 @@ import type {QuickLinks} from '@/lib/permissions/quick-links';
 import {QuickLinkAdd} from '@/components/editorial/quick-links/QuickLinkAdd';
 import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {cn} from '@/lib/utils';
-type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;conversations?:DirectConversation[]|null};
+type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;conversations?:DirectConversation[]|null};
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
@@ -45,7 +45,7 @@ function avatarUrl(value:string|null|undefined){
  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
-export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,conversations:initialConversations}:Props){
+export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,conversations:initialConversations}:Props){
  const live=useNewsroomLiveStatus(),conversations=live?live.conversations:initialConversations;
  const pathname=usePathname(),es=locale==='es';
  const [linkOverride,setLinkOverride]=useState<{base:QuickLinks;value:QuickLinks}|null>(null);
@@ -64,7 +64,7 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
  const photo=avatarUrl(user.profile?.image);
  const initials=name.trim().split(/\s+/).slice(0,2).map(p=>Array.from(p)[0]??'').join('').toUpperCase();
  function toggle(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem(pref,next?'1':'0');}catch{}}
- return <><aside className="hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Accesos rápidos':'Quick access'}>
+ return <>{!ownerLaunch&&<aside className="hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Accesos rápidos':'Quick access'}>
   {conversations!=null?<div className="flex max-h-[40%] w-full flex-col items-center gap-2 overflow-y-auto pb-2">
    <Link href="/newsroom/messages" title={es?'Mensajes':'Messages'} aria-label={es?'Mensajes':'Messages'} className="rounded-full border border-border bg-white p-2 text-primary"><Mail size={18}/></Link>
    {conversations.slice(0,6).map(c=><Link key={c.id} href={'/newsroom/messages?id='+c.id} title={c.name} aria-label={c.name+' · '+c.unread+(es?' no leídos':' unread')} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-white text-xs font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{c.name.slice(0,2).toUpperCase()}{c.unread>0&&<span className="absolute -right-1 -top-1 rounded-full bg-blue-600 px-1 text-[9px] text-white">{c.unread>99?'99+':c.unread}</span>}</Link>)}
@@ -74,9 +74,10 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
    {quickLinks.items.map(i=><a key={i.id} href={i.url} target="_blank" rel="noopener noreferrer" title={i.name} aria-label={i.name} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{i.logo?<Image src={i.logo} unoptimized alt="" width={28} height={28} className="object-contain"/>:i.name.slice(0,1).toUpperCase()}</a>)}
    <QuickLinkAdd initial={quickLinks} locale={locale} onSaved={value=>{if(initialLinks)setLinkOverride({base:initialLinks,value});}}/>
   </div>:<span className="p-2 text-muted-foreground" title={es?'Accesos personalizados aún no disponibles':'Custom links not yet available'}><Link2 size={18}/></span>}
- </aside><aside className={cn('relative flex min-h-0 w-full min-w-0 shrink-0 flex-col border-b border-border bg-surface-muted lg:h-full lg:border-b-0 lg:border-r',collapsed?'lg:w-[4.5rem]':'lg:w-[16rem] xl:w-[19rem]')}>
-  <div className={cn('hidden shrink-0 items-center gap-2 px-3 py-2 lg:flex',collapsed?'justify-center':'justify-center')}>
+ </aside>}<aside className={cn('relative flex min-h-0 w-full min-w-0 shrink-0 flex-col border-b border-border bg-surface-muted lg:h-full lg:border-b-0 lg:border-r',collapsed?'lg:w-[4.5rem]':ownerLaunch?'lg:w-[14rem] xl:w-[15rem]':'lg:w-[16rem] xl:w-[19rem]')}>
+  <div className={cn('hidden shrink-0 items-center gap-2 px-3 py-2 lg:flex',collapsed?'justify-center':ownerLaunch?'justify-between':'justify-center')}>
    {!collapsed&&<span className="text-xs font-semibold text-deep">{es?'Navegar':'Navigate'}</span>}
+   {ownerLaunch&&<button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-lg border border-border bg-white p-1.5 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}</button>}
   </div>
   <nav id="newsroom-sidebar-nav" ref={navRef} className="min-h-0 min-w-0 flex-1 overflow-x-auto py-1.5 lg:overflow-y-auto lg:overscroll-contain" aria-label={es?'Redacción':'Newsroom'}>
    <div className="flex min-w-max gap-2 px-2 lg:flex lg:h-full lg:min-w-0 lg:flex-col lg:gap-2">{groups.map((group,index)=>{
