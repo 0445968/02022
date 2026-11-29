@@ -51,12 +51,12 @@ create policy ct18_audio_no_update on storage.objects as restrictive for update 
 create policy ct18_audio_no_delete on storage.objects as restrictive for delete to authenticated using(bucket_id<>'article-audio');
 create function newsroom_private.read_article_audio(p_id uuid)
 returns jsonb language plpgsql stable security definer set search_path='' as $fn$
-declare items jsonb; reviewer boolean:=newsroom_private.audio_reviewer();
+declare items jsonb; v_can_review boolean:=newsroom_private.audio_reviewer();
 begin
- if not newsroom_private.audio_actor() or not (reviewer or newsroom_private.has_staff_permission('media.view_all') or newsroom_private.has_staff_permission('media.upload')) then raise exception 'Audio unavailable' using errcode='42501';end if;
+ if not newsroom_private.audio_actor() or not (v_can_review or newsroom_private.has_staff_permission('media.view_all') or newsroom_private.has_staff_permission('media.upload')) then raise exception 'Audio unavailable' using errcode='42501';end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',file_name,'mime',mime_type,'bytes',file_bytes,'duration',duration_seconds,'caption',caption,'credit',credit,'transcript',transcript,'state',state,'mine',uploader=auth.uid(),'path',storage_path,'sha256',sha256,'rights',rights_status,'expiresAt',expires_at,'embargoUntil',embargo_until) order by created_at desc,id),'[]'::jsonb) into items
- from (select * from newsroom_private.article_audio_assets a where (p_id is null or a.id=p_id) and (reviewer or newsroom_private.has_staff_permission('media.view_all') or (a.uploader=auth.uid() and newsroom_private.has_staff_permission('media.upload'))) order by created_at desc,id limit 50) q;
- return jsonb_build_object('items',items,'canReview',reviewer,'canUpload',newsroom_private.has_staff_permission('media.upload'));
+ from (select * from newsroom_private.article_audio_assets a where (p_id is null or a.id=p_id) and (v_can_review or newsroom_private.has_staff_permission('media.view_all') or (a.uploader=auth.uid() and newsroom_private.has_staff_permission('media.upload'))) order by created_at desc,id limit 50) q;
+ return jsonb_build_object('items',items,'canReview',v_can_review,'canUpload',newsroom_private.has_staff_permission('media.upload'));
 end;$fn$;
 create function newsroom_private.reserve_article_audio(p_name text,p_mime text,p_bytes integer,p_duration numeric,p_caption text,p_credit text,p_transcript text)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
