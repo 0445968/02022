@@ -1,4 +1,5 @@
-import {articleLayout} from '@/lib/permissions/article-layout';
+import {RecordedArticleAudio} from './RecordedArticleAudio';
+import {articleAudioId,articleLayout} from '@/lib/permissions/article-layout';
 import type { Locale } from '@/types';
 
 import type {
@@ -44,7 +45,7 @@ export function ArticleView({
   relatedStories = [],
   commentCount = 0,
 }: ArticleViewProps) {
-  const layout=articleLayout(story.body);
+  const layout=articleLayout(story.body),audio=articleAudioId(story.body);
   return (
     <article className="bg-white" data-article-layout={layout}>
       {/* ======================================================
@@ -77,6 +78,7 @@ export function ArticleView({
               ARTICLE BODY
           ================================================== */}
           <main className="min-w-0">
+            {!isPreview&&story.accessLevel==='public'&&audio&&<RecordedArticleAudio key={story.id+':'+audio} storyId={story.id} audioId={audio} locale={locale}/> }
             <ArticleListenBar
               body={story.body}
               locale={locale}

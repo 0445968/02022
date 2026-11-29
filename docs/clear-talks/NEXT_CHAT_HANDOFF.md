@@ -1,3 +1,10 @@
+# CURRENT — CT18-D9b.2 versioned audio and playback candidate; CI pending
+
+## CT18-D9b.2 — versioned recording attachment and gated public playback
+
+Prior be4eec88bb756a2a6c3c29124f1699f7ff91b42f passed 43/43. Added root body.attrs.articleAudioId (stable UUID, never URL), full-editor approved Library picker, private staff preview and transcript, preservation through rich-text edits and layout changes. Staged story/revision triggers reject unauthorized attachment changes and unapproved/expired/embargoed audio at publication/scheduling; restricted writers may preserve but not attach/remove. Added server-only service-role manifest limited to currently published public story and exact current recording, no anon/authenticated manifest grants or public Storage expansion. Playback rechecks rights/body after downloading bounded bytes, verifies MIME signature/SHA256, supports single byte ranges, no-store streaming, native player with transcript and no autoplay, retaining existing text-to-speech. Feature CT_ARTICLE_AUDIO_PUBLIC_PLAYBACK_ENABLED and dedicated secret CT_ARTICLE_AUDIO_PLAYBACK_SERVICE_KEY default unconfigured; server credential only, must explicitly approve/configure for review. Registered-only article recordings are intentionally unsupported until a separately tested reader authorization path. Staff preview stays in picker, not historical preview. SQL and unit tests added; need positive lifecycle/browser tests for audio rights, scheduling, translation language suitability, restore, publication, range behavior/hosting limits and security. No hosted database, key creation, deployment or production changes. Next D10 dashboard completion, with remaining audio verification carried to D11 and editorial acceptance.
+
+---
 # CURRENT — CT18-D9b.1 private audio intake; CI pending
 
 ## CT18-D9b.1 — private audio intake, independent rights review and build repair

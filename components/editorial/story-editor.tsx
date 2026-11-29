@@ -77,6 +77,7 @@ export function StoryEditor({
   translationHref,
   reviewHref,
   reviewedPublication=false,
+  audioOptions,
 }: StoryEditorProps) {
   const router =
     useRouter();
@@ -776,6 +777,7 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          audioOptions={audioOptions}
           dict={dict}
           language={
             editor.language

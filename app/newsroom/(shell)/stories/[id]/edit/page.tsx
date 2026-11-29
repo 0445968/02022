@@ -1,3 +1,5 @@
+import {articleAudioEnabled,readAudioInventory} from '@/lib/services/article-audio';
+import {resolveStaffPermissionOnServer} from '@/lib/permissions/server';
 import {storyTranslationsEnabled,readStoryTranslation} from '@/lib/services/story-translations';
 import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
 import {canEnterPolls} from '@/lib/services/polls';
@@ -52,8 +54,10 @@ export default async function EditStoryPage(props: PageProps) {
     getStoryVersions(params.id),
   ]);
 
+  const audioOptions=articleAudioEnabled()&&(await resolveStaffPermissionOnServer('media.view_all')).allowed?await readAudioInventory().then(r=>r.items.filter(a=>a.state==='approved'&&(!a.expiresAt||Date.parse(a.expiresAt)>Date.now())&&(!a.embargoUntil||Date.parse(a.embargoUntil)<=Date.now()))).catch(()=>undefined):undefined;
   return (
     <StoryEditor
+      audioOptions={audioOptions}
       dict={dict}
       translationHref={storyTranslationsEnabled()&&await readStoryTranslation(params.id).catch(()=>null)?'/newsroom/stories/'+params.id+'/translation':undefined}
       pollPlacementHref={pollPlacementsEnabled()&&story.status==='published'&&story.accessLevel==='public'&&await canEnterPolls()?'/newsroom/polls?kind=article&target='+params.id:undefined}

@@ -12,3 +12,9 @@ do $fn$begin
  begin perform public.staff_reserve_article_audio('a.mp3','audio/mpeg',100,30,'','','Transcript');raise exception 'Unassigned reservation accepted';exception when insufficient_privilege then null;end;
 end;$fn$;
 rollback;
+
+do $fn$begin
+ if has_function_privilege('anon','public.article_audio_playback_manifest(uuid,uuid)','EXECUTE') or has_function_privilege('authenticated','public.article_audio_playback_manifest(uuid,uuid)','EXECUTE') then raise exception 'Playback manifest exposed';end if;
+ if newsroom_private.article_audio_ref('{"type":"doc"}'::jsonb) is not null then raise exception 'Legacy body audio mismatch';end if;
+ begin perform newsroom_private.article_audio_ref('{"type":"doc","attrs":{"articleAudioId":"https://invalid.example"}}'::jsonb);raise exception 'URL audio accepted';exception when invalid_parameter_value then null;end;
+end;$fn$;

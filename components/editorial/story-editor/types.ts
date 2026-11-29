@@ -52,6 +52,7 @@ export interface StoryEditorProps {
   translationHref?:string;
   reviewHref?:string;
   reviewedPublication?:boolean;
+  audioOptions?:import('@/lib/permissions/article-audio').AudioAsset[];
 
   locale: Locale;
 

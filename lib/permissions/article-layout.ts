@@ -8,13 +8,13 @@ export function articleLayout(body:unknown):ArticleLayout{
  return obj(body)&&body.type==='doc'&&obj(body.attrs)&&isArticleLayout(body.attrs.articleLayout)?body.attrs.articleLayout:'standard';
 }
 export function withoutArticleLayout(body:Record<string,unknown>):Record<string,unknown>{
- if(body.type!=='doc'||!obj(body.attrs)||!Object.prototype.hasOwnProperty.call(body.attrs,'articleLayout'))return body;
- const attrs={...body.attrs};delete attrs.articleLayout;
+ if(body.type!=='doc'||!obj(body.attrs)||!('articleLayout' in body.attrs||'articleAudioId' in body.attrs))return body;
+ const attrs={...body.attrs};delete attrs.articleLayout;delete attrs.articleAudioId;
  const next={...body};if(Object.keys(attrs).length)next.attrs=attrs;else delete next.attrs;return next;
 }
 export function withArticleLayout(body:Record<string,unknown>,layout:ArticleLayout):Record<string,unknown>{
  if(!isArticleLayout(layout))throw Error('Invalid layout');
- const clean=withoutArticleLayout(body);
+ const clean=withArticleAudio(withoutArticleLayout(body),articleAudioId(body));
  const doc=clean.type==='doc'?clean:{type:'doc',content:[{type:'paragraph'}]};
  if(layout==='standard')return doc;
  return {...doc,attrs:{...(obj(doc.attrs)?doc.attrs:{}),articleLayout:layout}};
@@ -22,5 +22,18 @@ export function withArticleLayout(body:Record<string,unknown>,layout:ArticleLayo
 /** Tiptap operates only on editable content. Preserve the current root layout
  * in its emitted document without altering paragraph/inline metadata. */
 export function preserveArticleLayout(previous:unknown,next:Record<string,unknown>){
- return withArticleLayout(next,articleLayout(previous));
+ return withArticleAudio(withArticleLayout(next,articleLayout(previous)),articleAudioId(previous));
+}
+
+const audioUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function articleAudioId(body:unknown):string|null{
+ return obj(body)&&body.type==='doc'&&obj(body.attrs)&&typeof body.attrs.articleAudioId==='string'&&audioUuid.test(body.attrs.articleAudioId)?body.attrs.articleAudioId.toLowerCase():null;
+}
+export function withArticleAudio(body:Record<string,unknown>,id:string|null):Record<string,unknown>{
+ if(id!==null&&!audioUuid.test(id))throw Error('Invalid audio ID');
+ const doc=body.type==='doc'?body:{type:'doc',content:[{type:'paragraph'}]};
+ const attrs=obj(doc.attrs)?{...doc.attrs}:{};
+ delete attrs.articleAudioId;if(id!==null)attrs.articleAudioId=id.toLowerCase();
+ const next={...doc};if(Object.keys(attrs).length)next.attrs=attrs;else delete next.attrs;
+ return next;
 }

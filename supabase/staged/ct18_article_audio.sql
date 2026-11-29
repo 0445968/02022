@@ -99,4 +99,62 @@ create function public.staff_finish_article_audio(p_id uuid,p_sha text) returns 
 create function public.staff_review_article_audio(p_id uuid,p_action text,p_sha text,p_rights text,p_note text,p_license text,p_expires timestamptz,p_embargo timestamptz) returns void language sql security invoker set search_path='' as $fn$ select newsroom_private.review_article_audio(p_id,p_action,p_sha,p_rights,p_note,p_license,p_expires,p_embargo) $fn$;
 revoke all on function newsroom_private.read_article_audio(uuid),newsroom_private.reserve_article_audio(text,text,integer,numeric,text,text,text),newsroom_private.finish_article_audio(uuid,text),newsroom_private.review_article_audio(uuid,text,text,text,text,text,timestamptz,timestamptz),public.staff_read_article_audio(uuid),public.staff_reserve_article_audio(text,text,integer,numeric,text,text,text),public.staff_finish_article_audio(uuid,text),public.staff_review_article_audio(uuid,text,text,text,text,text,timestamptz,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.read_article_audio(uuid),newsroom_private.reserve_article_audio(text,text,integer,numeric,text,text,text),newsroom_private.finish_article_audio(uuid,text),newsroom_private.review_article_audio(uuid,text,text,text,text,text,timestamptz,timestamptz),public.staff_read_article_audio(uuid),public.staff_reserve_article_audio(text,text,integer,numeric,text,text,text),public.staff_finish_article_audio(uuid,text),public.staff_review_article_audio(uuid,text,text,text,text,text,timestamptz,timestamptz) to authenticated;
+
+-- Article audio reference is versioned as body.attrs.articleAudioId; no URL,
+-- storage key or transcript is supplied by the story editor.
+create function newsroom_private.article_audio_ref(p_body jsonb) returns uuid
+language plpgsql immutable security invoker set search_path='' as $fn$
+declare v text;
+begin
+ if not coalesce((p_body->'attrs')?'articleAudioId',false) then return null;end if;
+ v:=p_body->'attrs'->>'articleAudioId';
+ if jsonb_typeof(p_body->'attrs'->'articleAudioId') is distinct from 'string' or v !~ '^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$' then raise exception 'Invalid audio reference' using errcode='22023';end if;
+ return v::uuid;
+end;$fn$;
+create function newsroom_private.article_audio_current(p_id uuid) returns boolean
+language sql stable security definer set search_path='' as $fn$
+ select exists(select 1 from newsroom_private.article_audio_assets a
+ where a.id=p_id and a.state='approved' and a.sha256 is not null and a.rights_status in ('owned','staff_created','licensed','public_domain','creative_commons')
+ and (a.expires_at is null or a.expires_at>statement_timestamp()) and (a.embargo_until is null or a.embargo_until<=statement_timestamp())
+ and exists(select 1 from storage.objects o where o.bucket_id='article-audio' and o.name=a.storage_path))
+$fn$;
+-- Trigger runs in the caller context to distinguish a restricted editor from
+-- an existing reviewed publication transaction; private lookup checks rights.
+create function newsroom_private.guard_story_audio() returns trigger
+language plpgsql security invoker set search_path='' as $fn$
+declare ref uuid; previous uuid; sid uuid; changed boolean;
+begin
+ ref:=newsroom_private.article_audio_ref(new.body);
+ if tg_op='UPDATE' then previous:=newsroom_private.article_audio_ref(old.body);end if;
+ changed:=ref is distinct from previous;
+ if tg_table_name='stories' then sid:=new.id;else sid:=new.story_id;end if;
+ if changed and current_user='authenticated' then
+  if not coalesce(public.staff_invite_verified_identity(auth.uid()) and newsroom_private.has_staff_permission('newsroom.access') and newsroom_private.has_staff_permission('story.edit_all',sid) and newsroom_private.has_staff_permission('media.view_all'),false) then
+   raise exception 'Audio attachment permission required' using errcode='42501';
+  end if;
+ end if;
+ if ref is not null and (changed or new.status::text in ('published','scheduled')) and not newsroom_private.article_audio_current(ref) then raise exception 'Audio approval or rights unavailable' using errcode='22023';end if;
+ return new;
+end;$fn$;
+revoke all on function newsroom_private.article_audio_ref(jsonb),newsroom_private.article_audio_current(uuid),newsroom_private.guard_story_audio() from public,anon,authenticated,service_role;
+grant execute on function newsroom_private.article_audio_ref(jsonb),newsroom_private.article_audio_current(uuid) to authenticated;
+create trigger ct18_audio_story_guard before insert or update on public.stories for each row execute function newsroom_private.guard_story_audio();
+create trigger ct18_audio_revision_guard before insert or update on public.story_revisions for each row execute function newsroom_private.guard_story_audio();
+-- Only the dedicated server credential can resolve a public playback object.
+-- No authenticated/anonymous Storage policy is widened, no bearer URL returned.
+create function public.article_audio_playback_manifest(p_story uuid,p_audio uuid)
+returns jsonb language sql stable security invoker set search_path='' as $fn$
+ select jsonb_build_object('id',a.id,'path',a.storage_path,'mime',a.mime_type,'bytes',a.file_bytes,'sha256',a.sha256,'caption',a.caption,'credit',a.credit,'transcript',a.transcript,'duration',a.duration_seconds)
+ from newsroom_private.article_audio_assets a
+ join public.stories s on s.id=p_story
+ where a.id=p_audio and s.status='published' and s.access_level='public' and s.published_at<=statement_timestamp()
+ and s.body->'attrs'->>'articleAudioId'=a.id::text
+ and newsroom_private.article_audio_current(a.id)
+$fn$;
+revoke all on function public.article_audio_playback_manifest(uuid,uuid) from public,anon,authenticated,service_role;
+-- Dedicated service role server caller must only use this narrow manifest and
+-- the verified private object's download. It never exposes a key to clients.
+grant select on newsroom_private.article_audio_assets to service_role;
+grant execute on function newsroom_private.article_audio_current(uuid),public.article_audio_playback_manifest(uuid,uuid) to service_role;
+
 commit;
