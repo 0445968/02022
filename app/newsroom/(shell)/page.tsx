@@ -12,7 +12,9 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import { resolveRoleLabel } from '@/lib/permissions';
-import { getStoryCounts } from '@/lib/services/stories';
+import { getStoryCounts, listStories } from '@/lib/services/stories';
+import {statusLabel} from '@/types/editorial';
+import {Image as ImageIcon, Newspaper, ArrowUpRight, Plus} from 'lucide-react';
 import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
 import {readDashboardMetrics} from '@/lib/services/dashboard-metrics';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
@@ -36,7 +38,8 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const mode:OwnerDashboardMode=!ownerLaunch&&requested==='personal'?'personal':'team';
   const ownerData=owner?await readOwnerDashboard(mode):null;
   const sample=access&&!owner?await readDashboardStorySample():null;
-  const counts=owner?ownerData?.summary:access?sample?.summary:await getStoryCounts();
+  const [legacyCounts,legacyRecent]=await Promise.all([!access?getStoryCounts():Promise.resolve(null),ownerLaunch&&!access?listStories({page:1,perPage:6,sortBy:'updated_desc'}).catch(()=>null):Promise.resolve(null)]);
+  const counts=owner?ownerData?.summary:access?sample?.summary:legacyCounts;
   const recent=owner?ownerData?.items:sample?.items;
   const es=locale==='es';
 
@@ -97,9 +100,21 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         })}
       </div>
 
+      {ownerLaunch&&<div className="mt-3 grid min-w-0 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <section className="min-w-0 rounded-xl border border-border bg-white p-3">
+          <div className="flex items-center justify-between gap-2"><h2 className="font-headline text-base font-semibold text-deep">{t('Recently edited stories','Artículos editados recientemente')}</h2><Link href="/newsroom/stories" className="shrink-0 text-xs font-semibold text-primary hover:underline">{t('All stories','Todos los artículos')} <ArrowUpRight size={12} className="inline" aria-hidden/></Link></div>
+          {legacyRecent?.items.length?<ul className="mt-2 divide-y divide-border/70">{legacyRecent.items.map(story=><li key={story.id} className="flex min-w-0 items-center gap-2 py-2"><div className="min-w-0 flex-1"><Link href={'/newsroom/stories/'+story.id+'/edit'} className="block truncate text-sm font-medium text-deep hover:text-primary hover:underline">{story.headline||t('Untitled','Sin título')}</Link><p className="mt-0.5 text-[11px] text-muted-foreground">{new Intl.DateTimeFormat(locale,{dateStyle:'medium'}).format(new Date(story.updatedAt))} · {story.language.toUpperCase()}</p></div><span className="shrink-0 rounded-md bg-surface-muted px-2 py-1 text-[11px] font-medium text-deep">{statusLabel(story.status,locale)}</span>{story.hasUnpublishedChanges&&<span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary">{t('Unpublished changes','Cambios sin publicar')}</span>}</li>)}</ul>:recent?.length?<ul className="mt-2 divide-y divide-border/70">{recent.slice(0,6).map(story=><li key={story.id} className="py-2"><Link href={'/newsroom/stories/'+story.id+'/preview'} className="block truncate text-sm font-medium text-deep hover:underline">{story.headline}</Link></li>)}</ul>:<p className="py-4 text-xs text-muted-foreground">{legacyRecent?t('No stories yet.','Aún no hay artículos.'):t('Recent stories unavailable.','Artículos recientes no disponibles.')}</p>}
+        </section>
+        <section className="rounded-xl border border-border bg-white p-3"><h2 className="font-headline text-base font-semibold text-deep">{t('Editorial workspace','Espacio editorial')}</h2><div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">{[
+          {href:'/newsroom/stories/new',label:t('New story','Nuevo artículo'),icon:Plus,allowed:!access||access.createStory},
+          {href:'/newsroom/stories?status=draft',label:t('Continue drafts','Continuar borradores'),icon:FileEdit,allowed:!access||access.viewStories},
+          {href:'/newsroom/media',label:t('Media library','Biblioteca multimedia'),icon:ImageIcon,allowed:!access||access.nav.includes('media')},
+          {href:'/newsroom/page-editor',label:t('Edit front page','Editar portada'),icon:Newspaper,allowed:!access||access.nav.includes('pageEditor')},
+        ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
+      </div>}
       {access&&!ownerLaunch&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
       {access&&!ownerLaunch&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null}/>}
-      <details className="mt-3 rounded-xl border border-border bg-white p-3" open={!access||undefined}><summary className="cursor-pointer text-sm font-semibold text-deep focus-visible:ring-2 focus-visible:ring-ring">{t('More dashboard details','Más detalles del panel')}</summary><div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
+      {!ownerLaunch&&<details className="mt-3 rounded-xl border border-border bg-white p-3" open={!access||undefined}><summary className="cursor-pointer text-sm font-semibold text-deep focus-visible:ring-2 focus-visible:ring-ring">{t('More dashboard details','Más detalles del panel')}</summary><div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
       {!ownerLaunch&&(!owner||mode==='team')&&<CalendarAlerts locale={locale}/>}
 
       {!ownerLaunch&&owner&&ownerData&&mode==='team'&&(terminologyEnabled()||translationBudgetControlsEnabled())&&<Link href="/newsroom/translation-settings" className="rounded-2xl border border-border bg-white p-3 text-sm font-semibold text-primary hover:underline">{es?'Configuración de traducción':'Translation settings'}</Link>}
@@ -145,7 +160,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         </dl>
       </div>}
 
-      </div></details>
+      </div></details>}
       {!access&&!ownerLaunch&&<p className="mt-6 text-xs text-muted-foreground">{dict.newsroom.stageNotice}</p>}
     </div>
   );
