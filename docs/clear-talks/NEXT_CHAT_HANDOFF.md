@@ -1,3 +1,10 @@
+# CURRENT — CT18-L1 Library scope added; D6a CI repair still next
+
+## CT18-L1 — user-requested Library batch optimization and embedded metadata extraction
+
+Added required scope in `CT18_LIBRARY_IMAGE_OPTIMIZER.md`: reusable pre-upload multi-file optimizer, exifr raw IPTC/XMP/EXIF extraction into editable per-file state, sequential canvas resize/encode, strict <10 MiB output, progress and explicit callback confirmation. Existing upload/permission/approval flows retained. Include in dedicated Library review after dashboard/shared work; no code/dependency change yet. Latest D6a `467090d7918fc8eb736cb6c58f3bfda2eea569e8` CI currently 41/43; cumulative PostgreSQL run 46274631652 and real local integration 46274631823 failed and must be diagnosed before further dashboard work. No hosted/production changes.
+
+---
 # CURRENT — CT18-D6a messaging access and storage inventory; CI pending
 
 ## CT18-D6a — recipient revalidation, isolation fixtures and Storage inventory
