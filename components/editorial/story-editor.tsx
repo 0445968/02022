@@ -13,6 +13,8 @@ import {
 
 import {
   X,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 
 import {
@@ -118,6 +120,7 @@ export function StoryEditor({
     mobileSettingsOpen,
     setMobileSettingsOpen,
   ] = useState(false);
+  const [desktopSettingsOpen,setDesktopSettingsOpen]=useState(true);
 
   const [
     workflowError,
@@ -829,21 +832,14 @@ export function StoryEditor({
         {/* DESKTOP SETTINGS */}
         {/* ================================================= */}
 
-        <aside
-          className="
-            hidden
-            w-80
-            shrink-0
-            overflow-y-auto
-            border-l
-            border-border
-            bg-surface-muted
-            lg:block
-          "
-        >
-          <StorySettingsPanel
-            {...settingsProps}
-          />
+        <aside aria-label={locale==='es'?'Ajustes del artículo':'Article settings'} className={'hidden min-h-0 shrink-0 flex-col border-l border-border bg-surface-muted lg:flex '+(desktopSettingsOpen?'w-80 xl:w-[22rem]':'w-11')}>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-white p-2">
+            {desktopSettingsOpen&&<span className="min-w-0 truncate px-1 text-xs font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</span>}
+            <button type="button" aria-label={desktopSettingsOpen?(locale==='es'?'Ocultar ajustes del artículo':'Hide article settings'):(locale==='es'?'Mostrar ajustes del artículo':'Show article settings')} aria-expanded={desktopSettingsOpen} aria-controls="story-desktop-settings" onClick={()=>setDesktopSettingsOpen(v=>!v)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{desktopSettingsOpen?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</button>
+          </div>
+          <div id="story-desktop-settings" className={desktopSettingsOpen?'min-h-0 flex-1 overflow-y-auto overscroll-contain':'hidden'}>
+            <StorySettingsPanel {...settingsProps}/>
+          </div>
         </aside>
       </div>
 
@@ -860,11 +856,11 @@ export function StoryEditor({
         }
         className="
           fixed
-          bottom-4
-          right-4
+          bottom-14
+          right-3
           z-30
           inline-flex
-          h-12
+          h-10
           items-center
           rounded-lg
           bg-deep
