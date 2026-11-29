@@ -1,9 +1,7 @@
 import {isStoryType,storyTypesEnabled} from '@/lib/permissions/story-types';
-import Link from 'next/link';
 import {canEnterEditorialCalendar,readStoryPublicationQueue} from '@/lib/services/editorial-calendar';
 import type {StoryQueueDisplay} from '@/lib/permissions/story-publication-queue';
 import {getWorkspaceAccess,requireWorkspacePage,scopedNewsroomEnabled,newsroomLocale} from '@/lib/services/newsroom-workspace';
-import { Plus } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth/session';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
@@ -88,13 +86,6 @@ export default async function StoriesPage(props: PageProps) {
             {storiesResult.total} {dict.common.results}
           </p>
         </div>
-        {(!access||access.createStory)&&<Link
-          href="/newsroom/stories/new"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          {dict.stories.newStory}
-        </Link>}
       </div>
 
       <StoriesDashboard

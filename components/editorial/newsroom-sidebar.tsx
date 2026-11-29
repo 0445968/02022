@@ -24,18 +24,18 @@ const NAV=[
  {key:'polls',icon:BarChart3,href:'/newsroom/polls'},
  {key:'workAssignments',icon:ClipboardCheck,href:'/newsroom/assignments'},
  {key:'schedule',icon:Calendar,href:'/newsroom/schedule'},
- {key:'team',icon:ShieldCheck,href:'/newsroom/team'},
+ {key:'team',icon:ShieldCheck,href: '/newsroom/team'},
  {key:'reviewInbox',icon:ClipboardCheck,href:'/newsroom/reviews'},
  {key:'profile',icon:User,href:'/newsroom/profile'},
 ] as const;
 export function newsroomNavigation(dict:Dictionary,locale:Locale,scopedNav?:WorkspaceNavKey[],showTeamNav=false){
- const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['contributor','contributorNew','comments','reports','schedule','polls','workAssignments','reviewInbox'].includes(item.key)&&(item.key!=='team'||showTeamNav));
+ const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['contributor','contributorNew','reports','polls','workAssignments','reviewInbox'].includes(item.key)&&item.key!=='comments'&&item.key!=='schedule'&&(item.key!=='team'||showTeamNav));
  const es=locale==='es';
  return items.map(item=>({...item,label:item.key==='workAssignments'?(es?'Asignaciones':'Assignments'):item.key==='contributorNew'?(es?'Nuevo borrador':'New draft'):item.key==='contributor'?(es?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(es?'Bandeja editorial':'Review inbox'):item.key==='reports'?(es?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom]}));
 }
 function avatarUrl(value:string|null|undefined){
  if(!value)return null;
- if(value.startsWith('/')&&!value.startsWith('//'))return value;
+ if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
 export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles}:Props){

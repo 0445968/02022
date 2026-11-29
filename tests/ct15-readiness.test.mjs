@@ -70,7 +70,7 @@ test('reader profile language has a stable bilingual accessible name and public 
 test('responsive newsroom keeps one scoped navigation and keyboard focusable main, and story status uses current locale',()=>{
  const shell=f('components/editorial/newsroom-shell.tsx'),sidebar=f('components/editorial/newsroom-sidebar.tsx'),stories=f('components/editorial/stories-dashboard.tsx');
  assert.match(shell,/flex-col overflow-hidden lg:flex-row/);assert.match(shell,/id="newsroom-main"\s+tabIndex=\{-1\}/);
- assert.match(sidebar,/lg:w-60/);assert.match(sidebar,/overflow-x-auto/);assert.match(sidebar,/lg:min-w-0/);
+ assert.match(sidebar,/lg:w-56/);assert.match(sidebar,/lg:w-\[4\.5rem\]/);assert.match(sidebar,/lg:h-full/);assert.match(sidebar,/overflow-x-auto/);assert.match(sidebar,/lg:min-w-0/);
  assert.match(stories,/statusLabel\(status, locale\)/);assert.match(stories,/islandLabel\(i, locale\)/);assert.match(stories,/aria-label=\{label\}/);
 });
 
@@ -85,7 +85,7 @@ test('story sorting uses explicit dictionary keys and readable filter labels',()
 
 test('restricted writer sidebar uses its own draft route and account branding is not another page heading',()=>{
  assert.match(f('lib/services/newsroom-workspace.ts'),/canStartWriterDraft\(\)\)access.nav.push\('contributorNew'\)/);
- const nav=f('components/editorial/newsroom-sidebar.tsx');assert.match(nav,/key==='contributorNew'\?\{key,icon:PlusCircle,href:'\/newsroom\/contributor\/new'\}/);assert.match(nav,/item.href===activeHref/);
+ const nav=f('components/editorial/newsroom-sidebar.tsx');assert.match(nav,/\{key:'contributorNew',icon:PlusCircle,href:'\/newsroom\/contributor\/new'\}/);assert.match(nav,/scopedNav\.map\(key=>NAV\.find\(item=>item\.key===key\)\)/);assert.match(nav,/item.href===activeHref/);
  const account=f('components/account/account-shell.tsx');assert.doesNotMatch(account,/<h1\b/);assert.match(account,/mobileNavRef/);
 });
 

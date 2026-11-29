@@ -92,7 +92,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
       {(!owner||mode==='team')&&<CalendarAlerts locale={locale}/>}
       {owner&&ownerData&&mode==='team'&&<TranslationUsage locale={locale}/>}
       {access&&<WorkAssignmentSummary locale={locale} mode={owner?mode:undefined}/>}
-      {access&&<DashboardActivity locale={locale} includeAssignments={false} mode={owner?mode:undefined}/>}
+      {access&&<DashboardActivity locale={locale} includeAssignments={true} compact mode={owner?mode:undefined}/>}
       {owner&&ownerData&&mode==='team'&&(terminologyEnabled()||translationBudgetControlsEnabled())&&<Link href="/newsroom/translation-settings" className="rounded-2xl border border-border bg-white p-3 text-sm font-semibold text-primary hover:underline">{es?'Configuración de traducción':'Translation settings'}</Link>}
       {recent?.length?<section className="mt-3 space-y-2 rounded-lg border border-border bg-white p-3"><h2 className="font-headline text-lg font-semibold text-deep">{locale==='es'?'Historias recientes accesibles':'Recent accessible stories'}</h2><ul className="divide-y divide-border">{recent.slice(0,5).map(s=><li key={s.id} className="py-2"><Link className="break-words text-sm font-semibold text-deep underline" href={'/newsroom/stories/'+s.id+'/preview'}>{s.headline}</Link></li>)}</ul><Link href="/newsroom/stories" className="text-sm text-primary underline">{dict.newsroom.stories}</Link></section>:null}
       {/* Profile summary */}

@@ -1,4 +1,5 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import {STORY_TYPES,storyTypeLabel,type StoryType} from '@/lib/permissions/story-types';
 
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -132,7 +133,7 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
   return (
     <div className="mt-3 min-w-0" aria-busy={pending}>
       {/* Filters bar */}
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-white p-3 2xl:flex-row 2xl:items-end">
+      <NewsroomToolbarActions><div className="mt-2 flex min-w-0 flex-col gap-2 2xl:flex-row 2xl:items-end">
         <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-2">
           <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -197,7 +198,7 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
           <button type="button" onClick={()=>setSettingsOpen(v=>!v)} aria-expanded={settingsOpen} className="inline-flex h-9 items-center gap-2 self-end rounded-md border border-border px-3 text-xs font-medium"><Settings2 size={15}/>{es?'Columnas':'Columns'}</button>
           {hasFilters&&<button type="button" onClick={()=>{if(timer.current)clearTimeout(timer.current);setSearchInput('');router.push('/newsroom/stories');}} className="h-9 self-end border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{es?'Limpiar filtros':'Clear filters'}</button>}
         </div>
-      </div>
+      </div></NewsroomToolbarActions>
 
       {publicationQueue!==null&&<p className="mt-3 text-xs text-muted-foreground">{es?'El filtro de estado usa el estado guardado del artículo. La cola se muestra por separado según sus permisos; un guion no confirma que no haya una programación.':'The status filter uses the stored article status. Queue information is shown separately according to your permissions; a dash does not confirm that no schedule exists.'} {es?'La cola no garantiza la publicación automática.':'A queue does not guarantee automatic publication.'} · America/Bogota</p>}
       {publicationQueue==='unavailable'&&<p role="alert" className="mt-2 text-xs text-muted-foreground">{es?'No se pudo verificar la cola. Actualice la página.':'Unable to verify the publication queue. Refresh the page.'}</p>}

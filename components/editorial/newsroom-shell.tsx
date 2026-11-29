@@ -15,6 +15,7 @@ import type {
   Locale,
 } from '@/types';
 
+import {NewsroomPageToolbar} from '@/components/editorial/newsroom-page-toolbar';
 import { DocumentLanguage } from '@/components/layout/document-language';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 
@@ -58,6 +59,7 @@ export function NewsroomShell({
           id="newsroom-main"
           tabIndex={-1}
         >
+          <NewsroomPageToolbar dict={dict} locale={locale} scopedNav={scopedNav} showTeamNav={showTeamNav}/>
           {children}
         </main>
       </div>
