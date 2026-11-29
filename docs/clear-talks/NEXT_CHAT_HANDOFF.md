@@ -1,3 +1,10 @@
+# CURRENT — CT18-D9b.1 private audio intake; CI pending
+
+## CT18-D9b.1 — private audio intake, independent rights review and build repair
+
+D9a 63e7803d69d37fdb9f01de7b4cfea63c7b6b12e6 initial 39 success, 3 failed, 1 pending; quality, Next16 and browser smoke all hit the same missing JSX brace in ArticleAudioPreflight. Corrected it. Staged a separate private article-audio bucket (10 MiB, MP3/WAV only initially) and private reservation/catalog with 10 immutable slots per actor, current verified newsroom permission, immutable object path, standard browser JWT upload only, no overwrite/delete, no public copy/read. Browser sends file directly to private Storage to avoid serverless request limit; authenticated finalize downloads bounded bytes, checks signature and computes SHA256; independent reviewer verifies bytes and explicitly records rights, evidence, license, expiry/embargo or rejection. Feature flag CT_ARTICLE_AUDIO_ENABLED requires existing private draft flags; dedicated Library audio page, local preflight, preview via short-lived 60s staff signed URL, review form, explicit recovery for uploaded reservations. Signed links can remain valid until expiry; no public playback or article attachment enabled. Direct RPC finalization/review callers remain authorized but server hash/signature checks are enforced at preview, and future reader projection must validate byte integrity and current rights. No hosted writes or migration adoption. Added staged cumulative ACL and denied-actor checks; positive two-user actual browser/Storage and rights/revocation tests are required. Need stable versioned article attachment, current published/restricted reader authorization, public-safe range playback, review/publish/translation lifecycle tests, quota reconciliation and Library storage chart integration before marking D9 complete. Existing layout and audio test verification pending. No production changes.
+
+---
 # CURRENT — CT18-D9a article layout and audio preflight; CI pending
 
 ## CT18-D9a — document-versioned article layouts and local audio preflight

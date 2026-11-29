@@ -101,6 +101,8 @@ try:
     apply("tests/ct18-quick-links-postgres.sql")
     apply("supabase/staged/ct18_direct_messages.sql")
     apply("tests/ct18-direct-messages-postgres.sql")
+    apply("supabase/staged/ct18_article_audio.sql")
+    apply("tests/ct18-article-audio-postgres.sql")
     results["success"] = True
 finally:
     checkpoint()

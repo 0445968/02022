@@ -114,6 +114,7 @@ try{
  apply('supabase/staged/ct18_dashboard_metrics.sql');
  apply('supabase/staged/ct18_quick_links.sql');
  apply('supabase/staged/ct18_direct_messages.sql');
+ apply('supabase/staged/ct18_article_audio.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{
