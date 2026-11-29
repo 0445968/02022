@@ -1,3 +1,10 @@
+# CURRENT — CT18-D9a article layout and audio preflight; CI pending
+
+## CT18-D9a — document-versioned article layouts and local audio preflight
+
+Prior `f976e35f8642b0620d41b12ed5a72d2a3ac738a8` initial CI 39/43 successful, 4 pending, no reported failures. Implemented standard/focused/wide allowlisted body-root articleLayout in existing versioned document, selection on new full-editor story creation and full editor, shared ArticleView rendering with existing typography/header/actions/related stories. RichTextEditor strips only presentation attribute for editable content and reattaches it on emitted JSON; assigned copy validator accepts only allowed root layout values (no extra media capability or permission grant). Existing body-based version/restore/revision/fingerprint/translation paths designed to preserve value; comprehensive positive browser and reviewed publish/schedule/translation parity tests still required. Added local audio preflight component and pure contract, duration/MIME/size checks, native no-autoplay player, editable caption/credit and required transcript, object URL release. This component is not mounted or connected to upload yet: existing private draft approval and Storage policies are image-only. No raw audio URL or audio upload enabled. Need D9b private audio storage, approved stable asset reference, rights/expiry/embargo and current story access projection, range playback, editor attachment, review validation, full lifecycle and security tests before activation. No migration changes, provider activation, hosted writes or production changes. Tests added; exact CI pending. Do not mark D9 complete. Library image optimizer remains in CT18_LIBRARY_IMAGE_OPTIMIZER.md for Library acceptance.
+
+---
 # CURRENT — CT18-D8 shared functionality; CI pending
 
 ## CT18-D8 — consolidated shared functionality (search, message/status refresh)

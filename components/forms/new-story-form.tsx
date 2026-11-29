@@ -4,6 +4,7 @@ import {
   useState,
 } from 'react';
 import Link from 'next/link';
+import {ARTICLE_LAYOUTS,isArticleLayout,type ArticleLayout} from '@/lib/permissions/article-layout';
 import {STORY_TYPES,DEFAULT_STORY_TYPE,isStoryType,type StoryType} from '@/lib/permissions/story-types';
 import { useRouter } from 'next/navigation';
 import {
@@ -32,6 +33,7 @@ export function NewStoryForm({
   defaultAuthorId,storyTypesEnabled=false,
 }: NewStoryFormProps) {
   const router = useRouter();
+  const [layout,setLayout]=useState<ArticleLayout>('standard');
   const [storyType,setStoryType]=useState<StoryType>(DEFAULT_STORY_TYPE);
 
   const [
@@ -101,6 +103,7 @@ export function NewStoryForm({
 
               language,
               ...(storyTypesEnabled?{storyType}:{}),
+              articleLayout:layout,
               authorId:
                 defaultAuthorId,
             }),
@@ -371,6 +374,7 @@ export function NewStoryForm({
         </div>
 
         {storyTypesEnabled&&<fieldset className="space-y-2"><legend className="text-sm font-semibold text-deep">{locale==='es'?'Tipo de artículo':'Story type'}</legend><select id="new-story-type" aria-label={locale==='es'?'Tipo de artículo':'Story type'} value={storyType} disabled={isCreating} onChange={e=>{if(isStoryType(e.target.value))setStoryType(e.target.value);}} className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring">{STORY_TYPES.map(([key,en,es])=><option key={key} value={key}>{locale==='es'?es:en}</option>)}</select><p className="text-xs text-muted-foreground">{locale==='es'?'Puedes cambiar el tipo en el editor.':'You can change the format in the editor.'}</p></fieldset>}
+        <fieldset className="space-y-2"><legend className="text-sm font-semibold text-deep">{locale==='es'?'Diseño del artículo':'Article layout'}</legend><select aria-label={locale==='es'?'Diseño del artículo':'Article layout'} value={layout} disabled={isCreating} onChange={e=>{if(isArticleLayout(e.target.value))setLayout(e.target.value);}} className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{locale==='es'?es:en}</option>)}</select></fieldset>
         {/* Actions */}
         <div
           className="

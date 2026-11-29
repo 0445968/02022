@@ -13,6 +13,7 @@ import {
 
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import StarterKit from '@tiptap/starter-kit';
+import {withoutArticleLayout,preserveArticleLayout} from '@/lib/permissions/article-layout';
 import Link from '@tiptap/extension-link';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -194,7 +195,7 @@ export function RichTextEditor({
           Object.keys(
             content
           ).length > 0
-          ? content
+          ? withoutArticleLayout(content)
           : {
             type:
               'doc',
@@ -219,10 +220,7 @@ export function RichTextEditor({
         updatedEditor,
       }) => {
         onChange(
-          updatedEditor.getJSON() as Record<
-            string,
-            unknown
-          >
+          preserveArticleLayout(content,updatedEditor.getJSON() as Record<string,unknown>)
         );
       },
     });
@@ -248,7 +246,7 @@ export function RichTextEditor({
         Object.keys(
           content
         ).length > 0
-        ? content
+        ? withoutArticleLayout(content)
         : {
           type:
             'doc',

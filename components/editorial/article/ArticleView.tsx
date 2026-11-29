@@ -1,3 +1,4 @@
+import {articleLayout} from '@/lib/permissions/article-layout';
 import type { Locale } from '@/types';
 
 import type {
@@ -43,8 +44,9 @@ export function ArticleView({
   relatedStories = [],
   commentCount = 0,
 }: ArticleViewProps) {
+  const layout=articleLayout(story.body);
   return (
-    <article className="bg-white">
+    <article className="bg-white" data-article-layout={layout}>
       {/* ======================================================
           ARTICLE HEADER + FEATURED IMAGE
       ====================================================== */}
@@ -59,19 +61,7 @@ export function ArticleView({
       ====================================================== */}
       <div className="container-wide">
         <div
-          className="
-            mx-auto
-            grid
-            items-start
-            max-w-[1180px]
-            gap-8
-            py-8
-            lg:grid-cols-[52px_minmax(0,42rem)_280px]
-            lg:gap-8
-            lg:py-10
-            xl:grid-cols-[64px_minmax(0,42rem)_320px]
-            xl:gap-10
-          "
+          className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}
         >
           {/* ==================================================
               LEFT STICKY ACTIONS
@@ -147,13 +137,13 @@ export function ArticleView({
           {/* ==================================================
               RIGHT RAIL
           ================================================== */}
-          <ArticleRightRail
+          <div className={layout==='standard'?'min-w-0':'min-w-0 lg:col-start-2'}><ArticleRightRail
             locale={locale}
             dict={dict}
             trendingStories={
               trendingStories
             }
-          />
+          /></div>
         </div>
       </div>
 

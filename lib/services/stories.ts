@@ -1905,7 +1905,10 @@ export async function getRelatedStories(
 // Create / update
 // --------------------------------------------------
 
+import {isArticleLayout,withArticleLayout,type ArticleLayout} from '@/lib/permissions/article-layout';
+
 export interface CreateStoryInput {
+  articleLayout?:ArticleLayout;
   storyType?:StoryType;
   headline?: string;
   language?: StoryLanguage;
@@ -1928,6 +1931,7 @@ export async function createStory(
     await getDataClient();
 
   if(input.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(input.storyType)))return null;
+  if(input.articleLayout!==undefined&&!isArticleLayout(input.articleLayout))return null;
   const headline =
     input.headline?.trim() ??
     '';
@@ -1981,6 +1985,7 @@ export async function createStory(
     .insert({
       slug,
       ...(input.storyType!==undefined?{story_type:input.storyType}:{}),
+      ...(input.articleLayout&&input.articleLayout!=='standard'?{body:withArticleLayout({type:'doc',content:[{type:'paragraph'}]},input.articleLayout) as never}:{}),
       headline,
 
       language:
