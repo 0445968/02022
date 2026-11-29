@@ -1,3 +1,10 @@
+# CURRENT — CT18-D1 dashboard-first design; CI pending
+
+## CT18-D1 — dashboard-first newsroom redesign foundation
+
+Verified predecessor `1644a3ccbcff1377af1886fdc45548a3f855eaac` passed 43/43 workflows. User supplied new design and requested dashboard + shared functions first, then sequential page reviews. See `CT18_DASHBOARD_REDESIGN.md` for full requirements and limitations. Implemented dual-rail shell, grouped navigation, Library label, permitted New Story, keyboard search shortcut, footer, Ads/Help coming-soon routes, compact existing counters and six-widget grid (real authorized assignments/comments/review/translation where available). Trending/storage and exact eight counters, messaging/pinning, personal/shared links, full notification badge/history, global search remain pending. Existing functions retained; no hosted or production changes. Ads provisional full homepage permission; CI/browser pending.
+
+---
 # CURRENT — CT18 R5b.2 read controls and scoped preview count; verification pending
 
 ## CT18 R5b.2 — notification read UI and cross-account regression

@@ -1,0 +1,31 @@
+import Link from 'next/link';
+import {WorkAssignmentSummary} from './WorkAssignmentSummary';
+import {TranslationUsage} from './TranslationUsage';
+import {workOverviewEnabled} from '@/lib/services/work-assignments';
+import {translationUsageEnabled} from '@/lib/services/translation-budget';
+import {readCommentQueue} from '@/lib/services/comment-moderation';
+import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
+import type {WorkspaceAccess} from '@/lib/permissions/workspace-policy';
+import type {Locale} from '@/types';
+export async function DashboardDesignWidgets({locale,mode,owner,access}:{locale:Locale;mode?:'team'|'personal';owner:boolean;access:WorkspaceAccess}){
+ const es=locale==='es',t=(en:string,sp:string)=>es?sp:en,personal=mode==='personal';
+ const comments=access.nav.includes('comments')&&!personal;
+ const review=reviewInboxEnabled();
+ const [queue,inbox]=await Promise.all([
+  comments?readCommentQueue('all',null,'',0).catch(()=>null):Promise.resolve(null),
+  review?readReviewInbox(personal?'feedback':'pending',0).catch(()=>null):Promise.resolve(null)
+ ]);
+ const panel='min-w-0 rounded-2xl bg-white p-4';
+ const empty=t('Data unavailable for this view.','Datos no disponibles para esta vista.');
+ const noRows=t('No accessible items.','No hay elementos accesibles.');
+ function card(title:string,body:React.ReactNode,href?:string){return <section className={panel}><div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-deep">{title}</h2>{href&&<Link className="text-xs font-medium text-primary hover:underline" href={href}>{t('View all','Ver todo')}</Link>}</div>{body}</section>;}
+ const text=(value:string)=><p className="text-xs text-muted-foreground">{value}</p>;
+ return <div className="mt-3 grid min-w-0 items-start gap-3 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0 [&>section]:min-w-0">
+ {access.nav.includes('workAssignments')&&workOverviewEnabled()?<WorkAssignmentSummary locale={locale} mode={mode}/>:card(t('Assignments','Asignaciones'),text(empty))}
+ {card(t('Latest comments','Últimos comentarios'),queue?queue.items.length?<ul className="divide-y divide-border">{queue.items.slice(0,4).map(i=><li key={i.id} className="py-2"><Link className="block truncate text-sm font-medium text-deep hover:underline" href={'/newsroom/comments?view=article&status=all&storyId='+i.storyId+'&commentId='+i.id}>{i.headline}</Link><span className="text-xs text-muted-foreground">{i.status}</span></li>)}</ul>:text(noRows):text(empty),comments?'/newsroom/comments':undefined)}
+ {card(t('Trending articles','Artículos populares'),text(t('Verified readership analytics are not connected.','Las estadísticas verificadas de lectura no están conectadas.')))}
+ {card(t('Library storage','Almacenamiento de biblioteca'),text(t('Storage usage is not yet available.','El uso de almacenamiento aún no está disponible.')),access.nav.includes('media')?'/newsroom/media':undefined)}
+ {owner&&!personal&&translationUsageEnabled()?<TranslationUsage locale={locale}/>:card(t('Azure usage','Uso de Azure'),text(empty))}
+ {card(personal?t('My review feedback','Mis revisiones'):t('Pending review','Revisión pendiente'),inbox?inbox.items.length?<ul className="divide-y divide-border">{inbox.items.slice(0,4).map(i=><li key={i.id} className="py-2"><Link className="block truncate text-sm font-medium text-deep hover:underline" href={'/newsroom/stories/'+i.storyId+'/review?kind='+i.kind}>{i.headline}</Link></li>)}</ul>:text(noRows):text(empty),review?'/newsroom/reviews?mode='+(personal?'feedback':'pending'):undefined)}
+ </div>;
+}
