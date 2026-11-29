@@ -632,6 +632,10 @@ export function StoryEditor({
   /* INITIAL REVISION LOADING */
   /* ======================================================= */
 
+  // Never expose editable live-copy state after a failed revision read.
+  if(revision.revisionLoadError){
+    return <div role="alert" className="mx-auto max-w-xl space-y-3 p-6 text-center"><p className="text-sm font-semibold text-deep">{locale==='es'?'No se pudieron cargar los cambios sin publicar.':'Unpublished changes could not be loaded.'}</p><p className="text-xs text-muted-foreground">{locale==='es'?'Para proteger el borrador guardado, vuelve a cargar el editor antes de editar.':'To protect the saved draft, reload the editor before editing.'}</p><button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white" onClick={()=>window.location.reload()}>{locale==='es'?'Recargar editor':'Reload editor'}</button></div>;
+  }
   if (
     !revision
       .revisionLoaded
