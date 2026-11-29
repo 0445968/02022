@@ -91,6 +91,55 @@ try{
  "update public.profiles set display_name='CT15 Reader' where id="+uuid(users.reader.id)+";\n"+
  "insert into public.stories(id,slug,headline,status,access_level,published_at,author_id,created_by,body) values "+storyRows.join(',')+";\n"+
  "insert into public.story_revisions(story_id,headline,slug,author_id,created_by) values("+uuid(storyIds.public)+",'CT15 unpublished revision','ct15-public',"+uuid(users.legacy.id)+","+uuid(users.legacy.id)+");");
+ // Verify the actual legacy Auth/REST publishing path before the full
+ // forward migration. The isolated candidate is installed and removed
+ // only in this disposable local stack; no production identity is used.
+ mark('CT19 legacy-only real Auth, public draft and revision lifecycle');
+ {
+  const legacyOwner=client(),readerBefore=client(),anonBefore=client();
+  for(const [role,c] of [['legacy',legacyOwner],['reader',readerBefore]]){
+   const login=await c.auth.signInWithPassword({email:users[role].email,password});
+   check('CT19 legacy '+role+' real login',!login.error&&login.data.user?.id===users[role].id);
+  }
+  const temporaryId=randomUUID(),slug='ct19-legacy-'+temporaryId;
+  sql('CT19 local legacy owner lock',['-f','-'],"begin;\nset local ct19.approved_owner_id="+quote(users.legacy.id)+";\n"+readFileSync('supabase/staged/ct19_legacy_owner_lock.sql','utf8')+"\ncommit;");
+  const body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'CT19 synthetic article'}]}]};
+  const draft={id:temporaryId,slug,headline:'CT19 legacy borrador',language:'es',status:'draft',access_level:'public',author_id:users.legacy.id,created_by:users.legacy.id,body};
+  const created=await legacyOwner.from('stories').insert(draft).select('id,status').single();
+  check('CT19 owner creates Spanish draft',!created.error&&created.data?.status==='draft');
+  const hidden=await anonBefore.from('stories').select('id').eq('id',temporaryId);
+  check('CT19 anonymous cannot read draft',!hidden.error&&hidden.data.length===0);
+  const readerDraft=await readerBefore.from('stories').select('id').eq('id',temporaryId);
+  check('CT19 reader cannot read draft',!readerDraft.error&&readerDraft.data.length===0);
+  const edited=await legacyOwner.from('stories').update({headline:'CT19 legacy listo'}).eq('id',temporaryId).select('headline').single();
+  check('CT19 owner saves draft',!edited.error&&edited.data?.headline==='CT19 legacy listo');
+  const publishedAt=new Date().toISOString();
+  const published=await legacyOwner.from('stories').update({status:'published',published_at:publishedAt}).eq('id',temporaryId).select('status').single();
+  check('CT19 owner direct publish without team review',!published.error&&published.data?.status==='published');
+  const before=await anonBefore.from('stories').select('headline,published_at').eq('id',temporaryId).single();
+  check('CT19 Spanish public article visible',!before.error&&before.data?.headline==='CT19 legacy listo');
+  const rev=await legacyOwner.from('story_revisions').insert({story_id:temporaryId,headline:'CT19 legacy actualizado',slug,language:'es',access_level:'public',author_id:users.legacy.id,created_by:users.legacy.id,body}).select('id').single();
+  check('CT19 owner saves unpublished update',!rev.error&&!!rev.data?.id);
+  const stillLive=await anonBefore.from('stories').select('headline').eq('id',temporaryId).single();
+  check('CT19 unpublished copy leaves live article untouched',!stillLive.error&&stillLive.data?.headline==='CT19 legacy listo');
+  const forbidden=await readerBefore.rpc('publish_story_revision',{p_story_id:temporaryId,p_user_id:users.legacy.id});
+  check('CT19 reader cannot impersonate publisher',!!forbidden.error);
+  const update=await legacyOwner.rpc('publish_story_revision',{p_story_id:temporaryId,p_user_id:users.legacy.id});
+  check('CT19 owner publishes revision through real RPC',!update.error);
+  const after=await anonBefore.from('stories').select('headline,published_at').eq('id',temporaryId).single();
+  check('CT19 public update preserves original publication time',!after.error&&after.data?.headline==='CT19 legacy actualizado'&&after.data?.published_at===before.data?.published_at);
+  const history=await legacyOwner.from('story_versions').select('headline').eq('story_id',temporaryId);
+  check('CT19 previous version retained',!history.error&&history.data.some(v=>v.headline==='CT19 legacy listo'));
+  const denied=await readerBefore.from('story_versions').select('id').eq('story_id',temporaryId);
+  check('CT19 reader cannot read editorial history',!denied.error&&denied.data.length===0);
+  const archived=await legacyOwner.from('stories').update({status:'archived'}).eq('id',temporaryId).select('status').single();
+  check('CT19 owner archives published article',!archived.error&&archived.data?.status==='archived');
+  const noLongerPublic=await anonBefore.from('stories').select('id').eq('id',temporaryId);
+  check('CT19 archived article no longer public',!noLongerPublic.error&&noLongerPublic.data.length===0);
+  sql('CT19 disposable cleanup',['-f','-'],"begin; delete from public.story_versions where story_id="+uuid(temporaryId)+"; delete from public.stories where id="+uuid(temporaryId)+";\n"+
+   "do $declare p record;begin for p in select schemaname,tablename,policyname from pg_policies where policyname like 'ct19_owner_%' or policyname='ct19_public_or_owner_story' loop execute format('drop policy %I on %I.%I',p.policyname,p.schemaname,p.tablename); end loop;end$;\ncommit;");
+  check('CT19 synthetic legacy cleanup preserves original fixture count',sql('CT19 baseline restored',['-Atc',"select ((select count(*) from public.stories)=5 and (select count(*) from public.story_revisions)=1 and not exists(select 1 from pg_policies where policyname like 'ct19_%'))::text"])==='true');
+ }
  const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
  const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/202611[^\x60]+\.sql)\x60$/gm)].map(m=>m[1]);
  assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^202611.*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,59);
