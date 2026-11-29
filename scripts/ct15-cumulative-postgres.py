@@ -78,6 +78,7 @@ try:
             apply("tests/fixtures/ct15-local-legacy-extras.sql")
         apply(path)
     apply("tests/fixtures/ct15-local-legacy-seed.sql")
+    apply("tests/ct19-legacy-owner-isolation-postgres.sql")
     for path in forward:
         apply(path)
     apply("tests/ct15-cumulative-postgres.sql")
