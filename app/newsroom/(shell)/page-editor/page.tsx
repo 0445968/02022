@@ -28,6 +28,7 @@ import {
   export default async function PageEditorPage() {
     await requireWorkspacePage('fullHomepage');
     const user = await getCurrentUser();
+    const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   
     const locale=await newsroomLocale(user);
     const versioned=homepageHistoryEnabled()?await readVersionedHomepage():null;
@@ -64,7 +65,8 @@ import {
           locale
         }
         versioned={versioned}
-        pollPlacementHref={pollPlacementsEnabled()&&await canEnterPolls()?'/newsroom/polls?kind=homepage':undefined}
+        ownerLaunch={ownerLaunch}
+        pollPlacementHref={!ownerLaunch&&pollPlacementsEnabled()&&await canEnterPolls()?'/newsroom/polls?kind=homepage':undefined}
         placements={
           placements
         }
