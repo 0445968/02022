@@ -102,7 +102,8 @@ try{
    check('CT19 legacy '+role+' real login',!login.error&&login.data.user?.id===users[role].id);
   }
   const temporaryId=randomUUID(),slug='ct19-legacy-'+temporaryId;
-  sql('CT19 local legacy owner lock',['-f','-'],"begin;\nset local ct19.approved_owner_id="+quote(users.legacy.id)+";\n"+readFileSync('supabase/staged/ct19_legacy_owner_lock.sql','utf8')+"\ncommit;");
+  const homepageFunctionBefore=sql('CT19 original homepage RPC',['-Atc',"select pg_get_functiondef('public.publish_homepage_layout(jsonb,uuid)'::regprocedure)"]);
+  sql('CT19 local legacy owner lock',['-f','-'],"begin;\nset local ct19.approved_owner_id="+quote(users.legacy.id)+";\n"+readFileSync('supabase/staged/ct19_legacy_owner_lock.sql','utf8')+'\n'+readFileSync('supabase/staged/ct19_legacy_homepage_guard.sql','utf8')+"\ncommit;");
   const body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'CT19 synthetic article'}]}]};
   const draft={id:temporaryId,slug,headline:'CT19 legacy borrador',language:'es',status:'draft',access_level:'public',author_id:users.legacy.id,created_by:users.legacy.id,body};
   const created=await legacyOwner.from('stories').insert(draft).select('id,status').single();
@@ -146,13 +147,17 @@ try{
   check('CT19 owner publishes legacy homepage through RPC'+(publishLayout.error?' (SQLSTATE '+publishLayout.error.code+': '+redact(publishLayout.error.message).slice(0,180)+')':''),!publishLayout.error);
   const publicSlots=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
   check('CT19 anonymous sees newly published homepage selection',!publicSlots.error&&publicSlots.data.length===1);
+  const forgedLayout=await legacyOwner.rpc('publish_homepage_layout',{p_selections:[],p_user_id:users.reader.id});
+  check('CT19 homepage actor forgery denied',forgedLayout.error?.code==='42501');
+  const ineligibleLayout=await legacyOwner.rpc('publish_homepage_layout',{p_selections:[{...selection[0],storyId:storyIds.assigned}],p_user_id:users.legacy.id});
+  check('CT19 private homepage selection rejected',!!ineligibleLayout.error);
   const readerLayout=await readerBefore.rpc('publish_homepage_layout',{p_selections:[],p_user_id:users.reader.id});
   check('CT19 reader cannot publish homepage',!!readerLayout.error);
   const unchanged=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
   check('CT19 denied homepage command leaves public selection intact',!unchanged.error&&unchanged.data.length===1);
   const revertLayout=await legacyOwner.from('homepage_layout_drafts').upsert({id:'current',selections:[],updated_by:users.legacy.id}).select('selections').single();
   check('CT19 owner changes homepage draft without removing live selection',!revertLayout.error&&Array.isArray(revertLayout.data?.selections)&&revertLayout.data.selections.length===0&&(await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId)).data?.length===1);
-  sql('CT19 restore exact homepage fixture',['-f','-'],"begin; delete from public.homepage_slots; delete from public.homepage_layout_drafts; insert into public.homepage_slots select * from jsonb_populate_recordset(null::public.homepage_slots,"+quote(homeBefore)+"::jsonb); insert into public.homepage_layout_drafts select * from jsonb_populate_recordset(null::public.homepage_layout_drafts,"+quote(draftBefore)+"::jsonb); commit;");
+  sql('CT19 restore exact homepage fixture',['-f','-'],"begin; delete from public.homepage_slots where id is not null; delete from public.homepage_layout_drafts where id is not null; insert into public.homepage_slots select * from jsonb_populate_recordset(null::public.homepage_slots,"+quote(homeBefore)+"::jsonb); insert into public.homepage_layout_drafts select * from jsonb_populate_recordset(null::public.homepage_layout_drafts,"+quote(draftBefore)+"::jsonb); commit;");
   check('CT19 homepage fixture restored',sql('CT19 homepage equality',['-Atc',"select ((select coalesce(jsonb_agg(to_jsonb(s) order by s.id),'[]'::jsonb) from public.homepage_slots s)=(select coalesce(jsonb_agg(x order by x->>'id'),'[]'::jsonb) from jsonb_array_elements("+quote(homeBefore)+"::jsonb) x) and (select coalesce(jsonb_agg(to_jsonb(d) order by d.id),'[]'::jsonb) from public.homepage_layout_drafts d)=(select coalesce(jsonb_agg(x order by x->>'id'),'[]'::jsonb) from jsonb_array_elements("+quote(draftBefore)+"::jsonb) x))::text"])==='true');
   const archived=await legacyOwner.from('stories').update({status:'archived'}).eq('id',temporaryId).select('status').single();
   check('CT19 owner archives published article',!archived.error&&archived.data?.status==='archived');
@@ -164,6 +169,7 @@ try{
    await runOwnerBrowser({apiOrigin,appOrigin,values,users,password,check,output,redact});
    report.success=true;
   }else{
+  sql('CT19 restore original homepage RPC',['-f','-'],homepageFunctionBefore+';');
   sql('CT19 disposable cleanup',['-f','-'],"begin; delete from public.story_versions where story_id="+uuid(temporaryId)+"; delete from public.stories where id="+uuid(temporaryId)+";\n"+
    "do $ct19_cleanup$declare p record;begin for p in select schemaname,tablename,policyname from pg_policies where policyname like 'ct19_owner_%' or policyname='ct19_public_or_owner_story' loop execute format('drop policy %I on %I.%I',p.policyname,p.schemaname,p.tablename); end loop;end$ct19_cleanup$;\ncommit;");
   check('CT19 synthetic legacy cleanup preserves original fixture count',sql('CT19 baseline restored',['-Atc',"select ((select count(*) from public.stories)=5 and (select count(*) from public.story_revisions)=1 and not exists(select 1 from pg_policies where policyname like 'ct19_%'))::text"])==='true');
