@@ -7,6 +7,7 @@ import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
 import {readWorkOverview,workOverviewEnabled} from '@/lib/services/work-assignments';
 import {readPollWorkspace} from '@/lib/services/polls';
 import {readCommentQueue} from '@/lib/services/comment-moderation';
+import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
 import {actionReceiptsEnabled,readActionReceipts} from '@/lib/services/action-notifications';
 import {actionSource,receiptKey,type ActionReceipt} from '@/lib/permissions/action-notification-contract';
 import {ActionReadControl} from '@/components/editorial/notifications/ActionReadControl';
@@ -50,6 +51,7 @@ export default async function NotificationsPage(){
  }));
  const sections=await Promise.all(tasks);
  const receiptsEnabled=actionReceiptsEnabled();
+ const totals=await newsroomUnreadCounts();
  const keys=sections.flatMap(s=>actionSource(s.key)?s.items.map(i=>({source:s.key as 'polls'|'comments'|'work',id:i.key})):[]);
  let receipts:ActionReceipt[]|null=null;
  if(receiptsEnabled){try{receipts=await readActionReceipts(keys);}catch{/* Do not invent unread state on failure. */}}
@@ -59,6 +61,7 @@ export default async function NotificationsPage(){
  return <div className="w-full min-w-0 space-y-4 px-3 py-4 sm:px-5">
   <header className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bell size={24}/></span><div><h1 className="font-headline text-2xl font-bold text-deep">{t('Notifications & inbox','Notificaciones y bandeja')}</h1><p className="text-sm text-muted-foreground">{t('Current action items within your access.','Acciones actuales dentro de su acceso.')}</p></div></header>
   <p className="text-xs text-muted-foreground">{t('Live workflow summaries, not a complete notification history. Each source displays up to five items; use its inbox for all pages. Story feedback read state remains in the editorial inbox.','Resúmenes actuales, no un historial completo de notificaciones. Cada fuente muestra hasta cinco elementos; consulte su bandeja para todas las páginas. El estado de lectura de comentarios editoriales se conserva en la bandeja editorial.')}</p>
+  {totals&&<p className="text-sm font-semibold text-deep">{t('Unread notifications across enabled receipt sources: ','Notificaciones no leídas en fuentes habilitadas: ')}{totals.total}</p>}
   {receiptsEnabled&&<p role="status" className="text-sm text-muted-foreground">{receipts===null?t('Read status unavailable.','Estado de lectura no disponible.'):t('Unread in displayed poll, comment and assignment previews: ','No leídos en las vistas de encuestas, comentarios y tareas: ')+unread}</p>}
   <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
    {currentSections.map(({key,title,Icon,tone,href,items,more,unavailable})=><section key={key} className="min-w-0 space-y-3 rounded-2xl border border-border bg-white p-4"><div className="flex items-center gap-2"><span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl '+tone}><Icon size={17}/></span><h2 className="min-w-0 flex-1 font-semibold text-deep">{title}</h2><Link href={href} className="shrink-0 rounded-lg p-2 text-primary hover:bg-surface-muted" aria-label={t('Open source: ','Abrir fuente: ')+title}><ArrowRight size={16}/></Link></div>

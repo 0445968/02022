@@ -25,3 +25,11 @@ export async function markActionRead(c:ActionCommand){
  const {data,error}=await db.rpc('staff_mark_action_notification_read',{p_source:c.source,p_id:c.id,p_revision:c.revision});if(error)fail(error.code);
  try{const r=parseActionReceipt(data);if(receiptKey(r)!==receiptKey(c)||r.revision!==c.revision||r.readAt===null)throw Error();return r;}catch{throw new DraftHttpError(503);}
 }
+
+export type NotificationCounts={polls:number;comments:number;work:number;feedback:number;total:number};
+export async function readNotificationCounts(sources:('polls'|'comments'|'work'|'feedback')[]):Promise<NotificationCounts>{
+ const db=await client();
+ const {data,error}=await db.rpc('staff_count_action_notifications',{p_sources:sources});if(error)fail(error.code);
+ if(!data||Object.keys(data).length!==5||!['polls','comments','work','feedback','total'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.total!==data.polls+data.comments+data.work+data.feedback)throw new DraftHttpError(503);
+ return data as NotificationCounts;
+}

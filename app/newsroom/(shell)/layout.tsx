@@ -1,3 +1,4 @@
+import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
 import {reviewInboxEnabled} from '@/lib/services/review-inbox';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/session';
@@ -43,8 +44,10 @@ export default async function NewsroomLayout({
   const dict = getDictionary(locale);
   const showTeamNav = scoped?.viewTeam??false;
 
+  const unread=scoped?await newsroomUnreadCounts():null;
   return (
     <NewsroomShell
+  notificationCount={unread?.total??null}
   dict={dict}
   locale={locale}
   user={user}

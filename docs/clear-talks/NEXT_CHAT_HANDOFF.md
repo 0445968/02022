@@ -1,3 +1,10 @@
+# CURRENT — CT18-D2b writer sidebar and unread badge; verification pending
+
+## CT18-D2b — restricted writer navigation and exact receipt-source unread badge
+
+D2a `82a3d42c0a4429023263ff1cc83156aa99100c5f` passed 42/43; local integration 46238084842 failed because restricted writer new-draft link disappeared from sidebar. Restored contributorNew in permission-derived navigation without full-editor access. Extended still-staged candidate 60 with exact unread counts over all currently accessible poll, pending comment, personal deadline and own editorial feedback rows, excluding acknowledged current revisions. Source selection follows enabled application features; no pending review requests counted as unread without a receipt. Private definer with verified actor, explicit grants, no service role; page and bell use request-local aggregate and hide unavailable count rather than fake zero. Added regression assertions for decrement and idempotence. Full notification history, eight dashboard counters, storage and trending analytics, quick links, messages, global search remain pending. No migration adoption or hosted changes. Exact successor CI pending.
+
+---
 # CURRENT — CT18-D2a shell regression fix; verification pending
 
 ## CT18-D2a — repair shell regression before expanding features

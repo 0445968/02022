@@ -27,8 +27,11 @@ end;$fn$;
 do $fn$declare iid uuid:=current_setting('test.ct18_poll')::uuid; q jsonb; a jsonb; b jsonb;begin
  q:=public.staff_read_action_notification_receipts(jsonb_build_array(jsonb_build_object('source','polls','id',iid)));
  if jsonb_array_length(q)<>1 or q->0->>'revision'<>'2' or q->0->>'readAt' is not null then raise exception 'Initial receipt missing';end if;
+ if (public.staff_count_action_notifications(array['polls'])->>'polls')::integer<1 then raise exception 'Unread poll not counted';end if;
+ perform set_config('test.ct18_unread_before',public.staff_count_action_notifications(array['polls'])->>'polls',true);
  a:=public.staff_mark_action_notification_read('polls',iid,2);
  b:=public.staff_mark_action_notification_read('polls',iid,2);
+ if (public.staff_count_action_notifications(array['polls'])->>'polls')::integer<>current_setting('test.ct18_unread_before')::integer-1 then raise exception 'Unread count not decremented exactly once';end if;
  if a<>b or a->>'readAt' is null then raise exception 'Non-idempotent acknowledgement';end if;
  begin perform public.staff_mark_action_notification_read('polls',iid,1);raise exception 'Stale acknowledgement accepted';exception when serialization_failure then null;end;
 end;$fn$;

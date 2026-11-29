@@ -26,6 +26,7 @@ interface NewsroomShellProps {
   children: React.ReactNode;
   showTeamNav?: boolean;
   scopedNav?:WorkspaceNavKey[];
+  notificationCount?:number|null;
   staffName?:string;
   staffRoles?:string;
 }
@@ -35,7 +36,7 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  showTeamNav = false,scopedNav,staffName,staffRoles,
+  showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,
 }: NewsroomShellProps) {
   return (
     <div lang={locale} className="flex h-dvh min-w-0 flex-col overflow-hidden bg-surface-subtle">
@@ -44,7 +45,7 @@ export function NewsroomShell({
       <NewsroomTopBar
         dict={dict}
         locale={locale}
-        scopedNav={scopedNav} showTeamNav={showTeamNav}
+        scopedNav={scopedNav} showTeamNav={showTeamNav} notificationCount={notificationCount}
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
