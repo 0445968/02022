@@ -304,6 +304,7 @@ export async function PUT(request: Request, props: RouteContext) {
 
   if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid request'},{status:400});
   if(body.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(body.storyType)))return NextResponse.json({error:'Invalid or unavailable story type'},{status:422});
+  if(process.env.CT_OWNER_LAUNCH_MODE==='true'&&body.accessLevel!==undefined&&body.accessLevel!=='public')return NextResponse.json({error:'Only public stories are supported in the initial release.'},{status:422});
 
   // CT-02d: an assigned contributor can edit article copy, not
   // change author/editor ownership, live slug, access tier or schedule.
