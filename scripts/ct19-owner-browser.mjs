@@ -42,6 +42,10 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
      check('CT19 owner mounts '+path,!!response?.ok()&&await page.locator('#newsroom-main').count()===1);
      check('CT19 deferred links absent '+path,await page.locator('nav a[href="/newsroom/assignments"],nav a[href="/newsroom/messages"],nav a[href="/newsroom/reports"],nav a[href="/newsroom/notifications"],nav a[href="/newsroom/team"]').count()===0);
     }
+    await page.goto(appOrigin+'/newsroom/page-editor',{waitUntil:'load'});
+    const liveHomepage=page.getByRole('link',{name:'View published homepage',exact:true});
+    check('CT20 Page Editor live homepage link is actual public route',await liveHomepage.getAttribute('href')==='/en'&&await liveHomepage.getAttribute('target')==='_blank');
+    check('CT20 Page Editor has a single top toolbar',await page.getByRole('region',{name:'Page toolbar',exact:true}).count()===0&&await page.locator('#page-editor-actions').isVisible());
     await page.goto(appOrigin+'/newsroom',{waitUntil:'load'});
     await page.getByRole('heading',{name:'Recently edited stories',exact:true}).waitFor({state:'visible'});
     check('CT20 owner dashboard shows recent stories and editorial shortcuts',await page.getByRole('heading',{name:'Editorial workspace',exact:true}).isVisible()&&await page.getByRole('link',{name:'Continue drafts',exact:true}).isVisible());
@@ -129,6 +133,24 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
      const res=await page.goto(appOrigin+'/'+locale,{waitUntil:'load'});
      check('CT19 public '+locale+' mobile homepage renders',!!res?.ok());
      check('CT19 public '+locale+' mobile no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));
+     const menu=page.locator('#public-mobile-menu-trigger');
+     await menu.click();
+     const mobileNav=page.locator('#public-mobile-navigation');
+     await mobileNav.waitFor({state:'visible'});
+     check('CT20 public '+locale+' mobile menu uses actual brand',await mobileNav.getByRole('link',{name:'Clear Talks',exact:true}).count()===1);
+     await page.keyboard.press('Escape');
+     await mobileNav.waitFor({state:'hidden'});
+     await page.waitForFunction(()=>document.activeElement?.id==='public-mobile-menu-trigger');
+     check('CT20 public '+locale+' mobile menu restores keyboard focus',true);
+     const searchButton=page.getByRole('button',{name:locale==='es'?'Buscar':'Search',exact:true});
+     await searchButton.click();
+     const searchPanel=page.locator('#public-search-panel');
+     await searchPanel.waitFor({state:'visible'});
+     check('CT20 public '+locale+' search uses actual brand',await searchPanel.getByRole('heading',{name:locale==='es'?'Buscar en Clear Talks':'Search Clear Talks',exact:true}).isVisible());
+     check('CT20 public '+locale+' mobile search stays within viewport',await searchPanel.evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight+2));
+     await page.keyboard.press('Escape');
+     await searchPanel.waitFor({state:'hidden'});
+     check('CT20 public '+locale+' search restores keyboard focus',await searchButton.evaluate(el=>el===document.activeElement));
     }
     check('CT19 browser no uncaught errors',errors.length===0);
    }finally{await context.close();}
