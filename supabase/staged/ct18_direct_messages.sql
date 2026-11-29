@@ -14,6 +14,8 @@ create table newsroom_private.direct_messages(
  body text not null check(length(btrim(body)) between 1 and 4000),
  sent_at timestamptz not null default clock_timestamp()
 );
+create index ct18_direct_messages_sender_rate on newsroom_private.direct_messages(sender_id,sent_at desc);
+create index ct18_direct_conversations_member_b on newsroom_private.direct_conversations(member_b);
 create index ct18_direct_messages_order on newsroom_private.direct_messages(conversation_id,sent_at desc,id desc);
 create table newsroom_private.direct_preferences(
  conversation_id uuid not null references newsroom_private.direct_conversations(id) on delete cascade,
@@ -31,13 +33,13 @@ declare m uuid;
 begin
  if not coalesce(public.staff_invite_verified_identity(auth.uid()) and newsroom_private.has_staff_permission('newsroom.access'),false) then raise exception 'Messaging unavailable' using errcode='42501';end if;
  m:=newsroom_private.work_actor();
- if m is null then raise exception 'Messaging unavailable' using errcode='42501';end if;
+ if m is null or public.staff_onboarding_actor_membership(auth.uid()) is distinct from m or not exists(select 1 from public.staff_onboarding_profiles p where p.membership_id=m) then raise exception 'Messaging unavailable' using errcode='42501';end if;
  return m;
 end;$fn$;
 -- No directory emails or auth identifiers. Only active verified onboarded memberships.
 create function newsroom_private.message_peer_active(p_member uuid) returns boolean language sql stable security invoker set search_path='' as $fn$
  select exists(select 1 from public.staff_memberships m join public.staff_onboarding_profiles p on p.membership_id=m.id
- where m.id=p_member and m.status='active' and (m.expires_at is null or m.expires_at>statement_timestamp()) and public.staff_invite_verified_identity(m.auth_user_id))
+ where m.id=p_member and m.status='active' and (m.expires_at is null or m.expires_at>statement_timestamp()) and public.staff_onboarding_actor_membership(m.auth_user_id)=m.id)
 $fn$;
 create function newsroom_private.read_direct_inbox(p_conversation uuid,p_before timestamptz,p_before_id uuid)
 returns jsonb language plpgsql stable security definer set search_path='' as $fn$

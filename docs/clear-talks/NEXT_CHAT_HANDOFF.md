@@ -1,3 +1,10 @@
+# CURRENT — CT18-D6a messaging access and storage inventory; CI pending
+
+## CT18-D6a — recipient revalidation, isolation fixtures and Storage inventory
+
+Verified `6634f3b4bac1007545a99bad9710d99171ba911b` 43/43. Hardened direct messaging by requiring the same current cross-actor effective newsroom grant and onboarding check used by existing staff onboarding; indexed sender/rate and member lookup. Added disposable three-person positive conversation/send/idempotence/pin/read tests, outsider denial, and grant-revocation denial. Dashboard Library widget now reads recorded managed Storage object sizes for media and media-drafts under existing indefinite Owner/team/full media-view aggregate gate, alongside asset metadata, with size completeness and per-bucket chart. No plan quota or billing claimed. Changes remain staged; no hosted access or production writes. CI pending; fixture behavior and real authenticated browser/Storage verification still required. Trending/visitor analytics not implemented in this patch; next D6b. Notification history, global search, audio/layouts, final visual work and staged migration adoption remain open.
+
+---
 # CURRENT — CT18-D5 direct messaging candidate; CI pending
 
 ## CT18-D5 — private direct-message foundation
