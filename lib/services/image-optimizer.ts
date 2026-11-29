@@ -1,6 +1,6 @@
 /** Client-only image preflight; no upload or rights inference. */
 import {parse} from 'exifr';
-import {MAX_FILE_SIZE} from './media-config';
+import {MAX_FILE_SIZE} from './media-config.ts';
 
 export const OPTIMIZABLE_IMAGE_TYPES=['image/jpeg','image/png','image/webp','image/avif'] as const;
 export const MAX_SOURCE_BYTES=50*1024*1024;
@@ -12,17 +12,18 @@ export type ImageMetadata={headline:string;caption:string;credit:string;copyrigh
 export type OptimizedImage={file:File;originalName:string;originalBytes:number;width:number;height:number;metadata:ImageMetadata;metadataStatus:'extracted'|'missing'|'partial';warnings:string[]};
 export const emptyImageMetadata=():ImageMetadata=>({headline:'',caption:'',credit:'',copyrightHolder:'',photographer:'',sourceName:''});
 export function isOptimizableImage(file:File){return (OPTIMIZABLE_IMAGE_TYPES as readonly string[]).includes(file.type);}
-function stringValue(value:unknown):string{
- if(typeof value==='string')return value.replace(/\0/g,'').trim().slice(0,4000);
- if(Array.isArray(value))return value.map(stringValue).filter(Boolean).join('; ').slice(0,4000);
- if(value&&typeof value==='object'){const v=value as Record<string,unknown>;return stringValue(v['x-default']??v['en']??v['es']??v['value']??v['#text']??v['_']);}
+function stringValue(value:unknown,depth=0):string{
+ if(depth>5)return '';
+ if(typeof value==='string')return value.split(String.fromCharCode(0)).join('').trim().slice(0,4000);
+ if(Array.isArray(value))return value.map(v=>stringValue(v,depth+1)).filter(Boolean).join('; ').slice(0,4000);
+ if(value&&typeof value==='object'){const v=value as Record<string,unknown>;return stringValue(v['x-default']??v['en']??v['es']??v['value']??v['#text']??v['_'],depth+1);}
  return '';
 }
 export function mapImageMetadata(raw:unknown):ImageMetadata{
  const data=raw&&typeof raw==='object'?raw as Record<string,unknown>:{};
  const section=(k:string)=>data[k]&&typeof data[k]==='object'?data[k] as Record<string,unknown>:{};
  const iptc=section('iptc'),xmp=section('xmp'),exif={...section('ifd0'),...section('exif')};
- const first=(...values:unknown[])=>values.map(stringValue).find(Boolean)??'';
+ const first=(...values:unknown[])=>values.map(v=>stringValue(v)).find(Boolean)??'';
  const photographer=first(iptc['By-line'],iptc.Byline,iptc.ByLine,xmp['dc:creator'],xmp.creator,exif.Artist);
  const sourceName=first(iptc.Source,xmp['photoshop:Source'],xmp.Source);
  return {headline:first(iptc.Headline,xmp['photoshop:Headline'],xmp.Headline,xmp['dc:title'],xmp.title),
