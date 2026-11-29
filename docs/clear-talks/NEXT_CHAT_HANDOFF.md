@@ -1,3 +1,10 @@
+# CURRENT — CT18 R5b.2 read controls and scoped preview count; verification pending
+
+## CT18 R5b.2 — notification read UI and cross-account regression
+
+Exact predecessor `04af69bdc43bf2e46d658128a0fc88bcaee33956` passed 43/43 workflows (cumulative 46227935442, real local 46227935473, quality 46227935495). Added strict receipt parser, verified current staff session, same-origin no-store mark endpoint, bilingual accessible per-item read controls, and an explicitly limited unread count for the displayed poll/comment/work previews. No fabricated totals; failed receipt fetch displays unavailable, resolved or no-longer-authorized receipt IDs omitted after successful recheck. Story feedback stays in its existing inbox. Candidate 60 remains staged; `CT_NEWSROOM_NOTIFICATION_RECEIPTS_ENABLED` defaults off. Expanded cumulative poll regression for initial unread, idempotency, stale rejection, independent account state and resolved-item exclusion. Exact successor CI pending. All-source badge, history, additional role/revocation and actual browser checks still pending; no hosted changes or production deployment.
+
+---
 # CURRENT — CT18 R5b.1 notification receipts candidate; verification pending
 
 ## CT18 R5b.1 — staged version-bound newsroom action receipts

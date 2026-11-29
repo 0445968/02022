@@ -1,0 +1,27 @@
+import 'server-only';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {createClient} from '@/lib/db/supabase-server';
+import {isDevAuthBypass} from '@/lib/db/supabase-data';
+import {getWorkspaceAccess} from '@/lib/services/newsroom-workspace';
+import {DraftHttpError} from '@/lib/permissions/assigned-draft-http';
+import {parseActionReceipt,parseActionReceipts,receiptKey,type ActionKey,type ActionCommand} from '@/lib/permissions/action-notification-contract';
+export function actionReceiptsEnabled(){return process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_NEWSROOM_NOTIFICATION_RECEIPTS_ENABLED==='true'&&!isDevAuthBypass();}
+async function client(){
+ if(!actionReceiptsEnabled())throw new DraftHttpError(404);
+ const db=createClient() as unknown as SupabaseClient;
+ const {data:{user},error}=await db.auth.getUser();
+ if(error||!user||user.is_anonymous||!user.email_confirmed_at||!(await getWorkspaceAccess()).allowed)throw new DraftHttpError(403);
+ return db;
+}
+function fail(code:string|undefined):never{throw new DraftHttpError(code==='42501'?403:code==='22023'?422:code==='40001'||code==='40P01'?409:503);}
+export async function readActionReceipts(items:ActionKey[]){
+ if(items.length>50)throw new DraftHttpError(422);
+ const db=await client();
+ const {data,error}=await db.rpc('staff_read_action_notification_receipts',{p_items:items});if(error)fail(error.code);
+ try{return parseActionReceipts(data,items);}catch{throw new DraftHttpError(503);}
+}
+export async function markActionRead(c:ActionCommand){
+ const db=await client();
+ const {data,error}=await db.rpc('staff_mark_action_notification_read',{p_source:c.source,p_id:c.id,p_revision:c.revision});if(error)fail(error.code);
+ try{const r=parseActionReceipt(data);if(receiptKey(r)!==receiptKey(c)||r.revision!==c.revision||r.readAt===null)throw Error();return r;}catch{throw new DraftHttpError(503);}
+}

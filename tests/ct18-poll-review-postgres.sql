@@ -24,6 +24,19 @@ do $fn$declare copy jsonb; p jsonb; aid uuid;begin
  if not exists(select 1 from jsonb_array_elements(public.staff_read_poll_workspace(0,true)#>'{page,items}') v where v->>'id'=aid::text) then raise exception 'Filtered queue missing item';end if;
  begin perform public.staff_change_poll('approve',aid,2,null);raise exception 'Ordinary self review accepted';exception when insufficient_privilege then null;end;
 end;$fn$;
+do $fn$declare iid uuid:=current_setting('test.ct18_poll')::uuid; q jsonb; a jsonb; b jsonb;begin
+ q:=public.staff_read_action_notification_receipts(jsonb_build_array(jsonb_build_object('source','polls','id',iid)));
+ if jsonb_array_length(q)<>1 or q->0->>'revision'<>'2' or q->0->>'readAt' is not null then raise exception 'Initial receipt missing';end if;
+ a:=public.staff_mark_action_notification_read('polls',iid,2);
+ b:=public.staff_mark_action_notification_read('polls',iid,2);
+ if a<>b or a->>'readAt' is null then raise exception 'Non-idempotent acknowledgement';end if;
+ begin perform public.staff_mark_action_notification_read('polls',iid,1);raise exception 'Stale acknowledgement accepted';exception when serialization_failure then null;end;
+end;$fn$;
+set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000002';
+do $fn$declare iid uuid:=current_setting('test.ct18_poll')::uuid; q jsonb;begin
+ q:=public.staff_read_action_notification_receipts(jsonb_build_array(jsonb_build_object('source','polls','id',iid)));
+ if jsonb_array_length(q)<>1 or q->0->>'readAt' is not null then raise exception 'Receipt leaked across users';end if;
+end;$fn$;
 reset role;
 update newsroom_private.poll_settings set bypass_enabled=true where singleton;
 set local role authenticated;
@@ -39,6 +52,7 @@ do $fn$declare aid uuid:=current_setting('test.ct18_poll')::uuid; p jsonb;begin
  p:=public.staff_publish_poll_without_review(aid,2,'Explicit delegated publication fixture');
  if p->>'status'<>'published' or p->>'version'<>'3' then raise exception 'Delegated publication failed';end if;
  if exists(select 1 from jsonb_array_elements(public.staff_read_poll_workspace(0,true)#>'{page,items}') v where v->>'id'=aid::text) then raise exception 'Published poll still in queue';end if;
+ if public.staff_read_action_notification_receipts(jsonb_build_array(jsonb_build_object('source','polls','id',aid)))<>'[]'::jsonb then raise exception 'Resolved poll receipt exposed';end if;
 end;$fn$;
 reset role;
 do $fn$begin
