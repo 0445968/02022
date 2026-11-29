@@ -1,3 +1,10 @@
+# CURRENT — CT19 owner-first release, CT18 advanced work deferred
+
+## CT19 — user-directed owner-first release
+
+User narrowed immediate launch to personal publishing use; defer internal messaging, team onboarding/management, assignments, notifications, reports, reviews, help center and ads. Added default-off CT_OWNER_LAUNCH_MODE presentation controls, authorized-navigation intersection, suppress deferred dashboard widgets and inbox/background requests, regression assertions. Prior exact D11b 36cc5fa 43/43 green; CT19 successor not yet verified. Read-only production preflight: original database has 23 stories, 22 Storage objects, 4 Auth accounts, legacy profiles, no staff membership/role tables and empty migration registry. No hosted write, flag activation or production deployment. New priority is minimum legacy-compatible secure owner publishing release; see CT19_OWNER_FIRST_RELEASE.md. Owner-only access must be verified independently; presentation flag is not authorization. Keep CT18-L1 image optimizer prioritized, advanced modules deferred without deleting code/plan. Do not merge or migrate blindly; require actual owner/browser checks, recovery and explicit deployment approval.
+
+---
 # CURRENT — CT18-D11b audio correction and migration filename rehearsal; CI pending
 
 ## CT18-D11b — audio SQL correction and CLI-generated migration-name rehearsal
