@@ -29,6 +29,7 @@ interface PageEditorTopBarProps {
   onRevertAll: () => void;
 
   onOpenHistory: () => void;
+  historyAvailable?:boolean;
 }
 
 export function PageEditorTopBar({
@@ -38,6 +39,7 @@ export function PageEditorTopBar({
   onPublishAll,
   onRevertAll,
   onOpenHistory,
+  historyAvailable=true,
 }: PageEditorTopBarProps) {
   const [
     menuOpen,
@@ -308,7 +310,7 @@ export function PageEditorTopBar({
                   : 'Revert All Changes'}
               </button>
 
-              <button
+              {historyAvailable&&<button
                 type="button"
                 disabled={
                   busy
@@ -350,7 +352,7 @@ export function PageEditorTopBar({
                 {locale === 'es'
                   ? 'Historial de diseños'
                   : 'Layout History'}
-              </button>
+              </button>}
             </div>
           )}
         </div>
