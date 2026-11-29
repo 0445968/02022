@@ -27,3 +27,14 @@ test('inline quick link form stays in the shell and reuses authorized save path'
  assert.match(rail,/<QuickLinkAdd/);assert.match(add,/showModal\(\)/);assert.match(add,/<QuickLinkEditor/);assert.match(edit,/fetch\('\/api\/newsroom\/quick-links'/);assert.match(edit,/onSaved\?\.\(next\)/);
  assert.match(footer,/getElementById\('newsroom-main'\)/);assert.match(footer,/prefers-reduced-motion/);
 });
+
+test('CT19 launch presentation narrows authorized navigation and suppresses deferred work',()=>{
+ const policy=f('lib/permissions/workspace-policy.ts'),layout=f('app/newsroom/(shell)/layout.tsx'),dashboard=f('app/newsroom/(shell)/page.tsx');
+ assert.match(policy,/return nav\.filter\(key=>essential\.has\(key\)\)/);
+ assert.match(layout,/ownerLaunchNavigation\(authorizedNav\)/);
+ assert.match(layout,/scoped&&!ownerLaunch\?newsroomUnreadCounts/);
+ assert.match(layout,/scoped&&!ownerLaunch&&directMessagesEnabled/);
+ assert.match(layout,/!ownerLaunch&&!!scoped&&newsroomSearchEnabled/);
+ assert.match(dashboard,/access&&!ownerLaunch&&<DashboardDesignWidgets/);
+ assert.match(dashboard,/!ownerLaunch&&\(!owner\|\|mode==='team'\)&&<CalendarAlerts/);
+});
