@@ -1,0 +1,10 @@
+'use client';
+import Link from 'next/link';
+import {ArrowUp,Globe,Mail,Settings} from 'lucide-react';
+import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
+export function NewsroomFooter({locale,profile,quickLinks,messages}:{locale:'en'|'es';profile:boolean;quickLinks:boolean;messages:boolean}){
+ const es=locale==='es',live=useNewsroomLiveStatus(),count=live?.conversations?.reduce((n,c)=>n+c.unread,0)??0;
+ function top(){const main=document.getElementById('newsroom-main');if(!main)return;main.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});main.focus({preventScroll:true});}
+ const style='inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-white focus-visible:ring-2 focus-visible:ring-ring';
+ return <footer className="flex min-h-9 shrink-0 items-center justify-between gap-1 border-t border-border bg-surface-muted px-2 text-[10px] text-muted-foreground sm:px-4 sm:text-xs"><span className="truncate">© {new Date().getUTCFullYear()} Clear Talks<span className="hidden sm:inline"> Enterprise</span></span><div className="flex shrink-0 items-center gap-1">{quickLinks&&<Link href="/newsroom/settings/quick-links" className={style} title={es?'Accesos rápidos':'Quick link settings'} aria-label={es?'Accesos rápidos':'Quick link settings'}><Settings size={14}/></Link>}{profile?<Link href="/newsroom/profile" className={style} title={es?'Preferencias de idioma':'Language preferences'} aria-label={es?'Preferencias de idioma':'Language preferences'}><Globe size={14}/><span>{es?'Español':'English'}</span></Link>:<span className={style}><Globe size={14}/>{es?'ES':'EN'}</span>}{messages&&<Link href="/newsroom/messages" className={style} aria-label={es?'Mensajes':'Messages'} title={es?'Mensajes':'Messages'}><Mail size={15}/>{count>0&&<span className="rounded-full bg-blue-600 px-1 text-white">{count>99?'99+':count}</span>}</Link>}<button type="button" onClick={top} className={style} aria-label={es?'Volver arriba':'Scroll to top'} title={es?'Volver arriba':'Scroll to top'}><ArrowUp size={15}/></button></div></footer>;
+}

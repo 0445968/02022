@@ -1,3 +1,10 @@
+# CURRENT — CT18-D10 dashboard refinement; CI pending
+
+## CT18-D10 — compact dashboard and responsive newsroom chrome
+
+D9b.2 6bee935e08d7290e490f6e0ab7babc4c81d61108 at initial inspection 41/43 successful, two still running, no reported failures. Consolidated D10: eight compact responsive counter cards (1/2/3/4 cols by viewport), localized numbers, blue team/personal selector, remove duplicate scoped New Story button (topbar remains). Six widgets stretch in a responsive 1/2/3 grid; assignment/translation fallbacks retain cards, condensed assignment deadlines, Azure reservation label, expandable storage metadata. Secondary calendar alerts, translation settings, recent stories and profile retained in accessible expandable details (legacy open). Sidebar wider at XL, compact groups, independent scroll, actual settings/profile entry, own email, bounded rail link overflow. Added native inline quick-link dialog reusing existing authorized create endpoint, immediate confirmed rail update + refresh, hover/focus/touch access, settings management link. Footer uses functional scroll-to-top, profile language preference and message access when available; no fabricated social links or direct language mutation. Topbar mobile search wraps below, keyboard shortcut cue, plus New Story. Added structural regression tests; exact successor CI and visual/browser verification pending. Original mockup proportions approximated, no pixel comparison or font change. Shared/personal link reordering, true locale toggle/social destinations, exact storage quota, analytics activation, registered audio and end-to-end verification remain open. No hosted or production changes. D11 controlled adoption/integration next; do not enable anything live without approval. Library optimizer remains required for Library review.
+
+---
 # CURRENT — CT18-D9b.2 versioned audio and playback candidate; CI pending
 
 ## CT18-D9b.2 — versioned recording attachment and gated public playback

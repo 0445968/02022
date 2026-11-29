@@ -16,3 +16,14 @@ test('shared toolbar leaves dashboards clear and moves actual Stories controls w
  assert.match(toolbar,/pathname==='\/newsroom'\|\|pathname==='\/newsroom\/contributor'/);
  assert.match(toolbar,/createPortal\(children,target\)/);assert.match(stories,/<NewsroomToolbarActions>/);assert.match(stories,/onDragStart/);assert.match(stories,/onDrop/);assert.match(stories,/moveColumn\(k,-1\)/);assert.match(stories,/<mark/);
 });
+
+test('D10 dashboard keeps the primary grid compact and preserves secondary details',()=>{
+ const page=f('app/newsroom/(shell)/page.tsx'),widgets=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),work=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),azure=f('components/editorial/dashboard/TranslationUsage.tsx');
+ assert.match(page,/xl:grid-cols-4/);assert.match(page,/More dashboard details/);assert.match(page,/<CalendarAlerts/);assert.match(page,/recent\.slice/);
+ assert.match(widgets,/xl:grid-cols-3/);assert.match(widgets,/items-stretch/);assert.match(work,/compact\?unavailable/);assert.match(azure,/Azure usage/);
+});
+test('inline quick link form stays in the shell and reuses authorized save path',()=>{
+ const rail=f('components/editorial/newsroom-sidebar.tsx'),add=f('components/editorial/quick-links/QuickLinkAdd.tsx'),edit=f('components/editorial/quick-links/QuickLinkEditor.tsx'),footer=f('components/editorial/NewsroomFooter.tsx');
+ assert.match(rail,/<QuickLinkAdd/);assert.match(add,/showModal\(\)/);assert.match(add,/<QuickLinkEditor/);assert.match(edit,/fetch\('\/api\/newsroom\/quick-links'/);assert.match(edit,/onSaved\?\.\(next\)/);
+ assert.match(footer,/getElementById\('newsroom-main'\)/);assert.match(footer,/prefers-reduced-motion/);
+});

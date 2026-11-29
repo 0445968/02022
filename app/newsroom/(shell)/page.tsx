@@ -60,17 +60,17 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
     {key:'siteVisitors',label:t('Site visitors (30d)','Visitantes (30 días)'),value:analytics?.visitors,icon:ChartNoAxesCombined},
   ]:legacyStats.map(s=>({...s,label:dict.newsroom[s.key as keyof typeof dict.newsroom]}));
   return (
-    <div className="w-full min-w-0 px-3 py-3 sm:px-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+    <div className="w-full min-w-0 px-3 py-3 sm:px-4 xl:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <div>
           <h1 className="font-headline text-2xl font-bold text-deep">
             {dict.newsroom.dashboardTitle}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {dict.newsroom.dashboardDesc}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">{owner&&<nav aria-label={es?'Modo de panel':'Dashboard mode'} className="inline-flex rounded-lg border border-border bg-white p-1">{(['team','personal'] as const).map(v=><Link key={v} href={'/newsroom?mode='+v} aria-current={mode===v?'page':undefined} className={'rounded-md px-3 py-1.5 text-sm font-semibold '+(mode===v?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}>{v==='team'?(es?'Equipo':'Team'):(es?'Personal':'Personal')}</Link>)}</nav>}{(!access||access.createStory)&&<Link
+        <div className="flex flex-wrap items-center gap-2">{owner&&<nav aria-label={es?'Modo de panel':'Dashboard mode'} className="inline-flex rounded-lg border border-border bg-white p-1">{(['team','personal'] as const).map(v=><Link key={v} href={'/newsroom?mode='+v} aria-current={mode===v?'page':undefined} className={'rounded-md px-3 py-1.5 text-sm font-semibold '+(mode===v?'bg-blue-600 text-white':'text-muted-foreground hover:bg-surface-muted')}>{v==='team'?(es?'Equipo':'Team'):(es?'Personal':'Personal')}</Link>)}</nav>}{!access&&<Link
           href="/newsroom/stories/new"
           className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -80,17 +80,17 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
 
       {owner?<p className="mt-2 text-xs text-muted-foreground">{ownerData?(mode==='team'?(es?'Totales de todas las historias autorizadas del equipo.':'Totals across all authorized team stories.'):(es?'Historias propias o asignadas y asignaciones activas propias.':'Your authored, created or assigned stories and your active assignments.')):(es?'No se pudo verificar el resumen.':'Unable to verify dashboard totals.')} {ownerData&&<>· {es?'Asignaciones activas':'Active assignments'}: {ownerData.summary.assignments}</>}</p>:access&&<p className="mt-4 text-xs text-muted-foreground">{sample?.unavailable?(locale==='es'?'Resumen no disponible.':'Story summary unavailable.'):(locale==='es'?'Resumen de hasta 25 historias recientes con acceso editorial verificado; no son totales de toda la redacción.':'Summary of up to 25 recent stories with verified editorial access; not newsroom-wide totals.')}</p>}
       {/* Stats grid */}
-      <div className="mt-2 grid grid-cols-2 gap-3 bg-surface-muted/50 py-2 lg:grid-cols-4">
+      <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
           const tone = ({statStories:"bg-sky-50 text-sky-700",statDrafts:"bg-amber-50 text-amber-700",statInReview:"bg-violet-50 text-violet-700",statPublished:"bg-emerald-50 text-emerald-700",weeklyStories:'bg-sky-50 text-sky-700',activeAssignments:'bg-violet-50 text-violet-700',pendingComments:'bg-amber-50 text-amber-700',users:'bg-emerald-50 text-emerald-700',pendingArticles:'bg-indigo-50 text-indigo-700',activeAds:'bg-orange-50 text-orange-700',subscribers:'bg-rose-50 text-rose-700',siteVisitors:'bg-cyan-50 text-cyan-700'} as Record<string,string>)[stat.key];
           return (
-            <div key={stat.key} className="rounded-2xl bg-white px-4 py-3">
+            <div key={stat.key} className="min-w-0 rounded-xl border border-border/70 bg-white px-3 py-2.5">
               <div className="flex items-center justify-between">
                 <span className={"flex h-8 w-8 items-center justify-center rounded-xl "+tone}><Icon className="h-4 w-4" aria-hidden /></span>
-                <span className="text-xl font-bold tabular-nums text-deep">{stat.value??'—'}</span>
+                <span className="text-2xl font-bold tabular-nums text-deep">{stat.value==null?'—':new Intl.NumberFormat(locale).format(stat.value)}</span>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">{stat.label}</p>
+              <p className="mt-1.5 text-xs font-medium leading-tight text-muted-foreground">{stat.label}</p>
             </div>
           );
         })}
@@ -98,7 +98,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
 
       {access&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
       {access&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null}/>}
-      <div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
+      <details className="mt-3 rounded-xl border border-border bg-white p-3" open={!access||undefined}><summary className="cursor-pointer text-sm font-semibold text-deep focus-visible:ring-2 focus-visible:ring-ring">{t('More dashboard details','Más detalles del panel')}</summary><div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
       {(!owner||mode==='team')&&<CalendarAlerts locale={locale}/>}
 
       {owner&&ownerData&&mode==='team'&&(terminologyEnabled()||translationBudgetControlsEnabled())&&<Link href="/newsroom/translation-settings" className="rounded-2xl border border-border bg-white p-3 text-sm font-semibold text-primary hover:underline">{es?'Configuración de traducción':'Translation settings'}</Link>}
@@ -144,7 +144,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         </dl>
       </div>}
 
-      </div>
+      </div></details>
       {!access&&<p className="mt-6 text-xs text-muted-foreground">{dict.newsroom.stageNotice}</p>}
     </div>
   );

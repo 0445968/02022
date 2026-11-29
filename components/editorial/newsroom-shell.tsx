@@ -22,6 +22,7 @@ import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 import type {DirectConversation} from '@/lib/permissions/direct-messages';
 import type {QuickLinks} from '@/lib/permissions/quick-links';
 
+import {NewsroomFooter} from '@/components/editorial/NewsroomFooter';
 import {NewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 
 interface NewsroomShellProps {
@@ -73,7 +74,7 @@ export function NewsroomShell({
           {children}
         </main>
       </div>
-      <footer className="hidden h-10 shrink-0 items-center justify-between border-t border-border bg-surface-muted px-4 text-xs text-muted-foreground lg:flex"><span>© {new Date().getUTCFullYear()} Clear Talks Enterprise</span><span>{locale==='es'?'Español':'English'}</span><span>{locale==='es'?'Redacción':'Newsroom'}</span></footer>
+      <NewsroomFooter locale={locale} profile={scopedNav?scopedNav.includes('profile'):true} quickLinks={quickLinks!=null} messages={conversations!=null}/>
     </div></NewsroomLiveStatus>
   );
 }
