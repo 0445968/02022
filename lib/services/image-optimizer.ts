@@ -1,5 +1,6 @@
 /** Client-only image preflight; no upload or rights inference. */
-import {parse} from 'exifr';
+import exifr from 'exifr';
+const {parse}=exifr;
 import {MAX_FILE_SIZE} from './media-config.ts';
 
 export const OPTIMIZABLE_IMAGE_TYPES=['image/jpeg','image/png','image/webp','image/avif'] as const;
@@ -79,7 +80,7 @@ export async function optimizeImage(source:File,signal?:AbortSignal):Promise<Opt
    const d=new DataView(bytes.buffer);let exif:unknown,xmp:Record<string,unknown>|undefined,partial=false;
    for(let i=12;i+8<=bytes.length;){const n=d.getUint32(i+4,true),p=i+8,kind=ascii(bytes,i,4);
     if(kind==='EXIF'){
-     try{const skip=ascii(bytes,p,4)==='Exif'?6:0;exif=await parse(bytes.slice(p+skip,p+n),{tiff:true,ifd0:true,exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false});}catch{partial=true;}
+     try{const skip=ascii(bytes,p,4)==='Exif'?6:0;exif=await parse(bytes.slice(p+skip,p+n),{tiff:true,ifd0:{},exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false});}catch{partial=true;}
     }else if(kind==='XMP '){
      try{
       if(n>1024*1024)throw Error('XMP too large');
@@ -102,7 +103,7 @@ export async function optimizeImage(source:File,signal?:AbortSignal):Promise<Opt
    metadataStatus=partial?'partial':Object.values(metadata).some(Boolean)?'extracted':'missing';
    if(partial)warnings.push('Some WebP metadata could not be read; check attribution manually.');
   }else{
-   metadata=mapImageMetadata(await parse(source,{tiff:true,ifd0:true,exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false}));
+   metadata=mapImageMetadata(await parse(source,{tiff:true,ifd0:{},exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false}));
    metadataStatus=Object.values(metadata).some(Boolean)?'extracted':'missing';
   }
  }catch{metadataStatus='partial';warnings.push('Embedded metadata could not be read completely. Review manually.');}
