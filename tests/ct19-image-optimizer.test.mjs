@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parse} from 'exifr';
+import exifr from 'exifr';
+const {parse}=exifr;
 import {mapImageMetadata,fitImage,OPTIMIZED_MAX_BYTES,MAX_SOURCE_BYTES} from '../lib/services/image-optimizer.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('image metadata precedence and distinct title/caption/photographer',()=>{
@@ -18,7 +19,7 @@ test('raw EXIF fixture maps actual parser results before image transformation',a
  const tiff=Buffer.alloc(start+strings.reduce((n,s)=>n+s.length,0));
  tiff.write('II');tiff.writeUInt16LE(42,2);tiff.writeUInt32LE(8,4);tiff.writeUInt16LE(entries.length,8);
  let offset=start;entries.forEach(([tag],i)=>{const p=10+i*12;const value=strings[i];tiff.writeUInt16LE(tag,p);tiff.writeUInt16LE(2,p+2);tiff.writeUInt32LE(value.length,p+4);tiff.writeUInt32LE(offset,p+8);value.copy(tiff,offset);offset+=value.length;});
- const m=mapImageMetadata(await parse(tiff,{tiff:true,ifd0:true,exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false}));
+ const m=mapImageMetadata(await parse(tiff,{tiff:true,ifd0:{},exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false}));
  assert.equal(m.caption,'Test embedded caption');
  assert.equal(m.photographer,'Test photographer');
  assert.equal(m.copyrightHolder,'Test copyright');
