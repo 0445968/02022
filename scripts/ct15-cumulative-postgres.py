@@ -99,6 +99,8 @@ try:
     apply("tests/ct18-dashboard-metrics-postgres.sql")
     apply("supabase/staged/ct18_quick_links.sql")
     apply("tests/ct18-quick-links-postgres.sql")
+    apply("supabase/staged/ct18_direct_messages.sql")
+    apply("tests/ct18-direct-messages-postgres.sql")
     results["success"] = True
 finally:
     checkpoint()

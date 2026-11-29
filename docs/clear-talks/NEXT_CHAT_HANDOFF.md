@@ -1,3 +1,10 @@
+# CURRENT — CT18-D5 direct messaging candidate; CI pending
+
+## CT18-D5 — private direct-message foundation
+
+Verified `eb3f4f5eca73e02748907277fa415396d1156e64` 43/43. Added staged private direct conversations, plain-text messages, member-specific pins/read watermarks, verified newsroom actor checks and participant-only reads/mutations. Directory exposes active verified onboarded staff membership IDs and display names, not email/auth IDs; recipient's current effective newsroom permission still needs explicit cross-actor validation before rollout. Persistent send with client UUID idempotency, explicit mark displayed read, bounded text/rate, cursor pagination, no-store same-origin commands. Sidebar shows up to six pinned/recent conversations and unread indicators; mobile entry in account menu. Full inbox supports compose, pin, history, refresh, and older messages. No realtime, group chat, attachment, search, push or read-receipt visibility to other users; no live writes. Flag CT_NEWSROOM_DIRECT_MESSAGES_ENABLED defaults off. Added staged apply to disposable harnesses and ACL/unauthorized denial test. Positive two-user/third-party isolation, revocation, browser and paging tests required before adoption. Exact CI pending. Next complete safety and functional verification, trending/visitor and actual storage data, notification history, global search, audio/layout, and dashboard acceptance.
+
+---
 # CURRENT — CT18-D4 quick links; CI pending
 
 ## CT18-D4 — persistent personal/shared newsroom quick links

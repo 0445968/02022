@@ -1,3 +1,4 @@
+import {directMessagesEnabled,readDirectInbox} from '@/lib/services/direct-messages';
 import {quickLinksEnabled,readQuickLinks} from '@/lib/services/quick-links';
 import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
 import {reviewInboxEnabled} from '@/lib/services/review-inbox';
@@ -45,11 +46,12 @@ export default async function NewsroomLayout({
   const dict = getDictionary(locale);
   const showTeamNav = scoped?.viewTeam??false;
 
-  const [unread,quickLinks]=await Promise.all([scoped?newsroomUnreadCounts():Promise.resolve(null),scoped&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null)]);
+  const [unread,quickLinks,messages]=await Promise.all([scoped?newsroomUnreadCounts():Promise.resolve(null),scoped&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
   return (
     <NewsroomShell
   notificationCount={unread?.total??null}
   quickLinks={quickLinks}
+  conversations={messages?.conversations??null}
   dict={dict}
   locale={locale}
   user={user}

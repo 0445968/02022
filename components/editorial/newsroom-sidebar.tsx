@@ -8,9 +8,10 @@ import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
+import type {DirectConversation} from '@/lib/permissions/direct-messages';
 import type {QuickLinks} from '@/lib/permissions/quick-links';
 import {cn} from '@/lib/utils';
-type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null};
+type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;conversations?:DirectConversation[]|null};
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
@@ -42,7 +43,7 @@ function avatarUrl(value:string|null|undefined){
  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
-export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks}:Props){
+export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks,conversations}:Props){
  const pathname=usePathname(),es=locale==='es';
  const navRef=useRef<HTMLElement>(null),menuRef=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
  const [collapsed,setCollapsed]=useState(false),[menuOpen,setMenuOpen]=useState(false),[avatarFailed,setAvatarFailed]=useState(false);
@@ -59,7 +60,10 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
  const initials=name.trim().split(/\s+/).slice(0,2).map(p=>Array.from(p)[0]??'').join('').toUpperCase();
  function toggle(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem(pref,next?'1':'0');}catch{}}
  return <><aside className="hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Accesos rápidos':'Quick access'}>
-  {all.some(i=>i.key==='notifications')&&<Link href="/newsroom/notifications" title={es?'Bandeja de actividad':'Activity inbox'} aria-label={es?'Bandeja de actividad':'Activity inbox'} className="rounded-full border border-border bg-white p-2 text-primary hover:bg-surface-subtle"><Mail size={18}/></Link>}
+  {conversations!=null?<div className="flex max-h-[40%] w-full flex-col items-center gap-2 overflow-y-auto pb-2">
+   <Link href="/newsroom/messages" title={es?'Mensajes':'Messages'} aria-label={es?'Mensajes':'Messages'} className="rounded-full border border-border bg-white p-2 text-primary"><Mail size={18}/></Link>
+   {conversations.slice(0,6).map(c=><Link key={c.id} href={'/newsroom/messages?id='+c.id} title={c.name} aria-label={c.name+' · '+c.unread+(es?' no leídos':' unread')} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-white text-xs font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{c.name.slice(0,2).toUpperCase()}{c.unread>0&&<span className="absolute -right-1 -top-1 rounded-full bg-blue-600 px-1 text-[9px] text-white">{c.unread>99?'99+':c.unread}</span>}</Link>)}
+  </div>:all.some(i=>i.key==='notifications')&&<Link href="/newsroom/notifications" title={es?'Bandeja de actividad':'Activity inbox'} aria-label={es?'Bandeja de actividad':'Activity inbox'} className="rounded-full border border-border bg-white p-2 text-primary hover:bg-surface-subtle"><Mail size={18}/></Link>}
   <div className="flex flex-1 items-center"><button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-full border border-border bg-white p-2 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}</button></div>
   {quickLinks?<div className="group/links flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto py-2">
    {quickLinks.items.map(i=><a key={i.id} href={i.url} target="_blank" rel="noopener noreferrer" title={i.name} aria-label={i.name} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{i.logo?<Image src={i.logo} unoptimized alt="" width={28} height={28} className="object-contain"/>:i.name.slice(0,1).toUpperCase()}</a>)}
@@ -86,6 +90,7 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
    {menuOpen&&<div id="newsroom-account-menu" className={cn('absolute left-2 top-full z-50 mt-1 w-60 max-w-[calc(100vw-1rem)] space-y-1 rounded-2xl border border-border bg-white p-2 shadow-lg lg:bottom-full lg:top-auto lg:mb-2 lg:mt-0',collapsed&&'lg:left-full lg:bottom-1 lg:ml-2')}>
     <p className="truncate px-2 py-1 text-xs font-semibold text-muted-foreground">{name}</p>
     {all.some(i=>i.key==='profile')&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Perfil de redacción':'Newsroom profile'}</Link>}
+    {conversations!=null&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/messages" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Mensajes':'Messages'}</Link>}
     {quickLinks&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/settings/quick-links" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Accesos rápidos':'Quick link settings'}</Link>}
     <Link onClick={()=>setMenuOpen(false)} href="/account/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Cambiar a perfil privado':'Switch to private profile'}</Link>
     <Link onClick={()=>setMenuOpen(false)} href="/account/security" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Seguridad y privacidad':'Security and privacy'}</Link>
