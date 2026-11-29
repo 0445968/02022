@@ -1,3 +1,10 @@
+# CURRENT — CT18-D6b analytics read adapter; CI pending
+
+## CT18-D6b — read-only provider analytics adapter and dashboard widget
+
+D6a.1 `e47e4fcdbac4243c6f9e8335f0bce1967a875ec6` CI was still running at initial check (23 successful, 20 pending, no reported failures); independent app-only work proceeded without changing staged SQL or adopting migrations. Verified official Vercel Web Analytics API guide and REST count/aggregate endpoints (https://vercel.com/docs/analytics/web-analytics-api). Added server-only feature-gated adapter, exact 30-day provider visitor count for allowlisted public content routes, production-only page-view ranking by article path, bilingual slug deduplication, bounded candidates resolved to currently published public stories, fail-closed parsing and unit tests. Owner team only through existing verified owner RPC; no token, analytics activation, tracking code, new storage, paid upgrade or hosted changes. CT_NEWSROOM_ANALYTICS_ENABLED, CT_VERCEL_ANALYTICS_TOKEN, CT_VERCEL_ANALYTICS_PROJECT_ID, CT_VERCEL_ANALYTICS_TEAM_ID must be configured only after explicit rollout approval and provider collection/privacy review. Provider visitors use provider methodology, not unique persons. Ranking bounded by provider top 100 paths and first 20 candidate slugs; article versions/translations with different slugs not merged. Actual provider response, reporting window, collection and credentials unverified. Remaining public trending fallback unchanged. Continue CI repair if necessary, then notification history/messaging updates/global search/audio/layouts/design and acceptance. No production changes.
+
+---
 # CURRENT — CT18-D6a.1 SQL repair; CI pending
 
 ## CT18-D6a.1 — repair malformed Storage inventory SQL and strengthen dashboard regression

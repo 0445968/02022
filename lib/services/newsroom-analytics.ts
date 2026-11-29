@@ -1,0 +1,44 @@
+import 'server-only';
+import {cache} from 'react';
+import {readOwnerDashboard} from '@/lib/services/newsroom-dashboard';
+import {isDevAuthBypass} from '@/lib/db/supabase-data';
+import {getPublishedStoryBySlug} from '@/lib/services/stories';
+import {parseVisitors,parseArticleRanks} from '@/lib/permissions/newsroom-analytics-contract';
+export type TrendingArticle={id:string;headline:string;pageviews:number};
+export type NewsroomAnalytics={visitors:number|null;trending:TrendingArticle[]|null};
+const noData:NewsroomAnalytics={visitors:null,trending:null};
+const BASE='https://api.vercel.com/v1/query/web-analytics/visits/';
+async function query(kind:'count'|'aggregate',params:URLSearchParams,token:string):Promise<unknown>{
+ try{
+  const r=await fetch(BASE+kind+'?'+params.toString(),{headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(4500),redirect:'error'});
+  if(!r.ok)return null;
+  return await r.json();
+ }catch{return null;}
+}
+export const readNewsroomAnalytics=cache(async():Promise<NewsroomAnalytics>=>{
+ if(process.env.CT_NEWSROOM_ANALYTICS_ENABLED!=='true'||isDevAuthBypass())return noData;
+ const token=process.env.CT_VERCEL_ANALYTICS_TOKEN,project=process.env.CT_VERCEL_ANALYTICS_PROJECT_ID,team=process.env.CT_VERCEL_ANALYTICS_TEAM_ID;
+ if(!token||!project||!/^prj_[A-Za-z0-9]+$/.test(project)||!team||!/^team_[A-Za-z0-9]+$/.test(team))return noData;
+ // The existing owner dashboard RPC verifies indefinite owner, real identity and story access.
+ if(!await readOwnerDashboard('team'))return noData;
+ const now=new Date(),since=new Date(now.getTime()-30*86400000).toISOString(),until=now.toISOString();
+ const common={projectId:project,teamId:team,since,until};
+ // Measure only allowlisted public content routes. No account/auth/newsroom paths.
+ const publicFilter="environment eq 'production' and (requestPath eq '/en' or requestPath eq '/es' or requestPath eq '/' or requestPath eq '/en/' or requestPath eq '/es/' or startswith(requestPath, '/en/article/') or startswith(requestPath, '/es/article/') or startswith(requestPath, '/en/category/') or startswith(requestPath, '/es/category/'))";
+ const articleFilter="environment eq 'production' and (startswith(requestPath, '/en/article/') or startswith(requestPath, '/es/article/'))";
+ const [count,aggregate]=await Promise.all([
+  query('count',new URLSearchParams({...common,filter:publicFilter}),token),
+  query('aggregate',new URLSearchParams({...common,filter:articleFilter,by:'requestPath',limit:'100'}),token),
+ ]);
+ const visitors=parseVisitors(count),ranked=parseArticleRanks(aggregate);
+ if(ranked===null)return {visitors,trending:null};
+ const items:TrendingArticle[]=[];
+ // Resolve bounded candidates through public publication and access checks; never surface raw provider paths.
+ for(let i=0;i<Math.min(20,ranked.length)&&items.length<5;i+=4){
+  const batch=await Promise.all(ranked.slice(i,Math.min(i+4,20)).map(async row=>{
+   try{const s=await getPublishedStoryBySlug(row.slug);return s&&s.accessLevel==='public'&&s.slug===row.slug?{id:s.id,headline:s.headline,pageviews:row.pageviews}:null;}catch{return null;}
+  }));
+  for(const x of batch)if(x&&items.length<5&&!items.some(y=>y.id===x.id))items.push(x);
+ }
+ return {visitors,trending:items};
+});

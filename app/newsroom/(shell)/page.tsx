@@ -13,6 +13,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import { resolveRoleLabel } from '@/lib/permissions';
 import { getStoryCounts } from '@/lib/services/stories';
+import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
 import {readDashboardMetrics} from '@/lib/services/dashboard-metrics';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
@@ -39,7 +40,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const es=locale==='es';
 
 
-  const metrics=access?await readDashboardMetrics(owner?mode:'team'):null;
+  const [metrics,analytics]=await Promise.all([access?readDashboardMetrics(owner?mode:'team'):Promise.resolve(null),owner&&mode==='team'&&ownerData?readNewsroomAnalytics():Promise.resolve(null)]);
   const t=(en:string,sp:string)=>es?sp:en;
   const legacyStats = [
     { key: 'statStories', value: counts?.total, icon: FileText },
@@ -56,7 +57,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
     {key:'pendingArticles',label:t('Pending articles','Artículos pendientes'),value:metrics?.pendingArticles,icon:FileEdit},
     {key:'activeAds',label:t('Active ads','Anuncios activos'),value:metrics?.activeAds,icon:Megaphone},
     {key:'subscribers',label:t('Newsletter subscribers','Suscriptores del boletín'),value:metrics?.subscribers,icon:Mail},
-    {key:'siteVisitors',label:t('Site visitors (30d)','Visitantes (30 días)'),value:metrics?.siteVisitors,icon:ChartNoAxesCombined},
+    {key:'siteVisitors',label:t('Site visitors (30d)','Visitantes (30 días)'),value:analytics?.visitors,icon:ChartNoAxesCombined},
   ]:legacyStats.map(s=>({...s,label:dict.newsroom[s.key as keyof typeof dict.newsroom]}));
   return (
     <div className="w-full min-w-0 px-3 py-3 sm:px-4">
@@ -96,7 +97,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
       </div>
 
       {access&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
-      {access&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null}/>}
+      {access&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null}/>}
       <div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
       {(!owner||mode==='team')&&<CalendarAlerts locale={locale}/>}
 
