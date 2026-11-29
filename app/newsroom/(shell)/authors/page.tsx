@@ -50,17 +50,18 @@ import {
     return (
       <div
         className="
-          mx-auto
-          max-w-7xl
-          px-6
-          py-8
+          w-full
+          min-w-0
+          px-3
+          py-3
+          sm:px-5
         "
       >
         <div
           className="
             border-b
             border-border
-            pb-5
+            pb-3
           "
         >
           <h1
@@ -87,6 +88,7 @@ import {
   
         <AuthorManager
           authors={authors}
+          locale={locale}
           dict={dict}
           userId={user.id}
         />
