@@ -36,9 +36,9 @@ set local role authenticated;
 set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000001';
 do $fn$declare r jsonb;begin
  r:=public.staff_reserve_article_audio('fixture.mp3','audio/mpeg',100,30,'Test caption','Test credit','Synthetic transcript');
- if r->>'id' is null or r->>'path' not like 'drafts/a1500000-0000-4000-8000-000000000001/%.mp3' then raise exception 'Reservation invalid';end if;
+ if r->>'id' is null or r->>'path' is null or r->>'path' not like 'drafts/a1500000-0000-4000-8000-000000000001/%.mp3' then raise exception 'Reservation invalid';end if;
  perform set_config('test.ct18_audio_id',r->>'id',true);perform set_config('test.ct18_audio_path',r->>'path',true);
- if public.staff_read_article_audio((r->>'id')::uuid)->'items'->0->>'state'<>'reserved' then raise exception 'Reserved state missing';end if;
+ if public.staff_read_article_audio((r->>'id')::uuid)->'items'->0->>'state' is distinct from 'reserved' then raise exception 'Reserved state missing';end if;
  begin perform public.staff_finish_article_audio((r->>'id')::uuid,repeat('a',64));raise exception 'Finalized missing object';exception when insufficient_privilege then null;end;
 end;$fn$;
 reset role;
@@ -50,7 +50,7 @@ set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000001';
 do $fn$declare aid uuid:=current_setting('test.ct18_audio_id')::uuid;begin
  perform public.staff_finish_article_audio(aid,repeat('a',64));
  perform public.staff_finish_article_audio(aid,repeat('a',64));
- if public.staff_read_article_audio(aid)->'items'->0->>'state'<>'pending' then raise exception 'Pending state missing';end if;
+ if public.staff_read_article_audio(aid)->'items'->0->>'state' is distinct from 'pending' then raise exception 'Pending state missing';end if;
  begin perform public.staff_review_article_audio(aid,'approve',repeat('a',64),'owned','Synthetic rights evidence',null,null,null);raise exception 'Self approval accepted';exception when insufficient_privilege then null;end;
 end;$fn$;
 set local request.jwt.claim.sub='a1500000-0000-4000-8000-000000000002';
@@ -58,7 +58,7 @@ do $fn$declare aid uuid:=current_setting('test.ct18_audio_id')::uuid;begin
  begin perform public.staff_review_article_audio(aid,'approve',repeat('b',64),'owned','Synthetic rights evidence',null,null,null);raise exception 'Different digest accepted';exception when insufficient_privilege then null;end;
  begin perform public.staff_review_article_audio(aid,'approve',repeat('a',64),'owned','Synthetic rights evidence',null,now()-interval '1 day',null);raise exception 'Expired rights accepted';exception when invalid_parameter_value then null;end;
  perform public.staff_review_article_audio(aid,'approve',repeat('a',64),'owned','Synthetic rights evidence',null,now()+interval '1 day',null);
- if public.staff_read_article_audio(aid)->'items'->0->>'state'<>'approved' then raise exception 'Approved state missing';end if;
+ if public.staff_read_article_audio(aid)->'items'->0->>'state' is distinct from 'approved' then raise exception 'Approved state missing';end if;
 end;$fn$;
 reset role;
 do $fn$declare aid uuid:=current_setting('test.ct18_audio_id')::uuid;begin
