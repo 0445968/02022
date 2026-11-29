@@ -76,12 +76,9 @@ test('migration enum matches the finite capabilities registry', () => {
   const keys=[...registry.matchAll(/'([^']+)'/g)].map(m=>m[1]);
   const original=sql.slice(sql.indexOf('create type public.staff_capability_key'),sql.indexOf('create table public.staff_memberships'));
   const extensions=readdirSync(dir).filter(n=>/^\d{14}_.*\.sql$/.test(n)).flatMap(n=>[...readFileSync(new URL(n,dir),'utf8').matchAll(/alter type public\.staff_capability_key add value '([^']+)'/gi)].map(m=>m[1]));
-  // During CT18 rehearsal only: compare the exact candidate enum addition.
-  // Remove this explicit staged fallback when the CLI-generated migration is adopted.
-  const candidate=readFileSync(new URL('../supabase/staged/ct18_poll_review_tools.sql',import.meta.url),'utf8');
-  const additions=[...candidate.matchAll(/alter type public\.staff_capability_key add value '([^']+)'/gi)].map(m=>m[1]);
-  assert.deepEqual(additions,['poll.publish_own_without_review']);
-  if(!extensions.includes(additions[0]))extensions.push(...additions);
+  // The adopted, ordered migration is authoritative; no staged-only enum fallback.
+  assert.ok(extensions.includes('poll.publish_own_without_review'));
+  assert.deepEqual(extensions.filter(key=>key==='poll.publish_own_without_review'),['poll.publish_own_without_review']);
   const baseline=[...original.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(m=>m[1]);
   assert.deepEqual([...new Set([...baseline,...extensions])].sort(),[...new Set(keys)].sort());
 });
