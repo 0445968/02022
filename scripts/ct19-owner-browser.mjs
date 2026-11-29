@@ -55,7 +55,16 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     const pub=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{status:'published',createVersion:true,accessLevel:'public'},headers:{Origin:appOrigin}});
     check('CT19 cookie-authenticated direct publish',pub.ok());
     await page.reload({waitUntil:'load'});
-    check('CT19 published editor shows update control',await page.getByTitle('Publish update').count()===1||await page.getByTitle('Publicar actualización').count()===1);
+    // A published editor initially renders a loading screen while fetching
+    // the unpublished revision. Wait for the actual interactive control.
+    const updateControl=page.getByRole('button',{name:/^(Publish update|Publicar actualización)$/i});
+    await updateControl.waitFor({state:'visible',timeout:20000});
+    check('CT19 published editor shows update control',await updateControl.isEnabled());
+    const revisionEndpoint=appOrigin+'/api/stories/'+story.id+'/revision';
+    const revisionState=await context.request.get(revisionEndpoint);
+    check('CT19 published editor revision endpoint available',revisionState.ok());
+    const liveCopy=await context.request.put(revisionEndpoint,{data:{headline:'CT19 unpublished browser update',accessLevel:'public'},headers:{Origin:appOrigin}});
+    check('CT19 cookie-authenticated unpublished revision save',liveCopy.ok());
     const denied=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{headline:'Forbidden live overwrite'},headers:{Origin:appOrigin}});
     check('CT19 direct live copy overwrite rejected',denied.status()===409);
     await page.goto(appOrigin+'/newsroom/media',{waitUntil:'load'});
@@ -66,9 +75,9 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     await page.getByRole('button',{name:'Process / retry images',exact:true}).click();
     await page.getByText(/2400 × 1200/).waitFor({state:'visible'});
     await page.getByLabel('Headline / Library title').fill('CT19 optimized browser fixture');
-    await page.getByLabel('Credit',{exact:true}).fill('Synthetic credit');
+    await page.locator('section').filter({has:page.getByRole('heading',{name:'Optimize images before uploading'})}).getByLabel('Credit',{exact:true}).fill('Synthetic credit');
     await page.getByRole('button',{name:'Confirm metadata and add to queue'}).click();
-    const [uploaded]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/media/upload'&&r.request().method()==='POST'),page.getByRole('button',{name:/^Upload 1 file/i}).click()]);
+    const [uploaded]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/media/upload'&&r.request().method()==='POST'),page.getByRole('button',{name:'Upload (1)',exact:true}).click()]);
     check('CT19 actual browser optimized upload',uploaded.status()===201);
     const asset=(await uploaded.json()).item;
     check('CT19 optimized metadata round trip',asset.title==='CT19 optimized browser fixture'&&asset.credit==='Synthetic credit'&&asset.width===2400&&asset.height===1200);
