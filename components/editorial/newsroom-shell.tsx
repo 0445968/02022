@@ -31,6 +31,7 @@ interface NewsroomShellProps {
   user: CurrentUser;
   children: React.ReactNode;
   showTeamNav?: boolean;
+  ownerLaunch?:boolean;
   scopedNav?:WorkspaceNavKey[];
   notificationCount?:number|null;
   liveStatus?:boolean;
@@ -46,7 +47,7 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,conversations,liveStatus=false,globalSearch=false,
+  ownerLaunch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,conversations,liveStatus=false,globalSearch=false,
 }: NewsroomShellProps) {
   return (
     <NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="flex h-dvh min-w-0 flex-col overflow-hidden bg-surface-subtle">
@@ -62,6 +63,7 @@ export function NewsroomShell({
         <NewsroomSidebar
           dict={dict}
           user={user}
+          ownerLaunch={ownerLaunch}
           showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles} quickLinks={quickLinks} conversations={conversations}
         />
 
