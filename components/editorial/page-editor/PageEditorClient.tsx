@@ -35,6 +35,7 @@ import {
 
 interface PageEditorClientProps {
   pollPlacementHref?:string;
+  ownerLaunch?:boolean;
   versioned?:VersionedLayout|null;
   locale: Locale;
 
@@ -69,6 +70,7 @@ const EMPTY_FRONT_PAGE_STATE:
 export function PageEditorClient({
   locale,
   versioned=null,
+  ownerLaunch=false,
   pollPlacementHref,
   placements,
   layoutDraft,
@@ -146,6 +148,7 @@ export function PageEditorClient({
         }
         onPublishAll={()=>{void controller.current?.publish();}}
         onRevertAll={()=>{void controller.current?.revert();}}
+        historyAvailable={!ownerLaunch||!!versioned}
         onOpenHistory={() =>
           setHistoryOpen(
             true
