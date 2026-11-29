@@ -6,8 +6,9 @@ import {translationUsageEnabled} from '@/lib/services/translation-budget';
 import {readCommentQueue} from '@/lib/services/comment-moderation';
 import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
 import type {WorkspaceAccess} from '@/lib/permissions/workspace-policy';
+import type {LibraryMetrics} from '@/lib/services/dashboard-metrics';
 import type {Locale} from '@/types';
-export async function DashboardDesignWidgets({locale,mode,owner,access}:{locale:Locale;mode?:'team'|'personal';owner:boolean;access:WorkspaceAccess}){
+export async function DashboardDesignWidgets({locale,mode,owner,access,library}:{locale:Locale;mode?:'team'|'personal';owner:boolean;access:WorkspaceAccess;library:LibraryMetrics|null}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en,personal=mode==='personal';
  const comments=access.nav.includes('comments')&&!personal;
  const review=reviewInboxEnabled();
@@ -24,7 +25,7 @@ export async function DashboardDesignWidgets({locale,mode,owner,access}:{locale:
  {access.nav.includes('workAssignments')&&workOverviewEnabled()?<WorkAssignmentSummary locale={locale} mode={mode}/>:card(t('Assignments','Asignaciones'),text(empty))}
  {card(t('Latest comments','Últimos comentarios'),queue?queue.items.length?<ul className="divide-y divide-border">{queue.items.slice(0,4).map(i=><li key={i.id} className="py-2"><Link className="block truncate text-sm font-medium text-deep hover:underline" href={'/newsroom/comments?view=article&status=all&storyId='+i.storyId+'&commentId='+i.id}>{i.headline}</Link><span className="text-xs text-muted-foreground">{i.status}</span></li>)}</ul>:text(noRows):text(empty),comments?'/newsroom/comments':undefined)}
  {card(t('Trending articles','Artículos populares'),text(t('Verified readership analytics are not connected.','Las estadísticas verificadas de lectura no están conectadas.')))}
- {card(t('Library storage','Almacenamiento de biblioteca'),text(t('Storage usage is not yet available.','El uso de almacenamiento aún no está disponible.')),access.nav.includes('media')?'/newsroom/media':undefined)}
+ {card(t('Library storage','Almacenamiento de biblioteca'),library?<div className="space-y-2"><p className="text-2xl font-semibold tabular-nums text-deep">{new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(library.knownBytes/1048576)} MiB</p><p className="text-xs text-muted-foreground">{t('Recorded asset sizes, not provider billing or quota.','Tamaños registrados, no facturación ni cuota del proveedor.')}</p><progress className="h-2 w-full accent-primary" value={library.knownCount} max={Math.max(library.assetCount,1)} aria-label={t('Assets with recorded sizes','Archivos con tamaños registrados')}/><p className="text-xs text-muted-foreground">{library.knownCount}/{library.assetCount} {t('assets with known size','archivos con tamaño conocido')} · {library.unknownCount} {t('unknown','desconocidos')}</p></div>:text(t('Storage usage is not yet available for this view.','El uso de almacenamiento aún no está disponible para esta vista.')),access.nav.includes('media')?'/newsroom/media':undefined)}
  {owner&&!personal&&translationUsageEnabled()?<TranslationUsage locale={locale}/>:card(t('Azure usage','Uso de Azure'),text(empty))}
  {card(personal?t('My review feedback','Mis revisiones'):t('Pending review','Revisión pendiente'),inbox?inbox.items.length?<ul className="divide-y divide-border">{inbox.items.slice(0,4).map(i=><li key={i.id} className="py-2"><Link className="block truncate text-sm font-medium text-deep hover:underline" href={'/newsroom/stories/'+i.storyId+'/review?kind='+i.kind}>{i.headline}</Link></li>)}</ul>:text(noRows):text(empty),review?'/newsroom/reviews?mode='+(personal?'feedback':'pending'):undefined)}
  </div>;

@@ -111,6 +111,7 @@ try{
  }
  assert.equal(readFileSync(forward.at(-1),'utf8'),readFileSync('supabase/staged/ct18_poll_review_tools.sql','utf8'),'CT18 adopted migration drift');
  apply('supabase/staged/ct18_notification_receipts.sql');
+ apply('supabase/staged/ct18_dashboard_metrics.sql');
  mark('explicit disposable staff fixtures');
  const staff=roles.filter(x=>x!=='reader'&&x!=='legacy');
  const inserts=staff.map(role=>{

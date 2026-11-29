@@ -2,7 +2,7 @@ import {translationBudgetControlsEnabled} from '@/lib/services/translation-budge
 import {terminologyEnabled} from '@/lib/services/translation-terminology';
 import {readDashboardStorySample,readOwnerDashboard,type OwnerDashboardMode} from '@/lib/services/newsroom-dashboard';
 import {CalendarAlerts} from '@/components/editorial/calendar/CalendarAlerts';
-import { FileText, FileEdit, Send, Eye } from 'lucide-react';
+import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Megaphone, Mail, ChartNoAxesCombined } from 'lucide-react';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import type {StaffOnboardingState} from '@/lib/permissions/staff-onboarding-types';
@@ -13,6 +13,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import { resolveRoleLabel } from '@/lib/permissions';
 import { getStoryCounts } from '@/lib/services/stories';
+import {readDashboardMetrics} from '@/lib/services/dashboard-metrics';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
 export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string}>}) {
@@ -38,13 +39,25 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const es=locale==='es';
 
 
-  const stats = [
+  const metrics=access?await readDashboardMetrics(owner?mode:'team'):null;
+  const t=(en:string,sp:string)=>es?sp:en;
+  const legacyStats = [
     { key: 'statStories', value: counts?.total, icon: FileText },
     { key: 'statDrafts', value: counts?.drafts, icon: FileEdit },
     { key: 'statInReview', value: counts?.inReview, icon: Eye },
     { key: 'statPublished', value: counts?.published, icon: Send },
   ];
 
+  const stats=access?[
+    {key:'weeklyStories',label:t('New stories this week','Nuevos artículos esta semana'),value:metrics?.weeklyStories,icon:FileText},
+    {key:'activeAssignments',label:t('Active assignments','Asignaciones activas'),value:metrics?.activeAssignments,icon:ClipboardCheck},
+    {key:'pendingComments',label:t('Pending comments','Comentarios pendientes'),value:metrics?.pendingComments,icon:MessageSquare},
+    {key:'users',label:t('Verified users','Usuarios verificados'),value:metrics?.users,icon:Users},
+    {key:'pendingArticles',label:t('Pending articles','Artículos pendientes'),value:metrics?.pendingArticles,icon:FileEdit},
+    {key:'activeAds',label:t('Active ads','Anuncios activos'),value:metrics?.activeAds,icon:Megaphone},
+    {key:'subscribers',label:t('Newsletter subscribers','Suscriptores del boletín'),value:metrics?.subscribers,icon:Mail},
+    {key:'siteVisitors',label:t('Site visitors (30d)','Visitantes (30 días)'),value:metrics?.siteVisitors,icon:ChartNoAxesCombined},
+  ]:legacyStats.map(s=>({...s,label:dict.newsroom[s.key as keyof typeof dict.newsroom]}));
   return (
     <div className="w-full min-w-0 px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
@@ -69,20 +82,21 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
       <div className="mt-2 grid grid-cols-2 gap-3 bg-surface-muted/50 py-2 lg:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
-          const tone = ({statStories:"bg-sky-50 text-sky-700",statDrafts:"bg-amber-50 text-amber-700",statInReview:"bg-violet-50 text-violet-700",statPublished:"bg-emerald-50 text-emerald-700"} as Record<string,string>)[stat.key];
+          const tone = ({statStories:"bg-sky-50 text-sky-700",statDrafts:"bg-amber-50 text-amber-700",statInReview:"bg-violet-50 text-violet-700",statPublished:"bg-emerald-50 text-emerald-700",weeklyStories:'bg-sky-50 text-sky-700',activeAssignments:'bg-violet-50 text-violet-700',pendingComments:'bg-amber-50 text-amber-700',users:'bg-emerald-50 text-emerald-700',pendingArticles:'bg-indigo-50 text-indigo-700',activeAds:'bg-orange-50 text-orange-700',subscribers:'bg-rose-50 text-rose-700',siteVisitors:'bg-cyan-50 text-cyan-700'} as Record<string,string>)[stat.key];
           return (
             <div key={stat.key} className="rounded-2xl bg-white px-4 py-3">
               <div className="flex items-center justify-between">
                 <span className={"flex h-8 w-8 items-center justify-center rounded-xl "+tone}><Icon className="h-4 w-4" aria-hidden /></span>
                 <span className="text-xl font-bold tabular-nums text-deep">{stat.value??'—'}</span>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">{dict.newsroom[stat.key as keyof typeof dict.newsroom]}</p>
+              <p className="mt-3 text-xs text-muted-foreground">{stat.label}</p>
             </div>
           );
         })}
       </div>
 
-      {access&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access}/>}
+      {access&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
+      {access&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null}/>}
       <div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
       {(!owner||mode==='team')&&<CalendarAlerts locale={locale}/>}
 
