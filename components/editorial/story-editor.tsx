@@ -77,6 +77,7 @@ export function StoryEditor({
   translationHref,
   reviewHref,
   reviewedPublication=false,
+  ownerLaunch=false,
   audioOptions,
 }: StoryEditorProps) {
   const router =
@@ -450,6 +451,7 @@ export function StoryEditor({
   /* ======================================================= */
 
   const settingsProps = {
+    ownerLaunch,
     reviewedPublication,
     storyType:editor.storyType,setStoryType:editor.setStoryType,
     dict,
