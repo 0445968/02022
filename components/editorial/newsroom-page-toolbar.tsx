@@ -11,7 +11,7 @@ import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 const SLOT='newsroom-page-toolbar-actions';
 export function NewsroomPageToolbar({dict,locale,scopedNav,showTeamNav}:{dict:Dictionary;locale:Locale;scopedNav?:WorkspaceNavKey[];showTeamNav?:boolean}){
  const pathname=usePathname(),es=locale==='es';
- if(pathname==='/newsroom'||pathname==='/newsroom/contributor')return null;
+ if(pathname==='/newsroom'||pathname==='/newsroom/contributor'||pathname==='/newsroom/page-editor')return null;
  const nav=newsroomNavigation(dict,locale,scopedNav,showTeamNav);
  const page=nav.filter(i=>pathname===i.href||(i.href!=='/newsroom'&&pathname.startsWith(i.href+'/'))).sort((a,b)=>b.href.length-a.href.length)[0];
  const parent=page&&page.href!==pathname?page.href:pathname==='/newsroom/stories/new'&&nav.some(i=>i.key==='stories')?'/newsroom/stories':null;
