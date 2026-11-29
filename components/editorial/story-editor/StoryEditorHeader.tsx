@@ -472,6 +472,7 @@ export function StoryEditorHeader({
               'archived' && (
               <button
                 type="button"
+                aria-label={dict.story.publish}
                 onClick={
                   onPublish
                 }
@@ -517,6 +518,7 @@ export function StoryEditorHeader({
             isPublishedStory && (
               <button
                 type="button"
+                aria-label={publishUpdateLabel}
                 onClick={
                   onPublishUpdate
                 }
