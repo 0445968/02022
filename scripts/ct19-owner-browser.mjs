@@ -42,6 +42,22 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
      check('CT19 owner mounts '+path,!!response?.ok()&&await page.locator('#newsroom-main').count()===1);
      check('CT19 deferred links absent '+path,await page.locator('nav a[href="/newsroom/assignments"],nav a[href="/newsroom/messages"],nav a[href="/newsroom/reports"],nav a[href="/newsroom/notifications"],nav a[href="/newsroom/team"]').count()===0);
     }
+    await page.goto(appOrigin+'/newsroom',{waitUntil:'load'});
+    await page.getByRole('heading',{name:'Recently edited stories',exact:true}).waitFor({state:'visible'});
+    check('CT20 owner dashboard shows recent stories and editorial shortcuts',await page.getByRole('heading',{name:'Editorial workspace',exact:true}).isVisible()&&await page.getByRole('link',{name:'Continue drafts',exact:true}).isVisible());
+    check('CT20 owner hides inactive utility rail',await page.getByRole('complementary',{name:'Quick access',exact:true}).count()===0);
+    const collapse=page.getByRole('button',{name:'Collapse sidebar',exact:true});
+    await collapse.click();
+    await page.getByRole('button',{name:'Expand sidebar',exact:true}).click();
+    check('CT20 owner sidebar can collapse and expand',await collapse.isVisible());
+    await page.goto(appOrigin+'/newsroom/stories',{waitUntil:'load'});
+    const moreFilters=page.getByRole('button',{name:'Filters',exact:true});
+    const advanced=page.locator('#story-advanced-filters');
+    check('CT20 advanced filters collapsed by default',await advanced.isHidden());
+    await moreFilters.click();
+    check('CT20 advanced filters can be expanded',await advanced.isVisible());
+    await moreFilters.click();
+    check('CT20 advanced filters collapse again',await advanced.isHidden());
     await page.goto(appOrigin+'/newsroom/stories/new',{waitUntil:'load'});
     await page.locator('#headline').fill('CT19 browser draft');
     await page.locator('#language').selectOption('es');
