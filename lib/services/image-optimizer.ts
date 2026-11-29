@@ -73,11 +73,34 @@ export async function optimizeImage(source:File,signal?:AbortSignal):Promise<Opt
  abort();const bytes=new Uint8Array(await source.arrayBuffer());inspectContainer(bytes,source.type);abort();
  let metadata=emptyImageMetadata(),metadataStatus:OptimizedImage['metadataStatus']='missing';const warnings:string[]=[];
  try{
-  // exifr does not provide a native RIFF WebP parser. Extract its EXIF
-  // TIFF chunk where present, and explicitly report incomplete coverage.
+  // exifr has no native RIFF parser. Read its original EXIF and XMP
+  // chunks separately. WebP has no standalone standardized IPTC block.
   if(source.type==='image/webp'){
-   const d=new DataView(bytes.buffer);for(let i=12;i+8<=bytes.length;){const n=d.getUint32(i+4,true),p=i+8;if(ascii(bytes,i,4)==='EXIF'){const skip=ascii(bytes,p,4)==='Exif'?6:0;metadata=mapImageMetadata(await parse(bytes.slice(p+skip,p+n),{tiff:true,ifd0:true,exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false}));break;}i=p+n+(n%2);}
-   metadataStatus='partial';warnings.push('WebP metadata coverage is partial; check credit, caption and copyright manually.');
+   const d=new DataView(bytes.buffer);let exif:unknown,xmp:Record<string,unknown>|undefined,partial=false;
+   for(let i=12;i+8<=bytes.length;){const n=d.getUint32(i+4,true),p=i+8,kind=ascii(bytes,i,4);
+    if(kind==='EXIF'){
+     try{const skip=ascii(bytes,p,4)==='Exif'?6:0;exif=await parse(bytes.slice(p+skip,p+n),{tiff:true,ifd0:true,exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false});}catch{partial=true;}
+    }else if(kind==='XMP '){
+     try{
+      if(n>1024*1024)throw Error('XMP too large');
+      const xml=new TextDecoder().decode(bytes.subarray(p,p+n));
+      if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Unsafe XML');
+      const doc=new DOMParser().parseFromString(xml,'application/xml');
+      if(doc.getElementsByTagName('parsererror').length)throw Error('Invalid XML');
+      const dc='http://purl.org/dc/elements/1.1/',ps='http://ns.adobe.com/photoshop/1.0/',rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+      const value=(ns:string,key:string)=>{
+       const node=doc.getElementsByTagNameNS(ns,key)[0];
+       if(node){const list=Array.from(node.getElementsByTagNameNS(rdf,'li'));const preferred=list.find(item=>item.getAttributeNS('http://www.w3.org/XML/1998/namespace','lang')==='x-default');return preferred?.textContent??(list.length?list.map(item=>item.textContent??'').filter(Boolean).join('; '):node.textContent);}
+       for(const item of Array.from(doc.getElementsByTagNameNS(rdf,'Description'))){const attr=item.getAttributeNS(ns,key);if(attr)return attr;}return '';
+      };
+      xmp={description:value(dc,'description'),title:value(dc,'title'),creator:value(dc,'creator'),rights:value(dc,'rights'),Credit:value(ps,'Credit'),Headline:value(ps,'Headline'),Source:value(ps,'Source')};
+     }catch{partial=true;}
+    }
+    i=p+n+(n%2);
+   }
+   metadata=mapImageMetadata({...((exif&&typeof exif==='object')?exif:{}),...(xmp?{xmp}:{})});
+   metadataStatus=partial?'partial':Object.values(metadata).some(Boolean)?'extracted':'missing';
+   if(partial)warnings.push('Some WebP metadata could not be read; check attribution manually.');
   }else{
    metadata=mapImageMetadata(await parse(source,{tiff:true,ifd0:true,exif:true,gps:false,iptc:true,xmp:true,mergeOutput:false}));
    metadataStatus=Object.values(metadata).some(Boolean)?'extracted':'missing';
