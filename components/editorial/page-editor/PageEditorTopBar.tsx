@@ -6,6 +6,7 @@ import {
   History,
   RotateCcw,
   Send,
+  ExternalLink,
 } from 'lucide-react';
 import {
   useState,
@@ -13,6 +14,7 @@ import {
   useRef,
 } from 'react';
 
+import Link from 'next/link';
 import type {
   Locale,
 } from '@/types';
@@ -71,16 +73,16 @@ export function PageEditorTopBar({
       <div
         className="
           flex
-          min-h-14
+          min-h-12
           flex-wrap
           items-center
           justify-between
           gap-2
           py-2
-          sm:gap-4
-          sm:py-0
-          px-4
-          sm:px-6
+          sm:gap-3
+          sm:py-1
+          px-3
+          sm:px-4
         "
       >
         <div
@@ -156,6 +158,7 @@ export function PageEditorTopBar({
             gap-2
           "
         >
+          <Link href={'/'+locale} target="_blank" rel="noopener noreferrer" aria-label={locale==='es'?'Ver portada publicada':'View published homepage'} title={locale==='es'?'Ver portada publicada':'View published homepage'} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-semibold text-deep hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><ExternalLink size={14} aria-hidden/><span className="hidden sm:inline">{locale==='es'?'Ver portada':'View live'}</span></Link>
           {changedPageCount >
             0 && (
             <button
