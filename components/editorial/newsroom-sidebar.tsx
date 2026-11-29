@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,Menu,PanelLeftClose,PanelLeftOpen,HelpCircle,Settings,Mail,Link2,Plus} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,Menu,PanelLeftClose,PanelLeftOpen,HelpCircle,Mail,Link2} from 'lucide-react';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
@@ -59,12 +59,11 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
  function toggle(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem(pref,next?'1':'0');}catch{}}
  return <><aside className="hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Accesos rápidos':'Quick access'}>
   {all.some(i=>i.key==='notifications')&&<Link href="/newsroom/notifications" title={es?'Bandeja de actividad':'Activity inbox'} aria-label={es?'Bandeja de actividad':'Activity inbox'} className="rounded-full border border-border bg-white p-2 text-primary hover:bg-surface-subtle"><Mail size={18}/></Link>}
-  <div className="flex flex-1 items-center"><button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} className="rounded-full border border-border bg-white p-2 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}</button></div>
+  <div className="flex flex-1 items-center"><button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-full border border-border bg-white p-2 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}</button></div>
   <span className="p-2 text-muted-foreground" title={es?'Accesos personalizados aún no disponibles':'Custom links not yet available'}><Link2 size={18}/></span>
  </aside><aside className={cn('relative flex min-h-0 w-full min-w-0 shrink-0 flex-col border-b border-border bg-surface-muted lg:h-full lg:border-b-0 lg:border-r',collapsed?'lg:w-[4.5rem]':'lg:w-[16rem] xl:w-[17rem]')}>
   <div className={cn('hidden shrink-0 items-center gap-2 px-3 py-2 lg:flex',collapsed?'justify-center':'justify-between')}>
    {!collapsed&&<span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{es?'Navegar':'Navigate'}</span>}
-   <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="hidden rounded-xl p-2 text-muted-foreground hover:bg-white hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button>
   </div>
   <nav id="newsroom-sidebar-nav" ref={navRef} className="min-h-0 min-w-0 flex-1 overflow-x-auto py-1.5 lg:overflow-y-auto lg:overscroll-contain" aria-label={es?'Redacción':'Newsroom'}>
    <div className="flex min-w-max gap-2 px-2 lg:flex lg:h-full lg:min-w-0 lg:flex-col lg:gap-4">{groups.map((group,index)=>{

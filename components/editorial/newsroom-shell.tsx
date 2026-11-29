@@ -63,7 +63,7 @@ export function NewsroomShell({
           {children}
         </main>
       </div>
-      <footer className="hidden h-10 shrink-0 items-center justify-between border-t border-border bg-surface-muted px-4 text-xs text-muted-foreground lg:flex"><span>© {new Date().getUTCFullYear()} Clear Talks Enterprise</span><span>{locale==='es'?'Español':'English'}</span><a href="#newsroom-main" className="rounded-md px-2 py-1 hover:bg-white">{locale==='es'?'Ir al contenido':'Go to content'}</a></footer>
+      <footer className="hidden h-10 shrink-0 items-center justify-between border-t border-border bg-surface-muted px-4 text-xs text-muted-foreground lg:flex"><span>© {new Date().getUTCFullYear()} Clear Talks Enterprise</span><span>{locale==='es'?'Español':'English'}</span><span>{locale==='es'?'Redacción':'Newsroom'}</span></footer>
     </div>
   );
 }

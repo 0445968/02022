@@ -1,3 +1,10 @@
+# CURRENT — CT18-D2a shell regression fix; verification pending
+
+## CT18-D2a — repair shell regression before expanding features
+
+D1 `482bd18df66bc82a064fbea69c0fc10cb995e323` had 40/43 workflows pass. Quality 46236067367 and Next 16 46236067377 failed outdated exact navigation/width assertions; real local 46236067327 failed four staff browser scenarios because the new footer introduced a second skip-to-main anchor. Cumulative 46236067104 passed. Removed duplicate footer anchor (keep unique accessible skip link), retain intended wider nav and update structural assertions to cover conditional Ads/Help additions while preserving team gate. Remove unused imports and duplicate hidden desktop collapse control; retain the rail collapse control with explicit accessible label. Keep scoped staff creation available in topbar. Successor CI required before more feature changes. Exact dashboard metrics, links/messages, notifications and other pending functionality unchanged. No production changes.
+
+---
 # CURRENT — CT18-D1 dashboard-first design; CI pending
 
 ## CT18-D1 — dashboard-first newsroom redesign foundation
