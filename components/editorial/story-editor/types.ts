@@ -46,6 +46,7 @@ export interface StoryEditorUser {
 /* ========================================================= */
 
 export interface StoryEditorProps {
+  ownerLaunch?:boolean;
   dict: Dictionary;
   assignmentHref?:string;
   pollPlacementHref?:string;
@@ -250,6 +251,7 @@ export interface StorySavePayload {
  * Props shared by desktop and mobile settings panels.
  */
 export interface StorySettingsPanelProps {
+  ownerLaunch?:boolean;
   storyType?: StoryType;
   setStoryType:(value:StoryType)=>void;
   reviewedPublication?:boolean;
