@@ -99,4 +99,32 @@ create function public.staff_count_action_notifications(p_sources text[]) return
 revoke all on function newsroom_private.count_action_notifications(text[]),public.staff_count_action_notifications(text[]) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.count_action_notifications(text[]),public.staff_count_action_notifications(text[]) to authenticated;
 
+-- Personal acknowledgement history, not a copied workflow event log.
+-- Current authorization is rechecked even for resolved or superseded actions.
+create index ct18_receipts_reader_history on newsroom_private.action_notification_receipts(reader_id,read_at desc,source,item_id,revision);
+create function newsroom_private.read_action_notification_history(p_sources text[],p_page integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare actor uuid:=auth.uid(); m uuid; result jsonb;
+begin
+ if not coalesce(public.staff_invite_verified_identity(actor) and newsroom_private.has_staff_permission('newsroom.access'),false) then raise exception 'Inbox unavailable' using errcode='42501';end if;
+ if p_sources is null or cardinality(p_sources)>3 or exists(select 1 from unnest(p_sources) s where s is null or s not in ('polls','comments','work')) or p_page is null or p_page not between 0 and 200 then raise exception 'Invalid history page' using errcode='22023';end if;
+ m:=newsroom_private.work_actor();
+ with eligible as (
+  select r.source,r.item_id,r.revision,r.read_at
+  from newsroom_private.action_notification_receipts r
+  where r.reader_id=actor and r.source=any(p_sources) and (
+   (r.source='polls' and newsroom_private.poll_staff_allowed('poll.view_manage') and exists(select 1 from newsroom_private.polls p where p.id=r.item_id))
+   or (r.source='comments' and exists(select 1 from public.comments c where c.id=r.item_id and newsroom_private.comment_scope_allowed(c.story_id,'read')))
+   or (r.source='work' and m is not null and newsroom_private.work_permission(m,'assignment.view_assigned',true) and exists(select 1 from newsroom_private.work_assignment_members a where a.assignment_id=r.item_id and a.membership_id=m))
+  )
+ ), paged as (
+  select * from eligible order by read_at desc,source,item_id,revision desc offset p_page*50 limit 51
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('source',source,'id',item_id,'revision',revision,'readAt',read_at) order by read_at desc,source,item_id,revision desc),'[]'::jsonb) into result from paged;
+ return result;
+end;$fn$;
+create function public.staff_read_action_notification_history(p_sources text[],p_page integer) returns jsonb language sql stable security invoker set search_path='' as $fn$ select newsroom_private.read_action_notification_history(p_sources,p_page) $fn$;
+revoke all on function newsroom_private.read_action_notification_history(text[],integer),public.staff_read_action_notification_history(text[],integer) from public,anon,authenticated,service_role;
+grant execute on function newsroom_private.read_action_notification_history(text[],integer),public.staff_read_action_notification_history(text[],integer) to authenticated;
+
 commit;

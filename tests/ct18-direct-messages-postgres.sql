@@ -26,10 +26,10 @@ insert into public.staff_member_roles(membership_id,role_preset_id)
  where m.id in ('c1860000-0000-4000-8000-000000000011','c1860000-0000-4000-8000-000000000012','c1860000-0000-4000-8000-000000000013') and p.role_key='managing_editor';
 insert into public.staff_role_capabilities(role_preset_id,capability_key,scope)
  select id,'newsroom.access'::public.staff_capability_key,'all' from public.staff_role_presets where role_key='managing_editor' on conflict do nothing;
-insert into public.staff_onboarding_profiles(membership_id,display_name,preferred_locale,acknowledged_version,revision,completed_at,updated_at)
- values ('c1860000-0000-4000-8000-000000000011','Message A','en',1,1,now(),now()),
- ('c1860000-0000-4000-8000-000000000012','Message B','en',1,1,now(),now()),
- ('c1860000-0000-4000-8000-000000000013','Message C','en',1,1,now(),now());
+-- Exercise the guarded onboarding transaction, never bypass its trigger.
+select public.staff_save_onboarding('c1860000-0000-4000-8000-000000000001',0,'Message A','en',false,1,'c1860000-0000-4000-8000-000000000031');
+select public.staff_save_onboarding('c1860000-0000-4000-8000-000000000002',0,'Message B','en',false,1,'c1860000-0000-4000-8000-000000000032');
+select public.staff_save_onboarding('c1860000-0000-4000-8000-000000000003',0,'Message C','en',false,1,'c1860000-0000-4000-8000-000000000033');
 set local role authenticated;
 set local request.jwt.claim.sub='c1860000-0000-4000-8000-000000000001';
 do $fn$declare q jsonb; cid uuid; mid uuid:='c1860000-0000-4000-8000-000000000021';begin

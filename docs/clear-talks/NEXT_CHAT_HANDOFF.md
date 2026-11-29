@@ -1,3 +1,10 @@
+# CURRENT — CT18-D7a acknowledgement history + fixture repair; CI pending
+
+## CT18-D7a — notification acknowledgement history and messaging fixture repair
+
+Latest `4003c4ff44591e571219b0b1324042601634ddce` at inspection had 41/43 green, one pending and cumulative failure 46283135287 (onboarding trigger correctly denied direct test fixture inserts). Replaced direct fixture insert with guarded staff_save_onboarding transaction for three disposable identities, retaining security trigger. Extended staged candidate 60 with per-actor read history, current source permission/assignment checks even for resolved items, bounded pages and private receipt index. Added history UI reachable from notification inbox, bilingual labels, generic source links without stale copied content, and poll acknowledgement/resolution regression. This is acknowledged-action history, not a complete notification event log; feedback remains in existing editorial review inbox, no historical content copied or new tracking. No automatic messaging updates in this patch. Exact CI pending, no migration adoption or hosted/production writes. Next D7b messaging update refresh and further verification, then global newsroom search and remaining work. Analytics credentials/collection remain unconfigured.
+
+---
 # CURRENT — CT18-D6b analytics read adapter; CI pending
 
 ## CT18-D6b — read-only provider analytics adapter and dashboard widget

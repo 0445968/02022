@@ -31,6 +31,7 @@ do $fn$declare iid uuid:=current_setting('test.ct18_poll')::uuid; q jsonb; a jso
  perform set_config('test.ct18_unread_before',public.staff_count_action_notifications(array['polls'])->>'polls',true);
  a:=public.staff_mark_action_notification_read('polls',iid,2);
  b:=public.staff_mark_action_notification_read('polls',iid,2);
+ if not exists(select 1 from jsonb_array_elements(public.staff_read_action_notification_history(array['polls'],0)) v where v->>'id'=iid::text and v->>'revision'='2') then raise exception 'Acknowledgement history missing';end if;
  if (public.staff_count_action_notifications(array['polls'])->>'polls')::integer<>current_setting('test.ct18_unread_before')::integer-1 then raise exception 'Unread count not decremented exactly once';end if;
  if a<>b or a->>'readAt' is null then raise exception 'Non-idempotent acknowledgement';end if;
  begin perform public.staff_mark_action_notification_read('polls',iid,1);raise exception 'Stale acknowledgement accepted';exception when serialization_failure then null;end;
@@ -56,6 +57,7 @@ do $fn$declare aid uuid:=current_setting('test.ct18_poll')::uuid; p jsonb;begin
  if p->>'status'<>'published' or p->>'version'<>'3' then raise exception 'Delegated publication failed';end if;
  if exists(select 1 from jsonb_array_elements(public.staff_read_poll_workspace(0,true)#>'{page,items}') v where v->>'id'=aid::text) then raise exception 'Published poll still in queue';end if;
  if public.staff_read_action_notification_receipts(jsonb_build_array(jsonb_build_object('source','polls','id',aid)))<>'[]'::jsonb then raise exception 'Resolved poll receipt exposed';end if;
+ if not exists(select 1 from jsonb_array_elements(public.staff_read_action_notification_history(array['polls'],0)) v where v->>'id'=aid::text and v->>'revision'='2') then raise exception 'Resolved poll acknowledgement history missing';end if;
 end;$fn$;
 reset role;
 do $fn$begin

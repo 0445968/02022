@@ -4,7 +4,7 @@ import {createClient} from '@/lib/db/supabase-server';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
 import {getWorkspaceAccess} from '@/lib/services/newsroom-workspace';
 import {DraftHttpError} from '@/lib/permissions/assigned-draft-http';
-import {parseActionReceipt,parseActionReceipts,receiptKey,type ActionKey,type ActionCommand} from '@/lib/permissions/action-notification-contract';
+import {parseActionReceipt,parseActionReceipts,receiptKey,type ActionKey,type ActionCommand,type ActionSource} from '@/lib/permissions/action-notification-contract';
 export function actionReceiptsEnabled(){return process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_NEWSROOM_NOTIFICATION_RECEIPTS_ENABLED==='true'&&!isDevAuthBypass();}
 async function client(){
  if(!actionReceiptsEnabled())throw new DraftHttpError(404);
@@ -32,4 +32,15 @@ export async function readNotificationCounts(sources:('polls'|'comments'|'work'|
  const {data,error}=await db.rpc('staff_count_action_notifications',{p_sources:sources});if(error)fail(error.code);
  if(!data||Object.keys(data).length!==5||!['polls','comments','work','feedback','total'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.total!==data.polls+data.comments+data.work+data.feedback)throw new DraftHttpError(503);
  return data as NotificationCounts;
+}
+
+export async function readNotificationHistory(sources:ActionSource[],page:number){
+ if(!Number.isSafeInteger(page)||page<0||page>200)throw new DraftHttpError(422);
+ const db=await client();const {data,error}=await db.rpc('staff_read_action_notification_history',{p_sources:sources,p_page:page});if(error)fail(error.code);
+ try{
+  if(!Array.isArray(data)||data.length>51)throw Error();
+  const seen=new Set<string>();
+  const rows=data.map(v=>{const r=parseActionReceipt(v),k=receiptKey(r)+':'+r.revision;if(r.readAt===null||!sources.includes(r.source)||seen.has(k))throw Error();seen.add(k);return r;});
+  return {items:rows.slice(0,50),hasMore:rows.length===51&&page<200};
+ }catch{throw new DraftHttpError(503);}
 }
