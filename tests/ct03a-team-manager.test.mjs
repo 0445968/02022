@@ -61,9 +61,11 @@ test('team navigation disappears when staff v2 flag is off or viewer lacks team.
   assert.match(policy,/const viewTeam=all\('team\.view'\)/);
   assert.match(policy,/if\(viewTeam\)nav\.push\('team'\)/);
   assert.match(layout,/scopedNewsroomEnabled\(\)\?await getWorkspaceAccess\(\):null/);
-  assert.match(layout,/const showTeamNav = scoped\?\.viewTeam\?\?false/);
+  assert.match(layout,/const showTeamNav = !ownerLaunch&&\(scoped\?\.viewTeam\?\?false\)/);
   assert.match(layout,/showTeamNav=\{showTeamNav\}/);
-  assert.match(layout,/scopedNav=\{scoped\?\[\.\.\.scoped\.nav,'notifications','help',\.\.\.\(scoped\.fullHomepage\?\['ads' as const\]:\[\]\),\.\.\.\(reviewInboxEnabled\(\)\?\['reviewInbox' as const\]:\[\]\)\]:undefined\}/);
+  assert.match(layout,/const authorizedNav=scoped\?\[\.\.\.scoped\.nav,/);
+  assert.match(layout,/const launchNav=ownerLaunch&&authorizedNav\?ownerLaunchNavigation\(authorizedNav\):authorizedNav/);
+  assert.match(layout,/scopedNav=\{launchNav\}/);
   assert.doesNotMatch(layout,/scoped\.nav,'team'/);
   assert.match(sidebar,/item\.key!=='team'\|\|showTeamNav/);
   assert.match(sidebar,/href: '\/newsroom\/team'/);
