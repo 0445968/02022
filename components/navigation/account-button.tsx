@@ -12,11 +12,12 @@ import type { Locale, CurrentUser } from '@/types';
 interface AccountButtonProps {
   user: CurrentUser | null;
   canOpenNewsroom?:boolean;
+  placement?:'above'|'below';
   dict: Dictionary;
   locale: Locale;
 }
 
-export function AccountButton({ user, dict, locale, canOpenNewsroom }: AccountButtonProps) {
+export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='below' }: AccountButtonProps) {
   const lock=useRef(false),root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
   const panelId=useId();
   const [open,setOpen]=useState(false);
@@ -42,7 +43,7 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom }: AccountBu
       <Link
         href={localizedPath(locale, '/auth/sign-in')}
         aria-label={dict.nav.signIn}
-        className="inline-flex h-9 items-center gap-1.5 bg-primary px-3 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <LogIn className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden sm:inline">{dict.nav.signIn}</span>
@@ -76,7 +77,7 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom }: AccountBu
         </span>
       </button>
 
-      <div id={panelId} hidden={!open} className="absolute right-0 top-full z-50 mt-1 w-56 border border-border bg-white shadow-lg">
+      <div id={panelId} hidden={!open} className={"absolute right-0 z-50 w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-white shadow-lg "+(placement==='above'?'bottom-full mb-1':'top-full mt-1')}>
         <div className="border-b border-border px-3 py-2.5">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
             {dict.account.signedInAs}
