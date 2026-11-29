@@ -1859,7 +1859,13 @@ try{
  check('owner creates bypass fixture',!newPoll.error&&newPoll.data.status==='draft');
  const bypassArgs={p_id:newPoll.data.id,p_version:1,p_reason:'CT18 approved isolated editorial bypass fixture'};
  check('database gate rejects bypass by default',(await owner.rpc('staff_publish_poll_without_review',bypassArgs)).error?.code==='42501');
- sql('local bypass gate on',['-f','-'],'update newsroom_private.poll_settings set bypass_enabled=true where singleton;');
+ const ownerControls=await owner.rpc('staff_read_owner_editorial_controls');
+ check('Owner sees disabled workflow controls',!ownerControls.error&&ownerControls.data.revision===0&&ownerControls.data.pollBypassEnabled===false&&ownerControls.data.editorialEnabled===false);
+ check('Reader cannot read Owner controls',(await reader.rpc('staff_read_owner_editorial_controls')).error?.code==='42501');
+ const ownerSetting=await owner.rpc('staff_save_owner_editorial_controls',{p_expected:0,p_editorial:false,p_poll:true,p_reason:'Enable isolated poll bypass test'});
+ check('Owner changes own workflow setting with audit',!ownerSetting.error&&ownerSetting.data.revision===1&&ownerSetting.data.pollBypassEnabled===true);
+ check('Stale Owner control save rejected',(await owner.rpc('staff_save_owner_editorial_controls',{p_expected:0,p_editorial:true,p_poll:true,p_reason:'Stale isolated workflow change'})).error?.code==='40001');
+ check('Reader cannot change Owner controls',(await reader.rpc('staff_save_owner_editorial_controls',{p_expected:1,p_editorial:true,p_poll:true,p_reason:'Unauthorized workflow change'})).error?.code==='42501');
  try{
   const workspace=await owner.rpc('staff_read_poll_workspace',{p_page:0,p_review_only:false});
   check('owner bypass eligibility projection',!workspace.error&&workspace.data.bypassIds.includes(newPoll.data.id));
@@ -1869,7 +1875,8 @@ try{
   const out=await owner.rpc('staff_publish_poll_without_review',bypassArgs);
   check('owner audited direct poll publication',!out.error&&out.data.status==='published'&&out.data.version===2);
   check('bypass recorded separately from independent review',sql('poll bypass event',['-Atc',"select (exists(select 1 from newsroom_private.poll_events where poll_id="+uuid(newPoll.data.id)+" and action='publish_without_review' and reason is not null) and exists(select 1 from newsroom_private.polls where id="+uuid(newPoll.data.id)+" and reviewer is null))::text"])==='true');
- }finally{sql('local bypass gate off',['-f','-'],'update newsroom_private.poll_settings set bypass_enabled=false where singleton;');}
+ }finally{const disable=await owner.rpc('staff_save_owner_editorial_controls',{p_expected:1,p_editorial:false,p_poll:false,p_reason:'Restore disabled isolated poll bypass'});check('Owner restores workflow gate',!disable.error&&disable.data.revision===2&&!disable.data.pollBypassEnabled);}
+ check('Owner changes audited and unrelated public gate preserved',sql('owner controls audit',['-Atc',"select ((select count(*) from newsroom_private.owner_editorial_control_events)=2 and not (select public_enabled from newsroom_private.poll_settings where singleton))::text"])==='true');
  report.success=true;
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}
 finally{

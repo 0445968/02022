@@ -55,4 +55,53 @@ create function public.staff_read_poll_workspace(p_page integer,p_review_only bo
 create function public.staff_publish_poll_without_review(p_id uuid,p_version integer,p_reason text) returns jsonb language sql security invoker set search_path='' as $fn$ select newsroom_private.publish_poll_without_review(p_id,p_version,p_reason) $fn$;
 revoke all on function newsroom_private.read_poll_workspace(integer,boolean),newsroom_private.publish_poll_without_review(uuid,integer,text),public.staff_read_poll_workspace(integer,boolean),public.staff_publish_poll_without_review(uuid,integer,text) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.read_poll_workspace(integer,boolean),newsroom_private.publish_poll_without_review(uuid,integer,text),public.staff_read_poll_workspace(integer,boolean),public.staff_publish_poll_without_review(uuid,integer,text) to authenticated;
+-- Owner-managed editorial workflow switches. These settings do not change
+-- role membership, underlying grants, provider execution, polling or delivery.
+alter table newsroom_private.poll_settings add column controls_revision integer not null default 0 check(controls_revision>=0);
+create table newsroom_private.owner_editorial_control_events(
+ revision integer primary key check(revision>0),actor uuid not null,reason text not null check(char_length(btrim(reason)) between 12 and 1000),
+ before_state jsonb not null,after_state jsonb not null,occurred_at timestamptz not null default clock_timestamp()
+);
+alter table newsroom_private.owner_editorial_control_events enable row level security;
+revoke all on newsroom_private.owner_editorial_control_events from public,anon,authenticated,service_role;
+create function newsroom_private.owner_editorial_controls_allowed()
+returns boolean language sql stable security invoker set search_path='' as $fn$
+ select coalesce(public.staff_invite_verified_identity(auth.uid()),false)
+ and newsroom_private.publication_actor_permission(auth.uid(),'newsroom.access')
+ and newsroom_private.publication_actor_permission(auth.uid(),'team.manage_overrides')
+ and exists(select 1 from public.staff_memberships m join public.staff_member_roles mr on mr.membership_id=m.id join public.staff_role_presets p on p.id=mr.role_preset_id
+ where m.auth_user_id=auth.uid() and m.status='active' and m.member_type='employee' and m.expires_at is null and mr.expires_at is null and p.role_key='owner')
+$fn$;
+revoke all on function newsroom_private.owner_editorial_controls_allowed() from public,anon,authenticated,service_role;
+create function newsroom_private.read_owner_editorial_controls()
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare result jsonb;
+begin
+ if not newsroom_private.owner_editorial_controls_allowed() then raise exception 'Owner access required' using errcode='42501';end if;
+ select jsonb_build_object('revision',p.controls_revision,'editorialEnabled',e.enabled,'pollBypassEnabled',p.bypass_enabled)
+ into strict result from newsroom_private.poll_settings p cross join newsroom_private.editorial_privilege_settings e where p.singleton and e.id;
+ return result;
+end;$fn$;
+create function newsroom_private.save_owner_editorial_controls(p_expected integer,p_editorial boolean,p_poll boolean,p_reason text)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare prev jsonb; next_state jsonb;
+begin
+ if p_expected is null or p_expected not between 0 and 2147483646 or p_editorial is null or p_poll is null or p_reason is null or char_length(btrim(p_reason)) not between 12 and 1000 or p_reason~'[[:cntrl:]]' then raise exception 'Invalid settings' using errcode='22023';end if;
+ perform pg_advisory_xact_lock(202611,2302);
+ if not newsroom_private.owner_editorial_controls_allowed() then raise exception 'Owner access required' using errcode='42501';end if;
+ perform 1 from newsroom_private.poll_settings where singleton for update;
+ perform 1 from newsroom_private.editorial_privilege_settings where id for update;
+ prev:=newsroom_private.read_owner_editorial_controls();
+ if (prev->>'revision')::integer<>p_expected then raise exception 'Settings changed' using errcode='40001';end if;
+ if (prev->>'editorialEnabled')::boolean=p_editorial and (prev->>'pollBypassEnabled')::boolean=p_poll then raise exception 'No settings change' using errcode='22023';end if;
+ update newsroom_private.editorial_privilege_settings set enabled=p_editorial where id;
+ update newsroom_private.poll_settings set bypass_enabled=p_poll,controls_revision=controls_revision+1 where singleton;
+ next_state:=newsroom_private.read_owner_editorial_controls();
+ insert into newsroom_private.owner_editorial_control_events(revision,actor,reason,before_state,after_state) values(p_expected+1,auth.uid(),btrim(p_reason),prev,next_state);
+ return next_state;
+end;$fn$;
+create function public.staff_read_owner_editorial_controls() returns jsonb language sql stable security invoker set search_path='' as $fn$ select newsroom_private.read_owner_editorial_controls() $fn$;
+create function public.staff_save_owner_editorial_controls(p_expected integer,p_editorial boolean,p_poll boolean,p_reason text) returns jsonb language sql security invoker set search_path='' as $fn$ select newsroom_private.save_owner_editorial_controls(p_expected,p_editorial,p_poll,p_reason) $fn$;
+revoke all on function newsroom_private.read_owner_editorial_controls(),newsroom_private.save_owner_editorial_controls(integer,boolean,boolean,text),public.staff_read_owner_editorial_controls(),public.staff_save_owner_editorial_controls(integer,boolean,boolean,text) from public,anon,authenticated,service_role;
+grant execute on function newsroom_private.read_owner_editorial_controls(),newsroom_private.save_owner_editorial_controls(integer,boolean,boolean,text),public.staff_read_owner_editorial_controls(),public.staff_save_owner_editorial_controls(integer,boolean,boolean,text) to authenticated;
 commit;

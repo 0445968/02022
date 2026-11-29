@@ -8,10 +8,10 @@ insert into public.staff_memberships(id,auth_user_id,status,member_type,activate
  ('c1800000-0000-4000-8000-000000000001','a1500000-0000-4000-8000-000000000001','active','employee',now()),
  ('c1800000-0000-4000-8000-000000000002','a1500000-0000-4000-8000-000000000002','active','employee',now());
 insert into public.staff_member_roles(membership_id,role_preset_id)
- select 'c1800000-0000-4000-8000-000000000001'::uuid,id from public.staff_role_presets where role_key='editor'
+ select 'c1800000-0000-4000-8000-000000000001'::uuid,id from public.staff_role_presets where role_key='managing_editor'
  union all select 'c1800000-0000-4000-8000-000000000002'::uuid,id from public.staff_role_presets where role_key='managing_editor';
 insert into public.staff_role_capabilities(role_preset_id,capability_key,scope)
- select id,k::public.staff_capability_key,'all' from public.staff_role_presets cross join unnest(array['newsroom.access','poll.view_manage','poll.edit','poll.publish']) k where role_key in ('editor','managing_editor') on conflict do nothing;
+ select id,k::public.staff_capability_key,'all' from public.staff_role_presets cross join unnest(array['newsroom.access','poll.view_manage','poll.edit','poll.publish']) k where role_key='managing_editor' on conflict do nothing;
 insert into public.staff_capability_overrides(membership_id,capability_key,effect,scope,reason,granted_by,expires_at)
  values('c1800000-0000-4000-8000-000000000001','poll.publish_own_without_review','allow','own','Disposable delegation fixture','a1500000-0000-4000-8000-000000000002',now()+interval '2 days');
 set local role authenticated;
