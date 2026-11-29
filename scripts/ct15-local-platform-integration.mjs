@@ -158,10 +158,18 @@ try{
   check('CT19 owner archives published article',!archived.error&&archived.data?.status==='archived');
   const noLongerPublic=await anonBefore.from('stories').select('id').eq('id',temporaryId);
   check('CT19 archived article no longer public',!noLongerPublic.error&&noLongerPublic.data.length===0);
+  if(process.env.CT19_LEGACY_ONLY==='yes'){
+   mark('CT19 owner-only browser acceptance on unmigrated local schema');
+   const {runOwnerBrowser}=await import('./ct19-owner-browser.mjs');
+   await runOwnerBrowser({apiOrigin,appOrigin,values,users,password,check,output,redact});
+   report.success=true;
+  }else{
   sql('CT19 disposable cleanup',['-f','-'],"begin; delete from public.story_versions where story_id="+uuid(temporaryId)+"; delete from public.stories where id="+uuid(temporaryId)+";\n"+
    "do $ct19_cleanup$declare p record;begin for p in select schemaname,tablename,policyname from pg_policies where policyname like 'ct19_owner_%' or policyname='ct19_public_or_owner_story' loop execute format('drop policy %I on %I.%I',p.policyname,p.schemaname,p.tablename); end loop;end$ct19_cleanup$;\ncommit;");
   check('CT19 synthetic legacy cleanup preserves original fixture count',sql('CT19 baseline restored',['-Atc',"select ((select count(*) from public.stories)=5 and (select count(*) from public.story_revisions)=1 and not exists(select 1 from pg_policies where policyname like 'ct19_%'))::text"])==='true');
+  }
  }
+ if(process.env.CT19_LEGACY_ONLY!=='yes'){
  const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
  const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/202611[^\x60]+\.sql)\x60$/gm)].map(m=>m[1]);
  assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^202611.*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,59);
@@ -1954,6 +1962,7 @@ try{
  }finally{const disable=await owner.rpc('staff_save_owner_editorial_controls',{p_expected:1,p_editorial:false,p_poll:false,p_reason:'Restore disabled isolated poll bypass'});check('Owner restores workflow gate',!disable.error&&disable.data.revision===2&&!disable.data.pollBypassEnabled);}
  check('Owner changes audited and unrelated public gate preserved',sql('owner controls audit',['-Atc',"select ((select count(*) from newsroom_private.owner_editorial_control_events)=2 and not (select public_enabled from newsroom_private.poll_settings where singleton))::text"])==='true');
  report.success=true;
+ }
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}
 finally{
  if(browser)await browser.close();
