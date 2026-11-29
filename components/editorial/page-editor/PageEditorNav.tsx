@@ -37,8 +37,8 @@ export function PageEditorNav({
         border-b
         border-border
         bg-white
-        px-4
-        sm:px-6
+        px-3
+        sm:px-4
       "
     >
       <div
@@ -77,7 +77,7 @@ export function PageEditorNav({
                   gap-3
                   border-b-2
                   px-3
-                  py-3
+                  py-1.5
                   text-left
                   transition-colors
 
