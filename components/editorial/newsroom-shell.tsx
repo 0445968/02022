@@ -43,6 +43,7 @@ export function NewsroomShell({
       <NewsroomTopBar
         dict={dict}
         locale={locale}
+        scopedNav={scopedNav} showTeamNav={showTeamNav}
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
@@ -53,7 +54,7 @@ export function NewsroomShell({
         />
 
         <main
-          className="min-h-0 min-w-0 flex-1 overflow-auto focus:outline-none"
+          className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain focus:outline-none"
           id="newsroom-main"
           tabIndex={-1}
         >

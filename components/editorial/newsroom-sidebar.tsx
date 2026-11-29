@@ -1,327 +1,79 @@
 'use client';
-
 import Link from 'next/link';
-import {useEffect,useRef} from 'react';
-import { usePathname } from 'next/navigation';
-
-import {
-  LayoutDashboard,
-  ClipboardCheck,
-  Flag,
-  FileText,
-  PlusCircle,
-  Image as ImageIcon,
-  Newspaper,
-  MessageSquare,
-  BarChart3,
-  Calendar,
-  ShieldCheck,
-  User,
-  Users,
-} from 'lucide-react';
-
-import type {
-  Dictionary,
-} from '@/lib/i18n/dictionaries';
-
-import type {
-  CurrentUser, Locale,
-} from '@/types';
-
-import {
-  cn,
-} from '@/lib/utils';
-
+import Image from 'next/image';
+import {useEffect,useRef,useState} from 'react';
+import {usePathname} from 'next/navigation';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Menu,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
+import {SignOutButton} from '@/components/editorial/sign-out-button';
+import type {Dictionary} from '@/lib/i18n/dictionaries';
+import type {CurrentUser,Locale} from '@/types';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
-
-interface NewsroomSidebarProps {
-  dict: Dictionary;
-  user: CurrentUser;
-  showTeamNav?: boolean;
-  scopedNav?: WorkspaceNavKey[];
-  locale?: Locale;
-  staffName?: string;
-  staffRoles?: string;
+import {cn} from '@/lib/utils';
+type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string};
+const NAV=[
+ {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
+ {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
+ {key:'stories',icon:FileText,href:'/newsroom/stories'},
+ {key:'newStory',icon:PlusCircle,href:'/newsroom/stories/new'},
+ {key:'contributorNew',icon:PlusCircle,href:'/newsroom/contributor/new'},
+ {key:'media',icon:ImageIcon,href:'/newsroom/media'},
+ {key:'authors',icon:Users,href:'/newsroom/authors'},
+ {key:'pageEditor',icon:Newspaper,href:'/newsroom/page-editor'},
+ {key:'comments',icon:MessageSquare,href:'/newsroom/comments'},
+ {key:'reports',icon:Flag,href:'/newsroom/reports'},
+ {key:'polls',icon:BarChart3,href:'/newsroom/polls'},
+ {key:'workAssignments',icon:ClipboardCheck,href:'/newsroom/assignments'},
+ {key:'schedule',icon:Calendar,href:'/newsroom/schedule'},
+ {key:'team',icon:ShieldCheck,href:'/newsroom/team'},
+ {key:'reviewInbox',icon:ClipboardCheck,href:'/newsroom/reviews'},
+ {key:'profile',icon:User,href:'/newsroom/profile'},
+] as const;
+export function newsroomNavigation(dict:Dictionary,locale:Locale,scopedNav?:WorkspaceNavKey[],showTeamNav=false){
+ const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['contributor','contributorNew','comments','reports','schedule','polls','workAssignments','reviewInbox'].includes(item.key)&&(item.key!=='team'||showTeamNav));
+ const es=locale==='es';
+ return items.map(item=>({...item,label:item.key==='workAssignments'?(es?'Asignaciones':'Assignments'):item.key==='contributorNew'?(es?'Nuevo borrador':'New draft'):item.key==='contributor'?(es?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(es?'Bandeja editorial':'Review inbox'):item.key==='reports'?(es?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom]}));
 }
-
-const NAV = [
-  {
-    key: 'dashboard',
-    icon: LayoutDashboard,
-    href: '/newsroom',
-  },
-  {
-    key: 'stories',
-    icon: FileText,
-    href: '/newsroom/stories',
-  },
-  {
-    key: 'newStory',
-    icon: PlusCircle,
-    href: '/newsroom/stories/new',
-  },
-  {
-    key: 'media',
-    icon: ImageIcon,
-    href: '/newsroom/media',
-  },
-
-  /*
-   * Editorial contributor
-   * profiles and headshots.
-   */
-  {
-    key: 'authors',
-    icon: Users,
-    href: '/newsroom/authors',
-  },
-
-  {
-    key: 'pageEditor',
-    icon: Newspaper,
-    href: '/newsroom/page-editor',
-  },
-  {
-    key: 'comments',
-    icon: MessageSquare,
-    href: '/newsroom/comments',
-  },
-  {
-    key: 'polls',
-    icon: BarChart3,
-    href: '/newsroom/polls',
-  },
-  {key:'workAssignments',icon:ClipboardCheck,href:'/newsroom/assignments'},
-  {
-    key: 'schedule',
-    icon: Calendar,
-    href: '/newsroom/schedule',
-  },
-  {
-    key: 'team',
-    icon: ShieldCheck,
-    href: '/newsroom/team',
-  },
-  {
-    key: 'profile',
-    icon: User,
-    href: '/newsroom/profile',
-  },
-];
-
-export function NewsroomSidebar({
-  dict,
-  user,
-  showTeamNav = false,scopedNav,locale='en',staffName,staffRoles,
-}: NewsroomSidebarProps) {
-  const pathname =
-    usePathname();
-  const navRef=useRef<HTMLElement>(null);
-  useEffect(()=>{
-    const nav=navRef.current;
-    if(!nav||!window.matchMedia('(max-width: 1023px)').matches)return;
-    const active=nav.querySelector<HTMLElement>('[aria-current="page"]');
-    if(!active)return;
-    const bounds=nav.getBoundingClientRect(),item=active.getBoundingClientRect();
-    if(item.left<bounds.left||item.right>bounds.right)nav.scrollLeft+=item.left-bounds.left-(bounds.width-item.width)/2;
-  },[pathname]);
-
-  const items=scopedNav?scopedNav.map(key=>key==='contributor'?{key,icon:LayoutDashboard,href:'/newsroom/contributor'}:
-    key==='contributorNew'?{key,icon:PlusCircle,href:'/newsroom/contributor/new'}:key==='profile'?{key,icon:User,href:'/newsroom/profile'}:key==='reviewInbox'?{key,icon:ClipboardCheck,href:'/newsroom/reviews'}:key==='reports'?{key,icon:Flag,href:'/newsroom/reports'}:NAV.find(item=>item.key===key)!).filter(Boolean):NAV.filter(item=>(item.key!=='team'||showTeamNav)&&item.key!=='comments'&&item.key!=='schedule'&&item.key!=='polls'&&item.key!=='workAssignments');
-  const activeHref=items.filter(item=>pathname===item.href||(item.href!=='/newsroom'&&pathname.startsWith(item.href+'/'))).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
-  return (
-    <aside
-      className="
-        flex
-        w-full
-        min-w-0
-        shrink-0
-        flex-col
-        border-b
-        lg:w-60
-        lg:border-b-0
-        lg:border-r
-        border-border
-        bg-surface-muted
-      "
-    >
-      {/* User block */}
-      <div
-        className="
-          hidden
-          border-b
-          border-border
-          bg-white
-          px-4
-          py-3
-          lg:block
-        "
-      >
-        <p
-          className="
-            text-[0.6875rem]
-            font-semibold
-            uppercase
-            tracking-wide
-            text-muted-foreground
-          "
-        >
-          {
-            dict.newsroom.welcome
-          }
-        </p>
-
-        <p
-          className="
-            mt-0.5
-            truncate
-            text-sm
-            font-bold
-            text-deep
-          "
-        >
-          {scopedNav?(staffName|| (locale==='es'?'Integrante del equipo':'Staff member')):(user.profile?.name??user.email)}
-        </p>
-
-        {(scopedNav?staffRoles:user.profile?.editorialTitle) && (
-          <p
-            className="
-              text-xs
-              text-primary
-            "
-          >
-            {
-              scopedNav?staffRoles:user.profile?.editorialTitle
-            }
-          </p>
-        )}
-      </div>
-
-      <nav
-        ref={navRef}
-        className="
-          min-w-0
-          flex-1
-          overflow-x-auto
-          py-2
-          lg:overflow-y-auto
-        "
-        aria-label={locale==='es'?'Redacción':'Newsroom'}
-      >
-        <ul
-          className="
-            flex
-            min-w-max
-            gap-1
-            px-2
-            lg:block
-            lg:min-w-0
-            lg:space-y-0.5
-          "
-        >
-          {items.map(
-            (item) => {
-              const Icon =
-                item.icon;
-
-              const active = item.href===activeHref;
-
-              /*
-               * Temporary literal label
-               * for Authors.
-               *
-               * We'll add the EN/ES
-               * dictionary values next.
-               */
-              const label =
-  item.key==='workAssignments'?(locale==='es'?'Asignaciones':'Assignments'):item.key==='contributorNew'?(locale==='es'?'Nuevo borrador':'New draft'):item.key==='contributor'?(locale==='es'?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(locale==='es'?'Bandeja editorial':'Review inbox'):item.key==='reports'?(locale==='es'?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom];
-
-              return (
-                <li
-                  key={
-                    item.key
-                  }
-                >
-                  <Link
-                    href={
-                      item.href
-                    }
-                    className={cn(
-                      `
-                        flex
-                        items-center
-                        whitespace-nowrap
-                        gap-2.5
-                        lg:whitespace-normal
-                        rounded-[6px]
-                        px-3
-                        py-2
-                        text-sm
-                        font-medium
-                        transition-colors
-                        focus-visible:outline-none
-                        focus-visible:ring-2
-                        focus-visible:ring-ring
-                      `,
-                      active
-                        ? 'bg-deep text-white'
-                        : 'text-foreground hover:bg-white hover:text-deep'
-                    )}
-                    aria-current={
-                      active
-                        ? 'page'
-                        : undefined
-                    }
-                  >
-                    <Icon
-                      className="
-                        h-4
-                        w-4
-                        shrink-0
-                      "
-                      aria-hidden
-                    />
-
-                    <span className="truncate">
-                      {label}
-                    </span>
-                  </Link>
-                </li>
-              );
-            }
-          )}
-        </ul>
-      </nav>
-
-      <div
-        className="
-          hidden
-          border-t
-          border-border
-          px-3
-          py-3
-          lg:block
-        "
-      >
-        <Link
-          href="/"
-          className="
-            text-xs
-            font-medium
-            text-muted-foreground
-            transition-colors
-            hover:text-primary
-            focus-visible:outline-none
-            focus-visible:underline
-          "
-        >
-          ←{' '}
-          {
-            dict.newsroom
-              .backToSite
-          }
-        </Link>
-      </div>
-    </aside>
-  );
+function avatarUrl(value:string|null|undefined){
+ if(!value)return null;
+ if(value.startsWith('/')&&!value.startsWith('//'))return value;
+ try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
+}
+export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles}:Props){
+ const pathname=usePathname(),es=locale==='es';
+ const navRef=useRef<HTMLElement>(null),menuRef=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
+ const [collapsed,setCollapsed]=useState(false),[menuOpen,setMenuOpen]=useState(false),[avatarFailed,setAvatarFailed]=useState(false);
+ const pref='ct-newsroom-sidebar-v1:'+user.id;
+ useEffect(()=>{const id=setTimeout(()=>{try{setCollapsed(localStorage.getItem(pref)==='1');}catch{}},0);return()=>clearTimeout(id);},[pref]);
+ useEffect(()=>{const nav=navRef.current;if(!nav||!window.matchMedia('(max-width: 1023px)').matches)return;const active=nav.querySelector<HTMLElement>('[aria-current="page"]');if(!active)return;const bounds=nav.getBoundingClientRect(),item=active.getBoundingClientRect();if(item.left<bounds.left||item.right>bounds.right)nav.scrollLeft+=item.left-bounds.left-(bounds.width-item.width)/2;},[pathname]);
+ useEffect(()=>{if(!menuOpen)return;function outside(e:PointerEvent){if(!menuRef.current?.contains(e.target as Node))setMenuOpen(false);}function key(e:KeyboardEvent){if(e.key==='Escape'){setMenuOpen(false);menuButton.current?.focus();}}document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};},[menuOpen]);
+ const all=newsroomNavigation(dict,locale,scopedNav,showTeamNav),items=all.filter(i=>i.key!=='profile'&&i.key!=='reviewInbox');
+ const activeHref=items.filter(i=>pathname===i.href||(i.href!=='/newsroom'&&pathname.startsWith(i.href+'/'))).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
+ const name=scopedNav?(staffName||(es?'Integrante del equipo':'Staff member')):(user.profile?.name??user.email??(es?'Mi cuenta':'My account'));
+ const role=scopedNav?staffRoles:user.profile?.editorialTitle;
+ const photo=avatarUrl(user.profile?.image);
+ const initials=name.trim().split(/\s+/).slice(0,2).map(p=>Array.from(p)[0]??'').join('').toUpperCase();
+ function toggle(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem(pref,next?'1':'0');}catch{}}
+ return <aside className={cn('relative flex min-h-0 w-full min-w-0 shrink-0 flex-col border-b border-border bg-surface-muted lg:h-full lg:border-b-0 lg:border-r',collapsed?'lg:w-[4.5rem]':'lg:w-56')}>
+  <div className={cn('hidden shrink-0 items-center gap-2 px-3 py-2 lg:flex',collapsed?'justify-center':'justify-between')}>
+   {!collapsed&&<span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{es?'Espacio de trabajo':'Workspace'}</span>}
+   <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-xl p-2 text-muted-foreground hover:bg-white hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button>
+  </div>
+  <nav id="newsroom-sidebar-nav" ref={navRef} className="min-h-0 min-w-0 flex-1 overflow-x-auto py-1.5 lg:overflow-y-auto lg:overscroll-contain" aria-label={es?'Redacción':'Newsroom'}>
+   <ul className="flex min-w-max gap-1 px-2 lg:block lg:min-w-0 lg:space-y-0.5">{items.map(item=>{const Icon=item.icon,active=item.href===activeHref;return <li key={item.key}><Link href={item.href} title={item.label} aria-label={item.label} aria-current={active?'page':undefined} className={cn('flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',collapsed&&'lg:justify-center lg:px-2',active?'bg-deep text-white':'text-foreground hover:bg-white hover:text-deep')}><Icon className="h-4 w-4 shrink-0" aria-hidden/><span className={cn('truncate',collapsed&&'lg:sr-only')}>{item.label}</span></Link></li>;})}</ul>
+  </nav>
+  <div ref={menuRef} className="relative shrink-0 border-t border-border bg-white p-1.5 lg:p-2">
+   <button ref={menuButton} type="button" aria-label={es?'Menú de cuenta':'Account menu'} aria-expanded={menuOpen} aria-controls="newsroom-account-menu" onClick={()=>setMenuOpen(v=>!v)} className={cn('flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring',collapsed&&'lg:justify-center lg:px-0')}>
+    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xs font-bold text-primary">{photo&&!avatarFailed?<Image src={photo} alt="" width={32} height={32} unoptimized onError={()=>setAvatarFailed(true)} className="h-full w-full object-cover"/>:initials||<User size={16}/>}</span>
+    <span className={cn('min-w-0 flex-1',collapsed&&'lg:hidden')}><span className="block truncate text-xs font-semibold text-deep">{name}</span>{role&&<span className="block truncate text-[10px] text-muted-foreground">{role}</span>}</span>
+    <Menu size={17} className={cn('shrink-0 text-muted-foreground',collapsed&&'lg:hidden')}/>
+   </button>
+   {menuOpen&&<div id="newsroom-account-menu" className={cn('absolute left-2 top-full z-50 mt-1 w-60 max-w-[calc(100vw-1rem)] space-y-1 rounded-2xl border border-border bg-white p-2 shadow-lg lg:bottom-full lg:top-auto lg:mb-2 lg:mt-0',collapsed&&'lg:left-full lg:bottom-1 lg:ml-2')}>
+    <p className="truncate px-2 py-1 text-xs font-semibold text-muted-foreground">{name}</p>
+    {all.some(i=>i.key==='profile')&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Perfil de redacción':'Newsroom profile'}</Link>}
+    <Link onClick={()=>setMenuOpen(false)} href="/account/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Cambiar a perfil privado':'Switch to private profile'}</Link>
+    <Link onClick={()=>setMenuOpen(false)} href="/account/security" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Seguridad y privacidad':'Security and privacy'}</Link>
+    <div className="border-t border-border pt-2"><SignOutButton dict={dict} locale={locale}/></div>
+   </div>}
+  </div>
+ </aside>;
 }

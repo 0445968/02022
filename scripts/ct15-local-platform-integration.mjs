@@ -1072,7 +1072,8 @@ try{
    }
    if(role==='owner'){
     await page.goto(appOrigin+'/newsroom',{waitUntil:'load',timeout:20000});
-    const signOut=page.locator('header').getByRole('button',{name:/sign out|log out/i}).first();
+    await page.getByRole('button',{name:/account menu/i}).click();
+    const signOut=page.locator('aside').getByRole('button',{name:/sign out|log out/i}).first();
     const [logout]=await Promise.all([
       page.waitForResponse(r=>new URL(r.url()).origin===apiOrigin&&new URL(r.url()).pathname==='/auth/v1/logout'&&r.request().method()==='POST',{timeout:15000}),
       signOut.click()
