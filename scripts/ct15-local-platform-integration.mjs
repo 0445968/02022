@@ -137,7 +137,7 @@ try{
   const noLongerPublic=await anonBefore.from('stories').select('id').eq('id',temporaryId);
   check('CT19 archived article no longer public',!noLongerPublic.error&&noLongerPublic.data.length===0);
   sql('CT19 disposable cleanup',['-f','-'],"begin; delete from public.story_versions where story_id="+uuid(temporaryId)+"; delete from public.stories where id="+uuid(temporaryId)+";\n"+
-   "do $declare p record;begin for p in select schemaname,tablename,policyname from pg_policies where policyname like 'ct19_owner_%' or policyname='ct19_public_or_owner_story' loop execute format('drop policy %I on %I.%I',p.policyname,p.schemaname,p.tablename); end loop;end$;\ncommit;");
+   "do $ct19_cleanup$declare p record;begin for p in select schemaname,tablename,policyname from pg_policies where policyname like 'ct19_owner_%' or policyname='ct19_public_or_owner_story' loop execute format('drop policy %I on %I.%I',p.policyname,p.schemaname,p.tablename); end loop;end$ct19_cleanup$;\ncommit;");
   check('CT19 synthetic legacy cleanup preserves original fixture count',sql('CT19 baseline restored',['-Atc',"select ((select count(*) from public.stories)=5 and (select count(*) from public.story_revisions)=1 and not exists(select 1 from pg_policies where policyname like 'ct19_%'))::text"])==='true');
  }
  const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
