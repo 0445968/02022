@@ -38,3 +38,24 @@ test('CT19 launch presentation narrows authorized navigation and suppresses defe
  assert.match(dashboard,/access&&!ownerLaunch&&<DashboardDesignWidgets/);
  assert.match(dashboard,/!ownerLaunch&&\(!owner\|\|mode==='team'\)&&<CalendarAlerts/);
 });
+
+
+test('CT20 owner workspace retains content scroll isolation, useful recent stories and authorized shortcuts',()=>{
+ const page=f('app/newsroom/(shell)/page.tsx'),shell=f('components/editorial/newsroom-shell.tsx'),sidebar=f('components/editorial/newsroom-sidebar.tsx');
+ assert.match(page,/listStories\(\{page:1,perPage:6,sortBy:'updated_desc'\}\)/);
+ assert.match(page,/allowed:!access\|\|access\.nav\.includes\('media'\)/);
+ assert.match(page,/allowed:!access\|\|access\.nav\.includes\('pageEditor'\)/);
+ assert.match(shell,/ownerLaunch=\{ownerLaunch\}/);
+ assert.match(sidebar,/!ownerLaunch&&<aside/);
+ assert.match(sidebar,/ownerLaunch&&<button type="button" onClick=\{toggle\}/);
+});
+test('CT20 story list keeps advanced filters discoverable and preserves query and clear behavior',()=>{
+ const stories=f('components/editorial/stories-dashboard.tsx');
+ assert.match(stories,/aria-controls="story-advanced-filters"/);
+ assert.match(stories,/advancedCount>0/);
+ assert.match(stories,/new URLSearchParams\(intendedParams.current\)/);
+ assert.match(stories,/timer.current=null;intendedParams.current=''/);
+ assert.match(stories,/updateFilter\('search','',true\)/);
+ assert.match(stories,/onDragStart/);
+ assert.match(stories,/<mark/);
+});
