@@ -259,6 +259,15 @@ export async function publishHomepageLayout(
 ): Promise<void> {
   const normalized = normalizeHomepageLayoutSelections(selections);
   const supabase = await getDataClient();
+  // In the limited owner release, a stale draft must never publish an
+  // archived, future or restricted story into the public homepage.
+  if(process.env.CT_OWNER_LAUNCH_MODE==='true'&&normalized.length){
+    const ids=[...new Set(normalized.map(item=>item.storyId))];
+    if(ids.length>200)throw new Error('Too many homepage stories.');
+    const {data,error}=await supabase.from('stories').select('id').in('id',ids)
+      .eq('status','published').eq('access_level','public').lte('published_at',new Date().toISOString());
+    if(error||data?.length!==ids.length)throw new Error('Some selected stories are no longer public. Refresh the Page Editor and replace those selections.');
+  }
   const { error } = await supabase.rpc('publish_homepage_layout', {
     p_selections: normalized as unknown as Json,
     p_user_id: userId,
@@ -1280,6 +1289,8 @@ export async function getFrontPageStoryOptions(
         }
       )
       .limit(limit);
+
+  if(process.env.CT_OWNER_LAUNCH_MODE==='true')query=query.eq('access_level','public');
 
   const trimmedSearch =
     search?.trim();
