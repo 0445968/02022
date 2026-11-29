@@ -32,6 +32,7 @@ interface AuthorManagerProps {
   authors: EditorialProfile[];
   dict: Dictionary;
   userId: string;
+  locale?:'en'|'es';
 }
 
 function getInitials(
@@ -52,7 +53,10 @@ export function AuthorManager({
   authors,
   dict,
   userId,
+  locale='en',
 }: AuthorManagerProps) {
+  const t=(en:string,es:string)=>locale==='es'?es:en;
+  const [statusFilter,setStatusFilter]=useState<'all'|'active'|'former'|'hidden'>('all');
   const [
     authorList,
     setAuthorList,
@@ -109,11 +113,12 @@ export function AuthorManager({
           .trim()
           .toLowerCase();
 
+      const candidates=authorList.filter(author=>statusFilter==='all'||author.bylineStatus===statusFilter);
       if (!query) {
-        return authorList;
+        return candidates;
       }
 
-      return authorList.filter(
+      return candidates.filter(
         (author) =>
           author.bylineName
             .toLowerCase()
@@ -134,6 +139,7 @@ export function AuthorManager({
     }, [
       authorList,
       search,
+      statusFilter,
     ]);
 
   const selectedAuthor =
@@ -307,10 +313,12 @@ export function AuthorManager({
     <>
       <div
         className="
-          mt-6
+          mt-3
           grid
-          gap-6
-          lg:grid-cols-[280px_minmax(0,1fr)]
+          items-start
+          gap-3
+          lg:grid-cols-[260px_minmax(0,1fr)]
+          xl:grid-cols-[300px_minmax(0,1fr)]
         "
       >
         {/* =====================================================
@@ -362,7 +370,8 @@ export function AuthorManager({
                       .value
                   )
                 }
-                placeholder="Search authors"
+                placeholder={t('Search authors','Buscar autores')}
+                aria-label={t('Search authors','Buscar autores')}
                 className="
                   h-10
                   w-full
@@ -383,11 +392,13 @@ export function AuthorManager({
                 "
               />
             </div>
+            <div className="mt-2 flex items-center gap-2"><label className="min-w-0 flex-1 text-xs font-medium text-muted-foreground">{t('Byline status','Estado de firma')}<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as typeof statusFilter)} className="mt-1 h-8 w-full rounded-lg border border-border bg-white px-2 text-xs text-deep"><option value="all">{t('All','Todos')}</option><option value="active">{t('Active','Activo')}</option><option value="former">{t('Former','Anterior')}</option><option value="hidden">{t('Hidden','Oculto')}</option></select></label><span className="self-end pb-2 text-xs tabular-nums text-muted-foreground">{filteredAuthors.length}/{authorList.length}</span></div>
           </div>
 
           <div
             className="
-              max-h-[680px]
+              max-h-[360px]
+              lg:max-h-[680px]
               overflow-y-auto
               p-2
             "
@@ -537,7 +548,7 @@ export function AuthorManager({
                     text-foreground
                   "
                 >
-                  No authors found
+                  {t('No authors found','No se encontraron autores')}
                 </p>
               </div>
             )}
@@ -558,7 +569,7 @@ export function AuthorManager({
           "
         >
           {selectedAuthor ? (
-            <div className="p-6">
+            <div className="p-3 sm:p-4">
               <div
                 className="
                   flex
@@ -566,7 +577,7 @@ export function AuthorManager({
                   gap-4
                   border-b
                   border-border
-                  pb-6
+                  pb-3
                 "
               >
                 <div
@@ -642,8 +653,9 @@ export function AuthorManager({
                 </div>
               </div>
 
-              <div className="pt-6">
+              <div className="pt-3">
                 <AuthorProfileForm
+                  locale={locale}
                   author={
                     selectedAuthor
                   }
@@ -693,8 +705,7 @@ export function AuthorManager({
                     text-muted-foreground
                   "
                 >
-                  Select an author to
-                  manage their profile.
+                  {t('Select an author to manage their profile.','Seleccione un autor para gestionar su perfil.')}
                 </p>
               </div>
             </div>
