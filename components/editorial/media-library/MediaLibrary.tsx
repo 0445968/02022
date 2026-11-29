@@ -1763,6 +1763,7 @@ export function MediaLibrary({
 
         {privateDraftsEnabled&&<PrivateDraftMediaDialog open={uploadOpen} onOpenChange={setUploadOpen} canReview={canReviewPrivate} locale={locale} restoreFocus={()=>{if(uploadTrigger.current?.isConnected)uploadTrigger.current.focus();}} onChanged={()=>void fetchMedia()}/>}
         <MediaUploadDrawer
+          locale={locale}
           open={
             uploadOpen && !privateDraftsEnabled
           }
