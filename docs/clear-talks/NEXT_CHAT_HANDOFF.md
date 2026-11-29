@@ -1,3 +1,10 @@
+# CURRENT — CT18-D11a review preflight and integration fixes; CI pending
+
+## CT18-D11a — integration preflight, quick-link lint repair and coverage
+
+D10 fbb6575a89c86d0d4d9f2b2562ac668fbfdc78d5 41/43, quality 46286612104 and Next16 46286612092 failed same React refs lint in QuickLinkEditor. Removed render-tainted ref, use busy guard and stable creation identity; revision/unique constraints remain server authority. Added all CT18 feature flags/blank secret variables to .env.example (false by default), included private article-audio object bytes in Owner Library storage chart, positive disposable two-actor reservation/finalize/review/digest/expiry/unattached-manifest SQL checks. Note test uses metadata-only synthetic Storage row, not actual audio bytes. Read-only hosted preflight: mfyxyyclygeeklvbhawi ACTIVE_HEALTHY, 28 registry entries, 7 accounts, 5 active memberships, 149 role grants, 13 stories, 2 revisions, zero Storage objects, dashboard/quick links/audio absent. No hosted writes. CT18_D11_REVIEW_CHECKPOINT.md records migration order and flag/acceptance matrix. Exact CI pending. Repository adoption needs generated CLI migration filenames (CLI unavailable in current runtime); do not fabricate or apply hosted until verified adoption and explicit recovery/isolated migration approval. Production excluded. Provider and playback keys not configured. Next: verify CI, generate/adopt candidates, obtain isolated recovery approval and install only on review; then dashboard-only UAT.
+
+---
 # CURRENT — CT18-D10 dashboard refinement; CI pending
 
 ## CT18-D10 — compact dashboard and responsive newsroom chrome

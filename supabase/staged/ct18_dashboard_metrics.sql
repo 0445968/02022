@@ -32,7 +32,7 @@ begin
    -- JSON extraction also supports the synthetic legacy fixture lacking metadata.
    with objects as (
     select bucket_id,case when (to_jsonb(o)->'metadata'->>'size') ~ '^[0-9]{1,15}$' then (to_jsonb(o)->'metadata'->>'size')::bigint else null end as bytes
-    from storage.objects o where bucket_id in ('media','media-drafts')
+    from storage.objects o where bucket_id in ('media','media-drafts','article-audio')
    ), totals as (
     select bucket_id,count(*) as object_count,count(bytes) as known_count,coalesce(sum(bytes),0) as known_bytes from objects group by bucket_id
    )

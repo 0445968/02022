@@ -1,18 +1,22 @@
 'use client';
-import {useState,useRef} from 'react';
+import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import Image from 'next/image';
 import {parseQuickLinks,parseQuickLinkCommand,type QuickLink,type QuickLinks} from '@/lib/permissions/quick-links';
 export function QuickLinkEditor({initial,locale,compact=false,onSaved}:{initial:QuickLinks;locale:'en'|'es';compact?:boolean;onSaved?:(value:QuickLinks)=>void}){
  const router=useRouter(),t=(en:string,sp:string)=>locale==='es'?sp:en;
  const [data,setData]=useState(initial),[name,setName]=useState(''),[url,setUrl]=useState(''),[logo,setLogo]=useState<string|null>(null),[scope,setScope]=useState<'personal'|'shared'>('personal'),[editing,setEditing]=useState<QuickLink|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[blocked,setBlocked]=useState(false),[confirmDelete,setConfirmDelete]=useState<string|null>(null);
- const lock=useRef(false);
- function reset(){setEditing(null);setName('');setUrl('');setLogo(null);setScope('personal');setConfirmDelete(null);}
+ // One stable creation identity per form attempt; server uniqueness and revisions
+ // prevent duplicate records even if two submit events arrive before a render.
+ const [createId,setCreateId]=useState<string|null>(null);
+ function reset(){setEditing(null);setName('');setUrl('');setLogo(null);setScope('personal');setConfirmDelete(null);setCreateId(null);}
  async function save(action:'create'|'update'|'delete',row?:QuickLink){
-  if(lock.current||blocked)return;
-  let command;try{command=parseQuickLinkCommand({action,...(row??{id:editing?.id??crypto.randomUUID(),revision:editing?.revision??0,name,url,logo,scope})});}catch{setError(t('Enter a valid HTTPS link and name.','Ingrese un enlace HTTPS válido y un nombre.'));return;}
-  lock.current=true;setBusy(true);setError('');
-  try{const r=await fetch('/api/newsroom/quick-links',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});if(!r.ok){setBlocked(r.status!==422);setError(r.status===422?t('Invalid link or limit reached.','Enlace inválido o límite alcanzado.'):t('Refresh before retrying.','Actualice antes de reintentar.'));return;}const next=parseQuickLinks(await r.json());setData(next);reset();router.refresh();onSaved?.(next);}catch{setBlocked(true);setError(t('Result uncertain. Refresh.','Resultado incierto. Actualice.'));}finally{lock.current=false;setBusy(false);}
+  if(busy||blocked)return;
+  const id=editing?.id??createId??crypto.randomUUID();
+  if(action==='create'&&!createId)setCreateId(id);
+  let command;try{command=parseQuickLinkCommand({action,...(row??{id,revision:editing?.revision??0,name,url,logo,scope})});}catch{setError(t('Enter a valid HTTPS link and name.','Ingrese un enlace HTTPS válido y un nombre.'));return;}
+  setBusy(true);setError('');
+  try{const r=await fetch('/api/newsroom/quick-links',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});if(!r.ok){setBlocked(r.status!==422);setError(r.status===422?t('Invalid link or limit reached.','Enlace inválido o límite alcanzado.'):t('Refresh before retrying.','Actualice antes de reintentar.'));return;}const next=parseQuickLinks(await r.json());setData(next);reset();router.refresh();onSaved?.(next);}catch{setBlocked(true);setError(t('Result uncertain. Refresh.','Resultado incierto. Actualice.'));}finally{setBusy(false);}
  }
  async function file(f:File|undefined){if(!f)return;if(f.type!=='image/png'||f.size>16384){setError(t('Use a PNG logo up to 16 KiB.','Use un logotipo PNG de hasta 16 KiB.'));return;}const r=new FileReader();r.onload=()=>{if(typeof r.result==='string')setLogo(r.result);};r.onerror=()=>setError(t('Logo unavailable.','Logotipo no disponible.'));r.readAsDataURL(f);}
  return <div className="space-y-4"><form onSubmit={e=>{e.preventDefault();void save(editing?'update':'create');}} className={compact?"space-y-3":"space-y-3 rounded-xl border border-border bg-white p-4"}>
