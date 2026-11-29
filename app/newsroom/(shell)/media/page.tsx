@@ -8,9 +8,11 @@ import { PrivateMediaWorkspace } from '@/components/editorial/media-library/Priv
 import { privateDraftMediaEnabled } from '@/lib/permissions/private-draft-media';
 import { resolveStaffPermissionOnServer } from '@/lib/permissions/server';
 
-export default async function MediaPage() {
+export default async function MediaPage({searchParams}:{searchParams:Promise<{search?:string;asset?:string}>}) {
   const access=scopedNewsroomEnabled()?await getWorkspaceAccess():null;
   if(access&&(!access.allowed||(!access.fullMedia&&!access.privateMedia)))redirect('/newsroom/denied');
+  const query=await searchParams;
+  const initialSearch=typeof query.search==='string'?query.search.slice(0,120):'';
   const user = await getCurrentUser();
   const locale = await newsroomLocale(user);
   const dict = getDictionary(locale);
@@ -26,7 +28,7 @@ export default async function MediaPage() {
   );
   return (
     <>
-      {(!access||access.fullMedia)?<MediaLibrary dict={dict} userId={user.id} privateDraftsEnabled={privateDraftsEnabled} canReviewPrivate={canReview} locale={locale}/>:privateDraftsEnabled&&access.privateMedia?<PrivateMediaWorkspace canReview={canReview} locale={locale}/>:null}
+      {(!access||access.fullMedia)?<MediaLibrary key={initialSearch} initialSearch={initialSearch} dict={dict} userId={user.id} privateDraftsEnabled={privateDraftsEnabled} canReviewPrivate={canReview} locale={locale}/>:privateDraftsEnabled&&access.privateMedia?<PrivateMediaWorkspace canReview={canReview} locale={locale}/>:null}
     </>
   );
 }

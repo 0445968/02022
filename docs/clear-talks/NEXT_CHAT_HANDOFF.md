@@ -1,3 +1,10 @@
+# CURRENT — CT18-D8 shared functionality; CI pending
+
+## CT18-D8 — consolidated shared functionality (search, message/status refresh)
+
+User requested larger batches; consolidated remaining work into D8 shared, D9 editorial audio/layout, D10 dashboard refinement, D11 integration/acceptance. Prior `1753afca5a76229be7c9fd9623a8a75b1212d5b4` initially 39/43 successful with 4 running and no reported failures. Added feature-gated global newsroom search (CT_NEWSROOM_GLOBAL_SEARCH_ENABLED) with 250ms debounced cancellable same-origin JSON POST, strict normalized bilingual query, bounded story candidates with exact preview authorization, full Library candidates with resource permission checks, existing scoped assignment and moderation searches, groups/partial/error states; link destinations constrained. Library links seed search filter; asset parameter not yet auto-opened. Search does not yet include private drafts, polls, authors/team, messages, calendar or full story text; bounded candidate selection can omit matches. Added authenticated no-store shell status endpoint, visible-tab 30s count/conversation refresh, focus refresh, mutation event refresh; visible inbox 15s polling with abort/lock and pause for older history or uncertain mutations. Not websocket realtime, no push. No schema changes in this batch, no hosted/production writes. Tests added for search normalization/destinations and polling guards. Prior CI and new CI require verification, plus actual authenticated browser scenarios. Remaining notification history is acknowledgement history only. D9 next audio/layout; D10 finish design and quick-link refinements; D11 controlled adoption/verification. Library image optimizer retained for dedicated Library stage.
+
+---
 # CURRENT — CT18-D7a acknowledgement history + fixture repair; CI pending
 
 ## CT18-D7a — notification acknowledgement history and messaging fixture repair

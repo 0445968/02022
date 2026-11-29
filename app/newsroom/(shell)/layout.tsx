@@ -1,3 +1,5 @@
+import {newsroomSearchEnabled} from '@/lib/services/newsroom-search';
+import {actionReceiptsEnabled} from '@/lib/services/action-notifications';
 import {directMessagesEnabled,readDirectInbox} from '@/lib/services/direct-messages';
 import {quickLinksEnabled,readQuickLinks} from '@/lib/services/quick-links';
 import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
@@ -49,6 +51,8 @@ export default async function NewsroomLayout({
   const [unread,quickLinks,messages]=await Promise.all([scoped?newsroomUnreadCounts():Promise.resolve(null),scoped&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
   return (
     <NewsroomShell
+  liveStatus={!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
+  globalSearch={!!scoped&&newsroomSearchEnabled()}
   notificationCount={unread?.total??null}
   quickLinks={quickLinks}
   conversations={messages?.conversations??null}

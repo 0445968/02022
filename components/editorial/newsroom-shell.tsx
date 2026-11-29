@@ -22,6 +22,8 @@ import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 import type {DirectConversation} from '@/lib/permissions/direct-messages';
 import type {QuickLinks} from '@/lib/permissions/quick-links';
 
+import {NewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
+
 interface NewsroomShellProps {
   dict: Dictionary;
   locale: Locale;
@@ -30,6 +32,8 @@ interface NewsroomShellProps {
   showTeamNav?: boolean;
   scopedNav?:WorkspaceNavKey[];
   notificationCount?:number|null;
+  liveStatus?:boolean;
+  globalSearch?:boolean;
   quickLinks?:QuickLinks|null;
   conversations?:DirectConversation[]|null;
   staffName?:string;
@@ -41,16 +45,16 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,conversations,
+  showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,conversations,liveStatus=false,globalSearch=false,
 }: NewsroomShellProps) {
   return (
-    <div lang={locale} className="flex h-dvh min-w-0 flex-col overflow-hidden bg-surface-subtle">
+    <NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="flex h-dvh min-w-0 flex-col overflow-hidden bg-surface-subtle">
       <DocumentLanguage locale={locale}/>
       <a href="#newsroom-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:p-3 focus:text-deep focus:ring-2 focus:ring-primary">{locale==='es'?'Ir al contenido':'Skip to content'}</a>
       <NewsroomTopBar
         dict={dict}
         locale={locale}
-        scopedNav={scopedNav} showTeamNav={showTeamNav} notificationCount={notificationCount}
+        scopedNav={scopedNav} showTeamNav={showTeamNav} notificationCount={notificationCount} globalSearch={globalSearch}
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
@@ -70,6 +74,6 @@ export function NewsroomShell({
         </main>
       </div>
       <footer className="hidden h-10 shrink-0 items-center justify-between border-t border-border bg-surface-muted px-4 text-xs text-muted-foreground lg:flex"><span>© {new Date().getUTCFullYear()} Clear Talks Enterprise</span><span>{locale==='es'?'Español':'English'}</span><span>{locale==='es'?'Redacción':'Newsroom'}</span></footer>
-    </div>
+    </div></NewsroomLiveStatus>
   );
 }

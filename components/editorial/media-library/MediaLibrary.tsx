@@ -125,6 +125,7 @@ interface MediaLibraryProps {
   dict: Dictionary;
   userId: string;
   privateDraftsEnabled?: boolean;
+  initialSearch?:string;
   canReviewPrivate?:boolean;
   locale?:Locale;
 }
@@ -216,7 +217,7 @@ export function MediaLibrary({
   dict,
   userId,
   privateDraftsEnabled = false,
-  canReviewPrivate=false,locale='en',
+  canReviewPrivate=false,locale='en',initialSearch='',
 }: MediaLibraryProps) {
   const uploadTrigger=useRef<HTMLElement|null>(null);
   function openUpload(){uploadTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setUploadOpen(true);}
@@ -276,7 +277,7 @@ export function MediaLibrary({
   const [
     search,
     setSearch,
-  ] = useState('');
+  ] = useState(initialSearch);
 
   const [
     sort,

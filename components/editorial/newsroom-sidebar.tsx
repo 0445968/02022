@@ -10,6 +10,7 @@ import type {CurrentUser,Locale} from '@/types';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 import type {DirectConversation} from '@/lib/permissions/direct-messages';
 import type {QuickLinks} from '@/lib/permissions/quick-links';
+import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {cn} from '@/lib/utils';
 type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;conversations?:DirectConversation[]|null};
 const NAV=[
@@ -43,7 +44,8 @@ function avatarUrl(value:string|null|undefined){
  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
-export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks,conversations}:Props){
+export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks,conversations:initialConversations}:Props){
+ const live=useNewsroomLiveStatus(),conversations=live?live.conversations:initialConversations;
  const pathname=usePathname(),es=locale==='es';
  const navRef=useRef<HTMLElement>(null),menuRef=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
  const [collapsed,setCollapsed]=useState(false),[menuOpen,setMenuOpen]=useState(false),[avatarFailed,setAvatarFailed]=useState(false);
