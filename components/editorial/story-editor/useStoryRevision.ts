@@ -263,6 +263,7 @@ export function useStoryRevision({
   media,
   onError,
 }: UseStoryRevisionOptions) {
+  const [revisionLoadError,setRevisionLoadError]=useState<string|null>(null);
   const [
     revisionLoaded,
     setRevisionLoaded,
@@ -286,6 +287,7 @@ export function useStoryRevision({
     useCallback(
       async (signal?:AbortSignal) => {
         if(signal?.aborted)return;
+        setRevisionLoadError(null);
         if (
           !isPublishedStory
         ) {
@@ -486,13 +488,9 @@ export function useStoryRevision({
             revisionError
           );
 
-          onError(
-            revisionError instanceof
-              Error
-              ? revisionError.message
-              : dict.common
-                  .errorDesc
-          );
+          const message=revisionError instanceof Error?revisionError.message:dict.common.errorDesc;
+          setRevisionLoadError(message);
+          onError(message);
         } finally {
           if(!signal?.aborted)setRevisionLoaded(
             true
@@ -626,6 +624,7 @@ export function useStoryRevision({
     revision,
 
     revisionLoaded,
+    revisionLoadError,
 
     hasPendingRevision,
 
