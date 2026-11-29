@@ -1028,6 +1028,9 @@ try{
       await page.waitForURL(url=>url.pathname==='/newsroom/stories'&&!url.search);
       await page.getByRole('link',{name:'CT15 assigned story',exact:true}).waitFor({state:'visible'});
       check('mobile clear filters restores full list',await page.locator('tbody tr').count()===5);
+      const filterPanel=page.locator('#story-advanced-filters');
+      if(await filterPanel.isHidden())await page.getByRole('button',{name:'Filters',exact:true}).click();
+      await filterPanel.waitFor({state:'visible'});
       const typeFilter=page.getByRole('combobox',{name:'Story type',exact:true});
       check('story type filter exposes 28 choices plus all',await typeFilter.locator('option').count()===29);
       await typeFilter.selectOption('analysis');await page.waitForURL(url=>url.searchParams.get('storyType')==='analysis');
