@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import {BatchImageOptimizer} from './BatchImageOptimizer';
+import {isOptimizableImage,type OptimizedImage} from '@/lib/services/image-optimizer';
 
 import type {
   MediaAsset,
@@ -209,6 +211,7 @@ export function MediaUploadDrawer({
   onClose,
   onUploaded,
 }: MediaUploadDrawerProps) {
+  const [pendingImages,setPendingImages]=useState<File[]>([]);
   const inputRef =
     useRef<HTMLInputElement | null>(
       null
@@ -348,10 +351,11 @@ export function MediaUploadDrawer({
     incomingFiles:
       FileList | File[]
   ) {
-    const files =
-      Array.from(
-        incomingFiles
-      );
+    if(uploading||pendingImages.length){setBatchError('Confirm or discard the current image batch first.');return;}
+    const files = Array.from(incomingFiles);
+    const optimize=files.filter(isOptimizableImage);
+    if(optimize.length>20){setBatchError('Select up to 20 images per batch.');return;}
+    if(optimize.length)setPendingImages(optimize);
 
     if (
       files.length === 0
@@ -377,10 +381,7 @@ export function MediaUploadDrawer({
           )
       );
 
-    const supported =
-      files.filter(
-        isSupportedFile
-      );
+    const supported = files.filter(file=>isSupportedFile(file)&&!isOptimizableImage(file));
 
     if (
       unsupported.length >
@@ -463,6 +464,11 @@ export function MediaUploadDrawer({
   /* ======================================================= */
   /* REMOVE */
   /* ======================================================= */
+
+  function acceptOptimized(results:OptimizedImage[]){
+    const additions:MediaUploadItem[]=results.map(optimized=>({id:createQueueId(),file:optimized.file,optimized,previewUrl:createPreviewUrl(optimized.file),status:'queued',progress:0,error:null}));
+    setItems(current=>[...current,...additions]);setPendingImages([]);setBatchError(null);setUploadComplete(false);
+  }
 
   function removeItem(
     id: string
@@ -589,13 +595,21 @@ export function MediaUploadDrawer({
 
         formData.append(
           'title',
-          stripExtension(
-            item.file.name
-          )
+          item.optimized?.metadata.headline || stripExtension(item.optimized?.originalName ?? item.file.name)
         );
+        if(item.optimized){
+          const o=item.optimized,m=o.metadata;
+          formData.append('originalFileName',o.originalName);
+          formData.append('width',String(o.width));formData.append('height',String(o.height));
+          formData.append('caption',m.caption);
+          formData.append('photographer',m.photographer);
+          formData.append('credit',m.credit);
+          formData.append('copyrightHolder',m.copyrightHolder);
+          formData.append('sourceName',m.sourceName);
+        }
 
         if (
-          defaults.photographer.trim()
+          !item.optimized && defaults.photographer.trim()
         ) {
           formData.append(
             'photographer',
@@ -604,7 +618,7 @@ export function MediaUploadDrawer({
         }
 
         if (
-          defaults.credit.trim()
+          !item.optimized && defaults.credit.trim()
         ) {
           formData.append(
             'credit',
@@ -613,7 +627,7 @@ export function MediaUploadDrawer({
         }
 
         if (
-          defaults.copyrightHolder.trim()
+          !item.optimized && defaults.copyrightHolder.trim()
         ) {
           formData.append(
             'copyrightHolder',
@@ -622,7 +636,7 @@ export function MediaUploadDrawer({
         }
 
         if (
-          defaults.sourceName.trim()
+          !item.optimized && defaults.sourceName.trim()
         ) {
           formData.append(
             'sourceName',
@@ -803,7 +817,7 @@ export function MediaUploadDrawer({
     if (
       queued.length ===
       0 ||
-      uploading
+      uploading || pendingImages.length>0
     ) {
       return;
     }
@@ -1399,6 +1413,7 @@ export function MediaUploadDrawer({
               />
             </div>
 
+            {pendingImages.length>0&&<BatchImageOptimizer files={pendingImages} defaults={{photographer:defaults.photographer,credit:defaults.credit,copyrightHolder:defaults.copyrightHolder,sourceName:defaults.sourceName}} onUploadReady={acceptOptimized} onDiscard={()=>setPendingImages([])}/>}
             {/* ============================================= */}
             {/* ERROR */}
             {/* ============================================= */}
@@ -2011,7 +2026,7 @@ export function MediaUploadDrawer({
               disabled={
                 pendingCount ===
                   0 ||
-                uploading
+                uploading || pendingImages.length>0
               }
               className="
                 inline-flex
