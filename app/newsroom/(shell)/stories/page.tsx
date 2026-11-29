@@ -54,7 +54,7 @@ export default async function StoriesPage(props: PageProps) {
 
   const accessLevel=(['public','registered','subscriber','premium'] as const).find(v=>v===searchParams.access)??'all';
   const typeEnabled=storyTypesEnabled();const storyType=typeEnabled&&isStoryType(searchParams.storyType)?searchParams.storyType:'all';
-  const [storiesResult, categories, authors] = await Promise.all([
+  const [storiesResult, categories, authors, calendarAvailable] = await Promise.all([
     listStories({
       page,
       perPage: 20,
@@ -69,10 +69,11 @@ export default async function StoriesPage(props: PageProps) {
     }),
     getCategories({ includeInactive: true }),
     getAuthors(),
+    canEnterEditorialCalendar(),
   ]);
 
   let publicationQueue:StoryQueueDisplay=null;
-  if(await canEnterEditorialCalendar()){
+  if(calendarAvailable){
     try{publicationQueue=storiesResult.items.length?await readStoryPublicationQueue(storiesResult.items.map(s=>s.id)):{asOf:new Date().toISOString(),items:[]};}
     catch{publicationQueue='unavailable';}
   }

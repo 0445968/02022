@@ -913,6 +913,8 @@ export interface StoryWithRelations {
  */
 export interface StoryListItem {
   storyType?: StoryType;
+  /** Bounded matching snippet from an authorized summary; omitted outside search. */
+  searchSummary?:string;
   id: string;
 
   slug: string;

@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {PrivateUploadQuota} from '@/lib/permissions/private-upload-quota';
 import type {Locale} from '@/types';
 import { CheckCircle2, Eye, RefreshCw, UploadCloud, XCircle } from 'lucide-react';
@@ -20,6 +20,8 @@ export function PrivateDraftMediaPanel({canReview,locale='en',onBusyChange,onCha
   const [quota,setQuota]=useState<PrivateUploadQuota|null>(null);
   const [drafts,setDrafts]=useState<Draft[]>([]);
   const [file,setFile]=useState<File|null>(null);
+  const [dragging,setDragging]=useState(false);
+  const uploadInput=useRef<HTMLInputElement>(null);
   const [selected,setSelected]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<string|null>(null);
@@ -46,6 +48,7 @@ export function PrivateDraftMediaPanel({canReview,locale='en',onBusyChange,onCha
     return ()=>{clearTimeout(timer);controller.abort();};
   },[refresh]);
 
+  function chooseFile(next:File|null){if(busy)return;setError(null);if(!next){setFile(null);return;}if(!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(next.type)){setFile(null);setError(es?'Selecciona una imagen compatible.':'Choose a supported image.');return;}setFile(next);}
   async function upload(){
     if(!file||!quota||quota.remainingSlots===0||file.size>quota.maxFileBytes)return;
     setBusy(true);onBusyChange?.(true);setError(null);setNotice(null);
@@ -111,10 +114,16 @@ export function PrivateDraftMediaPanel({canReview,locale='en',onBusyChange,onCha
       <p className="mt-2 text-xs text-muted-foreground">{quota.maxSlots===null?(es?'Sin límite editorial acumulado. Máximo 10 MiB por archivo; siguen vigentes las verificaciones y los límites del proveedor.':'No cumulative editorial cap. Maximum 10 MiB per file; validation and provider limits still apply.'):es?`${quota.remainingSlots} cargas disponibles. Máximo 10 MiB por archivo. Las reservas y los originales retenidos cuentan para el cupo.`:`${quota.remainingSlots} uploads remaining. Maximum 10 MiB per file. Reserved paths and retained originals count toward the allowance.`}</p>
       {quota.remainingSlots===0&&<p role="status" className="mt-2 text-xs">{es?'Cupo agotado. Solicite una revisión del almacenamiento.':'Allowance exhausted. Request a storage review.'}</p>}
     </div>}
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <label htmlFor="ct-private-upload" className="text-sm">Private image</label>
-      <input id="ct-private-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-        className="max-w-full text-sm" onChange={e=>setFile(e.target.files?.[0]??null)}/>
+    <div className="mb-4 space-y-3">
+      <div onDragOver={e=>{e.preventDefault();if(!busy)setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);if(!busy)chooseFile(e.dataTransfer.files[0]??null);}} className={"relative flex min-h-[16rem] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-5 text-center "+(dragging?"border-primary bg-primary/10":"border-border bg-surface-muted/50")}>
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><UploadCloud size={26}/></span>
+        <label htmlFor="ct-private-upload" className="text-base font-semibold text-deep">{es?'Imagen privada':'Private image'}</label>
+        <p className="text-sm text-muted-foreground">{es?'Arrastra una imagen aquí o selecciona un archivo.':'Drag an image here or choose a file.'}</p>
+        <input ref={uploadInput} id="ct-private-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={busy}
+          className="sr-only" onChange={e=>{chooseFile(e.target.files?.[0]??null);e.target.value='';}}/>
+        <button type="button" disabled={busy} onClick={()=>uploadInput.current?.click()} className="rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{es?'Elegir archivo':'Choose file'}</button>
+        {file&&<p className="max-w-full break-all text-sm font-medium text-deep">{file.name} · {(file.size/1024).toFixed(0)} KB</p>}
+      </div>
       <button type="button" className={button} disabled={!file||busy||!quota||quota.remainingSlots===0||file.size>quota.maxFileBytes} onClick={()=>void upload()}>
         <UploadCloud size={16}/> Upload privately
       </button>

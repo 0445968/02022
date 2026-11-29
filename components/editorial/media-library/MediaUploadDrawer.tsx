@@ -1254,7 +1254,7 @@ export function MediaUploadDrawer({
               className={cn(
                 `
                   flex
-                  min-h-[220px]
+                  min-h-[300px]
                   flex-col
                   items-center
                   justify-center

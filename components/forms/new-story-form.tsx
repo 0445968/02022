@@ -4,6 +4,7 @@ import {
   useState,
 } from 'react';
 import Link from 'next/link';
+import {STORY_TYPES,DEFAULT_STORY_TYPE,isStoryType,type StoryType} from '@/lib/permissions/story-types';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -22,14 +23,16 @@ interface NewStoryFormProps {
   dict: Dictionary;
   locale: Locale;
   defaultAuthorId: string;
+  storyTypesEnabled?:boolean;
 }
 
 export function NewStoryForm({
   dict,
   locale,
-  defaultAuthorId,
+  defaultAuthorId,storyTypesEnabled=false,
 }: NewStoryFormProps) {
   const router = useRouter();
+  const [storyType,setStoryType]=useState<StoryType>(DEFAULT_STORY_TYPE);
 
   const [
     headline,
@@ -97,7 +100,7 @@ export function NewStoryForm({
                 trimmedHeadline,
 
               language,
-
+              ...(storyTypesEnabled?{storyType}:{}),
               authorId:
                 defaultAuthorId,
             }),
@@ -199,8 +202,8 @@ export function NewStoryForm({
           "
         >
           {locale === 'es'
-            ? 'Define el titular y el idioma antes de crear el borrador. Podrás seguir editando todo dentro del editor.'
-            : 'Set the headline and language before creating the draft. You can continue editing everything inside the story editor.'}
+            ? 'Define el titular, el idioma y el tipo de artículo antes de crear el borrador. Podrás seguir editando todo dentro del editor.'
+            : 'Set the headline, language and story format before creating the draft. You can continue editing everything inside the story editor.'}
         </p>
       </div>
 
@@ -367,6 +370,7 @@ export function NewStoryForm({
           </select>
         </div>
 
+        {storyTypesEnabled&&<fieldset className="space-y-2"><legend className="text-sm font-semibold text-deep">{locale==='es'?'Tipo de artículo':'Story type'}</legend><select id="new-story-type" aria-label={locale==='es'?'Tipo de artículo':'Story type'} value={storyType} disabled={isCreating} onChange={e=>{if(isStoryType(e.target.value))setStoryType(e.target.value);}} className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring">{STORY_TYPES.map(([key,en,es])=><option key={key} value={key}>{locale==='es'?es:en}</option>)}</select><p className="text-xs text-muted-foreground">{locale==='es'?'Puedes cambiar el tipo en el editor.':'You can change the format in the editor.'}</p></fieldset>}
         {/* Actions */}
         <div
           className="

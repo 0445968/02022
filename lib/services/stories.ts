@@ -1,3 +1,4 @@
+import {normalizeStorySearch,storySearchSnippet} from '@/lib/permissions/story-search';
 import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import {createDataClient} from '@/lib/db/supabase-data';
 import {readPublicBylines,safePublishedBody} from '@/lib/services/public-editorial-media';
@@ -879,6 +880,7 @@ export async function listStories(
     (page - 1) *
     perPage;
 
+  const term=normalizeStorySearch(params.search??'');
   let query =
     supabase
       .from('stories')
@@ -888,6 +890,7 @@ export async function listStories(
           slug,
           headline,
           short_title,
+          ${term?'summary,':''}
           ${storyTypesEnabled()?'story_type,':''}
           language,
           status,
@@ -918,7 +921,7 @@ export async function listStories(
       );
 
   // Search text, not PostgREST filter grammar. Preserve Unicode letters/numbers.
-  const term=params.search?.normalize('NFC').slice(0,160).replace(/[^\p{L}\p{N}\p{M}\s'\-]/gu,' ').replace(/\s+/g,' ').trim();
+  
   if(term)query=query.or(`headline.ilike.%${term}%,summary.ilike.%${term}%,slug.ilike.%${term}%`);
   if(storyTypesEnabled()&&isStoryType(params.storyType))query=query.eq('story_type',params.storyType);
   if(params.accessLevel&&params.accessLevel!=='all')query=query.eq('access_level',params.accessLevel);
@@ -1108,6 +1111,7 @@ export async function listStories(
             r.headline as string,
 
           storyType:storyTypesEnabled()&&isStoryType(r.story_type)?r.story_type:undefined,
+          searchSummary:term&&typeof r.summary==='string'?storySearchSnippet(r.summary,term):undefined,
           shortTitle:
             (r.short_title as
               | string
@@ -1902,6 +1906,7 @@ export async function getRelatedStories(
 // --------------------------------------------------
 
 export interface CreateStoryInput {
+  storyType?:StoryType;
   headline?: string;
   language?: StoryLanguage;
   authorId?: string;
@@ -1922,6 +1927,7 @@ export async function createStory(
   const supabase =
     await getDataClient();
 
+  if(input.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(input.storyType)))return null;
   const headline =
     input.headline?.trim() ??
     '';
@@ -1974,7 +1980,7 @@ export async function createStory(
     .from('stories')
     .insert({
       slug,
-
+      ...(input.storyType!==undefined?{story_type:input.storyType}:{}),
       headline,
 
       language:

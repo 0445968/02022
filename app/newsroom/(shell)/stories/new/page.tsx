@@ -1,3 +1,4 @@
+import {storyTypesEnabled} from '@/lib/permissions/story-types';
 import {redirect} from 'next/navigation';
 import {canStartWriterDraft} from '@/lib/services/writer-drafts';
 import {getWorkspaceAccess,scopedNewsroomEnabled,requireWorkspacePage,newsroomLocale} from '@/lib/services/newsroom-workspace';
@@ -15,5 +16,5 @@ export default async function NewStoryPage() {
 
   if (!user) return null;
 
-  return <NewStoryForm dict={dict} locale={locale} defaultAuthorId={user.id} />;
+  return <NewStoryForm dict={dict} locale={locale} defaultAuthorId={user.id} storyTypesEnabled={storyTypesEnabled()} />;
 }
