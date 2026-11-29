@@ -131,6 +131,7 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
    }
   }
   function goToPage(p: number) {
+    if(timer.current||pending)return;
     updateFilter('page',String(p));
   }
 
@@ -178,7 +179,7 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
           <button type="button" onClick={()=>setSettingsOpen(v=>!v)} aria-expanded={settingsOpen} className="inline-flex h-9 items-center gap-2 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-surface-muted"><Settings2 size={15}/>{es?'Columnas':'Columns'}</button>
           {hasFilters&&<button type="button" onClick={()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;intendedParams.current='';setSearchInput('');startTransition(()=>router.push('/newsroom/stories',{scroll:false}));}} className="h-9 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{es?'Limpiar filtros':'Clear filters'}</button>}
         </div></div>
-        <div id="story-advanced-filters" hidden={!advancedFiltersOpen} className="grid min-w-0 grid-cols-2 gap-2 rounded-xl border border-border bg-surface-muted/40 p-2 sm:grid-cols-3 xl:grid-cols-5">
+        <div id="story-advanced-filters" className={advancedFiltersOpen?"grid min-w-0 grid-cols-2 gap-2 rounded-xl border border-border bg-surface-muted/40 p-2 sm:grid-cols-3 xl:grid-cols-5":"hidden"}>
           <FilterSelect
             label={dict.stories.filterAuthor}
             value={currentFilters.authorId}
