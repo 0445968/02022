@@ -2,6 +2,16 @@
 -- Not a forward migration. SECURITY INVOKER; retains table RLS.
 -- The live legacy function already has WHERE true; the repository's last
 -- legacy definition lost that correction. Use an explicit bounded predicate.
+do $ct19_preflight$
+begin
+ if to_regclass('public.staff_memberships') is not null
+   or nullif(current_setting('ct19.approved_owner_id',true),'') is null
+   or not exists(select 1 from public.profiles p where p.id=nullif(current_setting('ct19.approved_owner_id',true),'')::uuid and p.is_editor)
+   or (select count(*) from public.profiles where is_editor or is_author)<>1
+   or not exists(select 1 from pg_policies where schemaname='public' and tablename='homepage_slots' and policyname='ct19_owner_insert')
+ then raise exception 'CT19 homepage publisher requires the approved legacy owner lock in the same transaction';end if;
+end;
+$ct19_preflight$;
 create or replace function public.publish_homepage_layout(p_selections jsonb,p_user_id uuid default null)
 returns void language plpgsql security invoker set search_path='' as $ct19_home$
 declare inserted_count integer;
