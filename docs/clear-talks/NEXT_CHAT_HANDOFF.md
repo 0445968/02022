@@ -1,3 +1,12 @@
+# CURRENT — CT20-A UI refinement; recovery deferred
+
+## CT20-A — UI refinement resumed (2026-11-29)
+
+User explicitly deferred full local production-backup recovery and production cutover to finish UI refinement. Last verified release bf9e7d79462c95e188f29d96f7fc2051fbc64614 44/44; preserve as immutable checkpoint, not a claim for current HEAD. Backup collected roles/schema/data, 22 media objects 24,899,289 bytes; backup receipt 2026-11-29T20:22:19Z, 23 stories, 18 published, 43 versions, 5 revisions, 4 Auth accounts, 21 homepage slots, 1 draft. Owner identity confirmed privately; no account changes. Recovery v10 --preflight-only passed 33 COPY tables, 342 import columns, 324 supported simple reference definitions, known OAuth fields verified. No full restore; resume v10 full offline local restore only when requested. No production changes or authorization; backup must be fresh at actual cutover.
+
+CT20-A consolidated dashboard/sidebar/Stories: owner-launch dashboard now displays six latest legacy stories using actual authorized listStories in parallel with counts, status/language/revision badges and real quick actions for story creation/drafts/Library/Page Editor, scoped actions derive from current access. Suppresses duplicate secondary details in owner-only mode; no invented metrics. Removed empty utility rail in owner mode, narrower sidebar with retained collapse in header, bottom avatar/account and independent scroll unchanged. Stories compact status/language/sort controls, advanced filter disclosure with active count, clear search action, rounded controls, coordinated intended URL state and stale-page guard; existing drag reordering, local prefs and search highlighting retained. No database schema, fonts or public branding changes. Commits 3a67db7 through fd72ffe. Extended source regression and owner-browser test; CI pending. Need exact HEAD verification and user visual review. Owner-launch UI only active with CT_OWNER_LAUNCH_MODE; current advanced isolated hosted preview flags were not changed, so do not claim preview displays owner launch. Next consolidate Library/optimizer UI, Authors, editor and Page Editor refinements; review visual feedback before public/mobile polish. Team work deferred. No production deploy, DB mutations or hosted configuration changes. Notify user of CI external wait, not asynchronous chat work.
+
+---
 # CURRENT — CT19-D2 revision initialization and acceptance repair; exact-head CI pending
 
 ## CT19-D2 — published editor initialization, revision recovery, browser acceptance
