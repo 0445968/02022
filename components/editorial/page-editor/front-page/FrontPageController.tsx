@@ -1548,13 +1548,13 @@ function FrontPageActionBar({
       className="
         flex
         flex-col
-        gap-3
+        gap-2
         border-b
         border-border
         bg-white
-        px-4
-        py-3
-        sm:px-6
+        px-3
+        py-2
+        sm:px-4
         lg:flex-row
         lg:items-center
         lg:justify-between
@@ -1644,12 +1644,13 @@ function FrontPageActionBar({
           <p
             className="
               mt-0.5
-              truncate
               text-[11px]
               text-muted-foreground
             "
+            role="status"
           >
-            {lastSavedAt
+            {saveStatus==='saving'?(locale==='es'?'Guardando borrador…':'Saving draft…'):saveStatus==='error'?(locale==='es'?'No se pudo confirmar el guardado.':'Draft save could not be confirmed.'):saveStatus==='saved'?(locale==='es'?'Borrador guardado.':'Draft saved.'):null}{saveStatus==='saved'&&lastSavedAt?' · ':''}
+            {saveStatus==='saving'||saveStatus==='error'||(saveStatus==='saved'&&!lastSavedAt)?null:lastSavedAt
               ? `${
                   locale ===
                   'es'
