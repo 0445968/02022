@@ -11,6 +11,8 @@ import Link from 'next/link';
 
 import {
   useEffect,
+  useRef,
+  useCallback,
   useState,
 } from 'react';
 
@@ -74,6 +76,8 @@ export function Header({
     setSearchOpen,
   ] = useState(false);
 
+  const searchTrigger=useRef<HTMLButtonElement>(null);
+  const closeSearch=useCallback(()=>{setSearchOpen(false);searchTrigger.current?.focus({preventScroll:true});},[]);
   const [editionDate,setEditionDate]=useState<string>('');
   useEffect(()=>{const update=()=>setEditionDate(new Intl.DateTimeFormat(locale==='es'?'es-CO':'en-US',{timeZone:'America/Bogota',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date()));const first=window.setTimeout(update,0),interval=window.setInterval(update,60_000);return()=>{window.clearTimeout(first);window.clearInterval(interval);};},[locale]);
 
@@ -199,6 +203,7 @@ export function Header({
           >
             {/* Search */}
             <button
+              ref={searchTrigger}
               type="button"
               onClick={
                 toggleSearch
@@ -320,11 +325,7 @@ export function Header({
           locale={
             locale
           }
-          onClose={() =>
-            setSearchOpen(
-              false
-            )
-          }
+          onClose={closeSearch}
         />
       </header>
 
