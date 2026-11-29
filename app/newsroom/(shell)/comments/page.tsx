@@ -1,3 +1,6 @@
+import {getPublishedStoryBySlug} from '@/lib/services/stories';
+import {ArticleBody} from '@/components/editorial/article/ArticleBody';
+import Image from 'next/image';
 import {notFound,redirect} from 'next/navigation';
 import {getCurrentUser} from '@/lib/auth/session';
 import {newsroomLocale} from '@/lib/services/newsroom-workspace';
@@ -36,6 +39,11 @@ export default async function CommentsPage(
  catch(e){if(e instanceof DraftHttpError&&[403,404].includes(e.status))notFound();
   return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'No se pudieron cargar los comentarios. Actualice la página.':'Unable to load comments. Refresh the page.'}</p>;}
  if(detail&&storyId&&detail.comment.storyId!==storyId)notFound();
+ // Only the public path from the authorized moderation projection is eligible.
+ // Do not use an editorial story lookup or return private drafts/restricted body text.
+ const preview=article?.publicPath?await getPublishedStoryBySlug(article.publicPath.split('/').pop()!).catch(()=>null):null;
+ const publishedPreview=preview&&article&&preview.id===article.storyId&&preview.accessLevel==='public'&&preview.language===article.language?preview:null;
+ const articlePreview=publishedPreview?<div className="min-w-0 space-y-4"><h3 className="break-words font-headline text-2xl font-bold leading-tight text-deep">{publishedPreview.headline}</h3>{publishedPreview.featuredImage&&<Image src={publishedPreview.featuredImage.url} alt={publishedPreview.featuredImage.altText??''} width={640} height={360} unoptimized className="h-auto w-full rounded-xl object-cover"/>}{publishedPreview.summary&&<p className="break-words text-sm font-medium text-muted-foreground">{publishedPreview.summary}</p>}<div className="min-w-0 break-words [&_.article-body]:text-sm"><ArticleBody body={publishedPreview.body}/></div></div>:null;
  const canOpenReports=await canEnterReportManagement();
  let returnReportHref:string|null=null;
  const reportId=searchParams.reportId;
@@ -46,5 +54,5 @@ export default async function CommentsPage(
   if(report?.report.commentId===detail.comment.id&&report.report.storyId===detail.comment.storyId)
    returnReportHref='/newsroom/reports?'+new URLSearchParams({status:'all',storyId:report.report.storyId,reportId}).toString();
  }
- return <CommentsWorkspace key={JSON.stringify([status,storyId,q,page,id,returnReportHref,view])} view={view} articles={articles} article={article} bulkEnabled={bulkModerationEnabled()} initial={data} initialDetail={detail} canOpenReports={canOpenReports} returnReportHref={returnReportHref} status={status} storyId={storyId} query={q} page={page} locale={locale}/>;
+ return <CommentsWorkspace key={JSON.stringify([status,storyId,q,page,id,returnReportHref,view])} view={view} articles={articles} article={article} articlePreview={articlePreview} bulkEnabled={bulkModerationEnabled()} initial={data} initialDetail={detail} canOpenReports={canOpenReports} returnReportHref={returnReportHref} status={status} storyId={storyId} query={q} page={page} locale={locale}/>;
 }

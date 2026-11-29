@@ -1,3 +1,6 @@
+'use client';
+import {usePathname} from 'next/navigation';
+import {localizedPath} from '@/lib/i18n/config';
 import {
   ChevronDown,
 } from 'lucide-react';
@@ -24,6 +27,8 @@ interface DesktopNavProps {
 }
 
 const PRIMARY_KEYS = [
+  'latest',
+  'news',
   'sanAndres',
   'oldProvidence',
   'sports',
@@ -35,6 +40,8 @@ const PRIMARY_KEYS = [
 ];
 
 const MORE_KEYS = [
+  'saintCatalina',
+  'raizal',
   'environment',
   'business',
   'health',
@@ -58,22 +65,22 @@ function getPrimaryVisibilityClass(
 ) {
   switch (key) {
     case 'world':
-      return 'hidden 2xl:inline-flex';
+      return 'hidden min-[1700px]:inline-flex';
 
     case 'caribbean':
-      return 'hidden min-[1450px]:inline-flex';
+      return 'hidden min-[1570px]:inline-flex';
 
     case 'colombia':
-      return 'hidden min-[1360px]:inline-flex';
+      return 'hidden min-[1460px]:inline-flex';
 
     case 'opinion':
-      return 'hidden min-[1280px]:inline-flex';
+      return 'hidden min-[1360px]:inline-flex';
 
     case 'politics':
-      return 'hidden min-[1200px]:inline-flex';
+      return 'hidden min-[1260px]:inline-flex';
 
     case 'sports':
-      return 'hidden min-[1120px]:inline-flex';
+      return 'hidden min-[1160px]:inline-flex';
 
     default:
       return 'inline-flex';
@@ -93,23 +100,25 @@ function getMoreVisibilityClass(
 ) {
   switch (key) {
     case 'world':
-      return '2xl:hidden';
+      return 'min-[1700px]:hidden';
 
     case 'caribbean':
-      return 'min-[1450px]:hidden';
+      return 'min-[1570px]:hidden';
 
     case 'colombia':
-      return 'min-[1360px]:hidden';
+      return 'min-[1460px]:hidden';
 
     case 'opinion':
-      return 'min-[1280px]:hidden';
+      return 'min-[1360px]:hidden';
 
     case 'politics':
-      return 'min-[1200px]:hidden';
+      return 'min-[1260px]:hidden';
 
     case 'sports':
-      return 'min-[1120px]:hidden';
+      return 'min-[1160px]:hidden';
 
+    case 'latest':
+    case 'news':
     case 'sanAndres':
     case 'oldProvidence':
       return 'hidden';
@@ -130,13 +139,7 @@ export function DesktopNav({
       locale
     );
 
-  const primary =
-    all.filter(
-      (item) =>
-        PRIMARY_KEYS.includes(
-          item.key
-        )
-    );
+  const primary = PRIMARY_KEYS.map(key=>all.find(item=>item.key===key)).filter((item):item is NavItem=>!!item);
 
   const standardMore =
     all.filter(
@@ -163,6 +166,7 @@ export function DesktopNav({
         items-center
       "
     >
+      <NavLink item={{key:'home',label:locale==='es'?'Inicio':'Home',href:localizedPath(locale,'/')}} className="inline-flex"/>
       {primary.map(
         (item) => (
           <NavLink
@@ -367,8 +371,10 @@ function NavLink({
   item: NavItem;
   className?: string;
 }) {
+  const pathname=usePathname();
+  const active=pathname===item.href;
   return (
-    <Link
+    <Link aria-current={active?'page':undefined}
       href={
         item.href
       }
@@ -385,6 +391,7 @@ function NavLink({
         focus-visible:outline-none
         focus-visible:ring-2
         focus-visible:ring-ring
+        border-b-2 ${active?'border-deep text-deep':'border-transparent'}
         ${className}
       `}
     >

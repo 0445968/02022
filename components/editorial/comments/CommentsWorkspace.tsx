@@ -1,4 +1,5 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import {useState,useRef,useEffect} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -11,7 +12,7 @@ import {availableCommentActions,commentQueueHref} from '@/lib/permissions/commen
 const btn='inline-flex items-center justify-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50';
 const filters:ModerationFilter[]=['pending','reported','published','hidden','deleted','all'];
 const icons={approve:Check,hide:EyeOff,restore:RotateCcw,remove:Trash2};
-export function CommentsWorkspace({initial,status,storyId,query,page,locale,initialDetail=null,canOpenReports=false,returnReportHref=null,bulkEnabled=false,view='article',articles=null,article=null}:{initial:ModerationPage;view?:'article'|'comments';articles?:CommentArticlesPage|null;article?:CommentArticle|null;bulkEnabled?:boolean;initialDetail?:ModerationDetail|null;canOpenReports?:boolean;returnReportHref?:string|null;status:ModerationFilter;storyId:string|null;query:string;page:number;locale:Locale}){
+export function CommentsWorkspace({initial,status,storyId,query,page,locale,initialDetail=null,canOpenReports=false,returnReportHref=null,bulkEnabled=false,view='article',articles=null,article=null,articlePreview=null}:{initial:ModerationPage;view?:'article'|'comments';articles?:CommentArticlesPage|null;article?:CommentArticle|null;articlePreview?:React.ReactNode;bulkEnabled?:boolean;initialDetail?:ModerationDetail|null;canOpenReports?:boolean;returnReportHref?:string|null;status:ModerationFilter;storyId:string|null;query:string;page:number;locale:Locale}){
  const es=locale==='es',router=useRouter();
  const queueHref=(filter:ModerationFilter,id:string|null,q:string,p=0)=>commentQueueHref(filter,id,q,p,view);
  const articleHref=(id:string)=>commentQueueHref('all',id,'',0,'article');
@@ -22,7 +23,8 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
  const [bulk,setBulk]=useState<Record<string,number>>({}),[bulkAction,setBulkAction]=useState<ModerationAction|null>(null),[bulkReason,setBulkReason]=useState(''),[bulkConfirm,setBulkConfirm]=useState(false),[bulkBlocked,setBulkBlocked]=useState(false);
  const bulkItems=initial.items.filter(i=>bulk[i.id]===i.revision&&i.canModerate);
  const bulkCount=Object.keys(bulk).length,bulkCurrent=bulkItems.length===bulkCount,targets=bulkCurrent?bulkActions(bulkItems):[];
- const request=useRef<AbortController|null>(null),inFlight=useRef(false);
+ const request=useRef<AbortController|null>(null),inFlight=useRef(false),detailPanel=useRef<HTMLElement>(null);
+ useEffect(()=>{if(selected&&detail){detailPanel.current?.focus({preventScroll:true});detailPanel.current?.scrollIntoView({block:'nearest'});}},[selected,detail?.comment.id]);
  useEffect(()=>()=>request.current?.abort(),[]);
  const labels:Record<ModerationFilter,string>=es?{pending:'Pendientes',reported:'Denunciados',published:'Publicados',hidden:'Ocultos',deleted:'Eliminados',all:'Todos'}:{pending:'Pending',reported:'Reported',published:'Published',hidden:'Hidden',deleted:'Removed',all:'All'};
  const decisions:Record<ModerationAction,string>=es?{approve:'Aprobar',hide:'Ocultar',restore:'Restaurar',remove:'Eliminar'}:{approve:'Approve',hide:'Hide',restore:'Restore',remove:'Remove'};
@@ -31,7 +33,7 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
  function clearBulk(){setBulk({});setBulkAction(null);setBulkReason('');setBulkConfirm(false);}
  function toggleBulk(id:string,revision:number,checked:boolean){if(inFlight.current||bulkBlocked)return;setBulk(old=>{const next={...old};if(checked)next[id]=revision;else delete next[id];return next;});setBulkAction(null);setBulkConfirm(false);}
  function clearAction(){setAction(null);setReason('');setConfirm(false);}
- async function open(id:string){
+ async function open(id:string,requestedAction:ModerationAction|null=null){
   if(inFlight.current)return;
   request.current?.abort();
   const controller=new AbortController();request.current=controller;
@@ -40,7 +42,7 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
    const r=await fetch('/api/newsroom/comments?commentId='+encodeURIComponent(id),{cache:'no-store',signal:controller.signal});
    if(!r.ok)throw Error();
    const parsed=parseModerationDetail(await r.json(),id);
-   if(!controller.signal.aborted)setDetail(parsed);
+   if(!controller.signal.aborted){setDetail(parsed);if(requestedAction&&availableCommentActions(parsed.comment).includes(requestedAction))setAction(requestedAction);}
   }catch{if(!controller.signal.aborted)setError(es?'No se pudo cargar el comentario. Actualice o seleccione otro.':'Unable to load comment. Refresh or select another.');}
  }
  function close(){if(inFlight.current)return;request.current?.abort();setSelected(null);setDetail(null);clearAction();setError('');setBlocked(false);}
@@ -84,10 +86,10 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
   <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
    <div><h1 className="font-headline text-2xl font-bold text-deep">{es?'Comentarios':'Comments'}</h1>
    <p className="mt-1 text-sm text-muted-foreground">{es?'Modere comentarios de lectores según sus permisos vigentes.':'Manage reader comments within your current permissions.'}</p></div>
-   <div className="flex flex-wrap gap-2">{canOpenReports&&<Link onClick={guardNavigation} prefetch={false} className={btn} href={returnReportHref??('/newsroom/reports'+(storyId?'?storyId='+encodeURIComponent(storyId):''))}>{returnReportHref?(es?'Volver a la denuncia':'Back to report'):(es?'Denuncias':'Reports')}</Link>}
-   <button type="button" disabled={busy} className={btn} onClick={refresh}><RefreshCw className="h-4 w-4" aria-hidden/>{es?'Actualizar':'Refresh'}</button></div>
+   <NewsroomToolbarActions><div className="mt-2 flex flex-wrap gap-2">{canOpenReports&&<Link onClick={guardNavigation} prefetch={false} className={btn} href={returnReportHref??('/newsroom/reports'+(storyId?'?storyId='+encodeURIComponent(storyId):''))}>{returnReportHref?(es?'Volver a la denuncia':'Back to report'):(es?'Denuncias':'Reports')}</Link>}
+   <button type="button" disabled={busy} className={btn} onClick={refresh}><RefreshCw className="h-4 w-4" aria-hidden/>{es?'Actualizar':'Refresh'}</button></div></NewsroomToolbarActions>
   </header>
-  <div className="sticky top-0 z-10 space-y-2 rounded-lg border border-border bg-white p-2"><nav className="flex flex-wrap gap-1" aria-label={es?'Vista de comentarios':'Comment view'}>{(['article','comments'] as const).map(v=><Link key={v} onClick={guardNavigation} href={commentQueueHref('all',null,query,0,v)} prefetch={false} aria-current={view===v?'page':undefined} className={view===v?'rounded-md bg-deep px-3 py-2 text-sm font-semibold text-white':btn}>{v==='article'?(es?'Por artículo':'Article view'):(es?'Comentarios':'Comments view')}</Link>)}</nav><nav className="flex flex-wrap gap-2" aria-label={es?'Estados de comentarios':'Comment statuses'}>
+  <NewsroomToolbarActions><div className="mt-2 space-y-2"><nav className="flex flex-wrap gap-1" aria-label={es?'Vista de comentarios':'Comment view'}>{(['article','comments'] as const).map(v=><Link key={v} onClick={guardNavigation} href={commentQueueHref('all',null,query,0,v)} prefetch={false} aria-current={view===v?'page':undefined} className={view===v?'rounded-md bg-deep px-3 py-2 text-sm font-semibold text-white':btn}>{v==='article'?(es?'Por artículo':'Article view'):(es?'Comentarios':'Comments view')}</Link>)}</nav><nav className="flex flex-wrap gap-2" aria-label={es?'Estados de comentarios':'Comment statuses'}>
    {filters.map(f=><Link onClick={guardNavigation} prefetch={false} key={f} href={queueHref(f,storyId,query)} aria-current={status===f?'page':undefined} className={status===f?'rounded-md bg-deep px-3 py-2 text-sm font-semibold text-white':btn}>{labels[f]}</Link>)}
   </nav></div>
   <form className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();if(!inFlight.current)router.push(queueHref(status,storyId,search.trim()));}}>
@@ -95,19 +97,20 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
     <input aria-label={es?'Buscar comentarios':'Search comments'} placeholder={es?'Buscar texto, lector o artículo':'Search text, reader or story'} value={search} disabled={busy} maxLength={120} onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></label>
    <button type="submit" disabled={busy} className={btn}>{es?'Buscar':'Search'}</button>
    {(query||storyId)&&<Link onClick={guardNavigation} prefetch={false} className={btn} href={queueHref(status,null,'')}>{es?'Borrar filtros':'Clear filters'}</Link>}
-  </form>
-  {article&&<ArticleMiniPreview article={article} es={es}/>}
+  </form></NewsroomToolbarActions>
   {storyId&&<p className="text-sm text-muted-foreground">{es?'Filtro de artículo activo':'Story filter active'} · <Link onClick={guardNavigation} className="underline" href={queueHref(status,null,query)} prefetch={false}>{es?'Todos los artículos':'All stories'}</Link></p>}
   {error&&<p role="alert" className="text-sm text-breaking">{error}</p>}{notice&&<p role="status" className="text-sm">{notice}</p>}
-  {articles?<section className="rounded-lg border border-border bg-white p-3" aria-label={es?'Artículos con comentarios':'Articles with comments'}>
+  {articles?<section className="rounded-2xl border border-border bg-white p-3" aria-label={es?'Artículos con comentarios':'Articles with comments'}>
    <h2 className="mb-2 font-semibold">{es?'Artículos con comentarios':'Articles with comments'}</h2>
    <p className="mb-2 text-xs text-muted-foreground">{es?'Los totales incluyen todos los comentarios autorizados de cada artículo.':'Totals include all authorized comments for each article.'}</p>
    {!articles.items.length&&<p className="p-4 text-sm text-muted-foreground">{es?'No hay artículos con estos filtros.':'No articles match these filters.'}</p>}
    <div className="grid gap-2 xl:grid-cols-2">{articles.items.map(a=><Link onClick={guardNavigation} key={a.storyId} href={articleHref(a.storyId)} prefetch={false} className="rounded-lg border border-border p-3 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary"><p className="break-words font-semibold text-deep">{a.headline}</p><p className="mt-1 text-xs uppercase text-muted-foreground">{a.language} · {new Date(a.publishedAt).toLocaleDateString(locale)}</p><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="rounded-md bg-surface-muted px-2 py-1">{es?'Total':'Total'} {a.total}</span><span className="rounded-md border border-border px-2 py-1">{es?'Publicados':'Published'} {a.published}</span><span className="rounded-md border border-primary/40 px-2 py-1">{es?'Pendientes':'Pending'} {a.pending}</span></div></Link>)}</div>
    <nav className="mt-3 flex items-center justify-between gap-2" aria-label={es?'Páginas de artículos':'Article pages'}>{page>0?<Link onClick={guardNavigation} href={queueHref(status,null,query,page-1)} className={btn}>{es?'Anterior':'Previous'}</Link>:<span/>}<span className="text-xs">{es?'Página':'Page'} {page+1}</span>{articles.hasMore?<Link onClick={guardNavigation} href={queueHref(status,null,query,page+1)} className={btn}>{es?'Siguiente':'Next'}</Link>:<span/>}</nav>
-  </section>:<div className={selected?'grid gap-3 lg:grid-cols-2':'grid gap-3'}>
-   <section className="min-w-0 rounded-lg border border-border bg-white p-4">
-    <h2 className="mb-3 font-semibold">{labels[status]}</h2>
+  </section>:<div className={article?'grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]':'grid min-w-0 gap-3'}>
+   {article&&<div className="min-w-0 space-y-3 xl:sticky xl:top-[9rem] xl:max-h-[calc(100dvh-15rem)] xl:overflow-auto xl:overscroll-contain"><ArticleMiniPreview article={article} es={es}/>{articlePreview?<section aria-label={es?'Vista previa del artículo publicado':'Published article preview'} className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white p-4">{articlePreview}</section>:<p className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">{es?'El texto publicado no está disponible para esta vista. No se muestran borradores ni contenido restringido.':'Published text is unavailable for this view. Drafts and restricted content are not shown.'}</p>}</div>}
+   <div className="flex min-w-0 flex-col gap-3">
+   <section className="min-w-0 rounded-2xl border border-border bg-white p-4">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{labels[status]}</h2>{article&&<div className="flex gap-2 text-xs"><span className="rounded-full bg-amber-100 px-2 py-1 text-amber-900">{article.pending} {labels.pending}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-900">{article.published} {labels.published}</span></div>}</div>
     {bulkEnabled&&initial.items.some(i=>i.canModerate)&&<div className="space-y-3 border-b border-border pb-3">
      <div className="flex flex-wrap items-center gap-2">
       <button type="button" disabled={busy||bulkBlocked} className={btn} onClick={()=>{setBulk(Object.fromEntries(initial.items.filter(i=>i.canModerate).map(i=>[i.id,i.revision])));setBulkAction(null);setBulkConfirm(false);}}>{es?'Seleccionar esta página':'Select this page'}</button>
@@ -133,7 +136,7 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
       <p className="text-xs text-muted-foreground">{date(current.createdAt)}{current.parentId&&(es?' · Respuesta':' · Reply')}{current.openReports!==null&&current.openReports>0&&(es?' · Denuncias abiertas: ':' · Open reports: ')+current.openReports}</p>
       <Link onClick={guardNavigation} prefetch={false} className="break-words text-xs font-medium text-primary underline" href={queueHref(status,current.storyId,query)}>{current.headline}</Link>
       <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{current.body}</p>
-      <button type="button" className={btn} disabled={busy} aria-pressed={selected===item.id} onClick={()=>void open(item.id)}>{es?'Ver detalles':'View details'}</button>
+      <div className="flex flex-wrap items-center gap-1.5">{availableCommentActions(current).map(a=>{const Icon=icons[a];return <button key={a} type="button" disabled={busy||bulkCount>0} onClick={()=>void open(item.id,a)} title={decisions[a]} aria-label={decisions[a]+": "+current.author} className={btn+(a==="remove"?" text-breaking":a==="approve"?" text-emerald-700":"")}><Icon size={15} aria-hidden/>{decisions[a]}</button>;})}<button type="button" className={btn} disabled={busy} aria-pressed={selected===item.id} onClick={()=>void open(item.id)}>{es?'Ver detalles':'View details'}</button></div>
      </article>;
     })}
     <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
@@ -142,7 +145,7 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
      {initial.hasMore?<Link onClick={guardNavigation} prefetch={false} className={btn} href={queueHref(status,storyId,query,page+1)}>{es?'Siguiente':'Next'}</Link>:<span/>}
     </div>
    </section>
-   {selected&&<section className="min-w-0 space-y-4 self-start rounded-lg border border-border bg-white p-4">
+   {selected&&<section ref={detailPanel} tabIndex={-1} className="order-first min-w-0 space-y-4 rounded-2xl border border-border bg-white p-4 focus:outline-none">
     <header className="flex items-center justify-between"><h2 className="font-semibold">{es?'Detalle del comentario':'Comment details'}</h2><button type="button" className={btn} disabled={busy} onClick={close} aria-label={es?'Cerrar':'Close'}><X className="h-4 w-4" aria-hidden/></button></header>
     {!detail?<p className="text-sm text-muted-foreground">{es?'Cargando o no disponible…':'Loading or unavailable…'}</p>:<>
      <div className="rounded-md border border-border bg-surface-muted p-3"><p className="text-xs text-muted-foreground">{es?'Artículo':'Article'}</p><p className="break-words text-sm font-semibold text-deep">{detail.comment.headline}</p><Link onClick={guardNavigation} href={articleHref(detail.comment.storyId)} className="text-xs text-primary underline">{es?'Ver todos los comentarios del artículo':'View all article comments'}</Link></div>
@@ -162,7 +165,7 @@ export function CommentsWorkspace({initial,status,storyId,query,page,locale,init
      </div>
     </>}
    </section>}
-  </div>}
+  </div></div>}
  </div>;
 }
-function ArticleMiniPreview({article,es}:{article:CommentArticle;es:boolean}){return <section className="rounded-lg border border-border bg-white p-3"><p className="text-xs uppercase text-muted-foreground">{es?'Artículo seleccionado':'Selected article'} · {article.language}</p><h2 className="break-words font-semibold text-deep">{article.headline}</h2><p className="text-xs text-muted-foreground">{new Date(article.publishedAt).toLocaleDateString(es?'es':'en')} · {article.total} {es?'comentarios':'comments'} · {article.pending} {es?'pendientes':'pending'} · {article.published} {es?'publicados':'published'}</p>{article.publicPath&&<Link href={article.publicPath} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">{es?'Abrir artículo publicado':'Open published article'}</Link>}</section>;}
+function ArticleMiniPreview({article,es}:{article:CommentArticle;es:boolean}){return <section className="rounded-2xl border border-border bg-white p-3"><p className="text-xs uppercase text-muted-foreground">{es?'Artículo seleccionado':'Selected article'} · {article.language}</p><h2 className="break-words font-semibold text-deep">{article.headline}</h2><p className="text-xs text-muted-foreground">{new Date(article.publishedAt).toLocaleDateString(es?'es':'en')} · {article.total} {es?'comentarios':'comments'} · {article.pending} {es?'pendientes':'pending'} · {article.published} {es?'publicados':'published'}</p>{article.publicPath&&<Link href={article.publicPath} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">{es?'Abrir artículo publicado':'Open published article'}</Link>}</section>;}

@@ -1,4 +1,5 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
 import {Flag,RefreshCw,History,X} from 'lucide-react';
@@ -38,11 +39,11 @@ export function ReportsWorkspace({data,detail,status,storyId,page,locale,comment
  return <div className="w-full min-w-0 space-y-3 px-3 py-4 sm:px-5">
   <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
    <div><h1 className="font-headline text-2xl font-bold text-deep">{es?'Denuncias':'Reports'}</h1><p className="mt-1 text-sm text-muted-foreground">{es?'Denuncias de lectores sobre comentarios, no estadísticas editoriales. Investigue y registre una decisión separada de la moderación.':'Reader-submitted comment complaints, not editorial analytics. Investigate the reported text and record a decision separately from moderation.'}</p></div>
-   <div className="flex flex-wrap gap-2">{canOpenComments&&<Link onClick={guard} prefetch={false} href={commentHref??"/newsroom/comments?view=article&status=all"} className={btn}>{commentHref?(es?'Abrir comentario':'Open comment'):(es?'Comentarios':'Comments')}</Link>}<button type="button" className={btn} disabled={busy} onClick={()=>window.location.reload()}><RefreshCw className="h-4 w-4" aria-hidden/>{es?'Actualizar':'Refresh'}</button></div>
+   <NewsroomToolbarActions><div className="mt-2 flex flex-wrap gap-2">{canOpenComments&&<Link onClick={guard} prefetch={false} href={commentHref??"/newsroom/comments?view=article&status=all"} className={btn}>{commentHref?(es?'Abrir comentario':'Open comment'):(es?'Comentarios':'Comments')}</Link>}<button type="button" className={btn} disabled={busy} onClick={()=>window.location.reload()}><RefreshCw className="h-4 w-4" aria-hidden/>{es?'Actualizar':'Refresh'}</button></div></NewsroomToolbarActions>
   </header>
-  <nav className="flex flex-wrap gap-2" aria-label={es?'Estados de denuncias':'Report statuses'}>
+  <NewsroomToolbarActions><nav className="mt-2 flex flex-wrap gap-2" aria-label={es?'Estados de denuncias':'Report statuses'}>
    {filters.map(f=><Link key={f} onClick={guard} prefetch={false} href={reportQueueHref(f,storyId)} aria-current={status===f?'page':undefined} className={status===f?'rounded-md bg-deep px-3 py-2 text-sm font-semibold text-white':btn}>{labels[f]}</Link>)}
-  </nav>
+  </nav></NewsroomToolbarActions>
   {storyId&&<Link onClick={guard} prefetch={false} className="text-sm text-primary underline" href={reportQueueHref(status,null)}>{es?'Quitar filtro de artículo':'Clear story filter'}</Link>}
   {error&&<p role="alert" className="text-sm text-breaking">{error}</p>}
   <div className={report?'grid gap-4 lg:grid-cols-2':'grid gap-4'}>

@@ -1,3 +1,4 @@
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import {readWorkOverview,workOverviewEnabled,workAssignmentModes} from '@/lib/services/work-assignments';
 import {resolveGlobalStaffPermissionsOnServer} from '@/lib/permissions/server';
 import {WorkDeadlineList} from '@/components/editorial/WorkDeadlineList';
@@ -76,7 +77,7 @@ export default async function SchedulePage(
  return <section className="flex min-h-full min-w-0 flex-col gap-2 px-3 py-3 sm:px-5">
   <header><h1 className="font-headline text-2xl font-bold text-deep">{es?'Calendario editorial':'Editorial calendar'}</h1><p className="mt-1 text-sm text-muted-foreground">{es?'Entregas y publicaciones dentro de su acceso. Estar en cola no garantiza la ejecución automática.':'Deadlines and publication queues within your access. A queued item does not guarantee automatic execution.'}</p></header>
   <SchedulerHealthNotice locale={locale} compact/>
-  <form method="get" action="/newsroom/schedule" aria-label={es?'Controles del calendario':'Calendar controls'} className="sticky top-0 z-10 flex min-w-0 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-white p-2 lg:flex-nowrap">
+  <NewsroomToolbarActions><form method="get" action="/newsroom/schedule" aria-label={es?'Controles del calendario':'Calendar controls'} className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
    <div className="flex shrink-0 items-center gap-1">
     {mode==='range'&&calendarMonth(previous)&&<Link prefetch={false} className={control+' inline-flex items-center'} href={href({month:previous})} aria-label={es?'Mes anterior':'Previous month'} title={es?'Mes anterior':'Previous month'}><ChevronLeft size={16}/></Link>}
     <h2 className="text-sm font-semibold capitalize text-deep">{mode==='range'?title:(es?'Requiere atención':'Needs attention')}</h2>
@@ -89,7 +90,7 @@ export default async function SchedulePage(
    <label><span className="sr-only">{es?'Vista':'View'}</span><select className={control+' pr-6'} name="view" defaultValue={view}><option value="month">{es?'Calendario':'Calendar'}</option><option value="agenda">Agenda</option></select></label>
    <button className="h-8 rounded-md bg-deep px-3 text-xs font-semibold text-white" type="submit">{es?'Aplicar':'Apply'}</button>
    <Link prefetch={false} className={control+' inline-flex shrink-0 items-center'} href={href({page:String(page)})} aria-label={es?'Actualizar':'Refresh'} title={es?'Actualizar':'Refresh'}><RefreshCw size={14}/></Link>
-  </form>
+  </form></NewsroomToolbarActions>
   <p className="text-xs text-muted-foreground">{zone} · {es?'Datos al':'As of'} {fmt.format(new Date(data.asOf))}. {es?'Página':'Page'} {page+1}{data.hasMore?(es?' · Hay más resultados':' · More results available'):''}. {es?'Solo se muestran los elementos de esta página.':'Only items on this page are displayed.'}</p>
   {conflicts.size>0&&<p role="status" className="rounded-[6px] border border-border bg-white p-3 text-xs text-deep">{es?'Se comprobaron las entregas y publicaciones accesibles del mismo artículo, incluso fuera de esta página o intervalo. Es un aviso, no una comprobación de todas las dependencias.':'Accessible same-story deadlines and publication queues were checked, including outside this page or date range. This is advisory, not a check of all dependencies.'}</p>}
   {data.items.length===0&&!(work?.items.length)&&<p className="px-1 text-xs text-muted-foreground">{es?'No hay elementos en esta página.':'No items on this page.'}</p>}

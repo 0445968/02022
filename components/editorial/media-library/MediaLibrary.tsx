@@ -1,4 +1,5 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 
 import {
   useCallback,
@@ -1589,7 +1590,7 @@ export function MediaLibrary({
         {/* SEARCH */}
         {/* ================================================= */}
 
-        <MediaSearchBar
+        <NewsroomToolbarActions><MediaSearchBar
           search={
             search
           }
@@ -1609,7 +1610,7 @@ export function MediaLibrary({
           onClearFilters={
             resetFilters
           }
-        />
+        /></NewsroomToolbarActions>
 
         {/* ================================================= */}
         {/* ERROR */}

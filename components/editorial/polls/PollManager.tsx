@@ -1,11 +1,12 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import Link from 'next/link';
 import type {PlacementKind} from '@/lib/permissions/poll-placement-contract';
 import {useState,useRef,useEffect} from 'react';
 import type {Locale} from '@/types';
 import type {StaffPoll,StaffPollPage,PollCopy,PollAction,PollCommand} from '@/lib/permissions/polls-contract';
-const input='mt-1 block w-full rounded-[6px] border border-border bg-white px-3 py-2 text-sm';
-const button='rounded-[6px] border border-border bg-white px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50';
+const input='mt-1 block w-full rounded-xl border border-border bg-white px-3 py-2 text-sm';
+const button='rounded-xl border border-border bg-white px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50';
 const labels={draft:['Draft','Borrador'],in_review:['In review','En revisión'],approved:['Approved','Aprobada'],published:['Published','Publicada'],retired:['Retired','Retirada']};
 function PollForm({poll,locale,disabled,send}:{poll?:StaffPoll;locale:Locale;disabled:boolean;send:(c:PollCommand)=>Promise<void>}){
  const es=locale==='es';
@@ -51,10 +52,10 @@ export function PollManager({data,locale,initialNow,translationsEnabled=false,pl
  const act=(p:StaffPoll,action:PollAction,label:string)=><button type="button" className={button} disabled={disabled} onClick={()=>void send({action,id:p.id,version:p.version,copy:null})}>{label}</button>;
  return <div className="space-y-4">
   {error&&<p role="alert" className="text-sm text-breaking">{error}</p>}
-  {data.canEdit&&<button type="button" disabled={disabled} className={button} onClick={()=>setCreating(x=>!x)}>{es?'Nueva encuesta':'New poll'}</button>}
-  {creating&&<section className="rounded-[6px] border border-border bg-white p-4"><PollForm locale={locale} disabled={disabled} send={send}/></section>}
+  <NewsroomToolbarActions>{data.canEdit&&<button type="button" disabled={disabled} className={button+" mt-2"} onClick={()=>setCreating(x=>!x)}>{es?'Nueva encuesta':'New poll'}</button>}</NewsroomToolbarActions>
+  {creating&&<section className="rounded-xl border border-border bg-white p-4"><PollForm locale={locale} disabled={disabled} send={send}/></section>}
   {!data.items.length&&<p className="text-sm text-muted-foreground">{es?'No hay encuestas en esta página.':'No polls on this page.'}</p>}
-  {data.items.map(p=><article key={p.id} className="space-y-3 rounded-[6px] border border-border bg-white p-4">
+  {data.items.map(p=><article key={p.id} className="space-y-3 rounded-xl border border-border bg-white p-4">
    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-headline text-lg font-semibold text-deep break-words">{p.question}</h2><span className="text-xs text-muted-foreground">{labels[p.status][lang]} · {p.language.toUpperCase()} · v{p.version}</span></div>
    <p className="text-xs text-muted-foreground">UTC: {new Date(p.opensAt).toISOString()} — {new Date(p.closesAt).toISOString()} · {es?'Límite':'Cap'} {p.cap}{p.closedAt?' · '+(es?'Cerrada':'Closed'):''}</p>
    <ol className="space-y-1 text-sm">{p.options.map((o,i)=><li key={i} className="flex justify-between gap-3"><span>{i+1}. {o}</span>{p.counts&&<span>{p.counts[i]} {es?'votos':'votes'}</span>}</li>)}</ol>
