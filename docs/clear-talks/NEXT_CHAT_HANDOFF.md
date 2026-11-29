@@ -1,3 +1,10 @@
+# CURRENT — CT20-B editor, Library and Authors; recovery deferred
+
+## CT20-B — editor, Library optimizer and Authors refinement
+
+Prior exact CT20-A d8dc5e14dbe9e4639970be596e4028123016d823 finished 43/44. CT19 dedicated owner acceptance passed; CT15 real local integration 46316889418 failed its mobile story type combobox count because advanced filters now collapsed. Updated test to open the actual disclosure, keep 29-option and real filtering assertions (4e55c10). CT20-B editor collapsible desktop settings panel retains mounted state and independent scroll, expands to 22rem on XL, mobile settings button moved above fixed footer; no changes to publishing/access/typography (c0e12ea). Optimizer per-batch processed count, total before/after size of processed files, failed count, active-file status, per-file metadata collapse and multiline caption; fields initially expanded and all-file explicit confirmation remains (0f64335). Upload retries guarded and visibly disabled while processing/unconfirmed image batch (305ad4b,a4d149d). Authors full-width compact layout, byline status filter and result count, localized main form labels/help/save status (1c432b7,e358fd4,8d12c58). Existing permissions/persistence unchanged; not full localization of every picker or error. Added owner browser checks for editor collapse/reopen, metadata disclosure and byline filter (0a3fcf3). New exact-head CI pending; no claim of visual acceptance. Next verify checks and consolidate Page Editor/public/mobile refinements; get user visual feedback on appropriate protected review build. Recovery deferred as requested, production untouched; prior verified release bf9e7d7 remains checkpoint, no production readiness claim for UI successor. Notify when external CI pending.
+
+---
 # CURRENT — CT20-A UI refinement; recovery deferred
 
 ## CT20-A — UI refinement resumed (2026-11-29)
