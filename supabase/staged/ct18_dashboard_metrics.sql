@@ -31,16 +31,7 @@ begin
    -- Managed Storage metadata is the recorded object size, not the plan quota.
    -- JSON extraction also supports the synthetic legacy fixture lacking metadata.
    with objects as (
-    select bucket_id,case when (to_jsonb(o)->'metadata'->>'size') ~ '^[0-9]{1,15}
-  end if;
- end if;
- return jsonb_build_object('weeklyStories',weekly,'activeAssignments',assignments,'pendingComments',comments,'users',users_count,'pendingArticles',pending,'activeAds',null,'subscribers',subscribers,'siteVisitors',null,'library',library);
-end;$fn$;
-create function public.staff_read_dashboard_metrics(p_mode text) returns jsonb language sql stable security invoker set search_path='' as $fn$ select newsroom_private.read_dashboard_metrics(p_mode) $fn$;
-revoke all on function newsroom_private.read_dashboard_metrics(text),public.staff_read_dashboard_metrics(text) from public,anon,authenticated,service_role;
-grant execute on function newsroom_private.read_dashboard_metrics(text),public.staff_read_dashboard_metrics(text) to authenticated;
-commit;
- then (to_jsonb(o)->'metadata'->>'size')::bigint else null end as bytes
+    select bucket_id,case when (to_jsonb(o)->'metadata'->>'size') ~ '^[0-9]{1,15}$' then (to_jsonb(o)->'metadata'->>'size')::bigint else null end as bytes
     from storage.objects o where bucket_id in ('media','media-drafts')
    ), totals as (
     select bucket_id,count(*) as object_count,count(bytes) as known_count,coalesce(sum(bytes),0) as known_bytes from objects group by bucket_id

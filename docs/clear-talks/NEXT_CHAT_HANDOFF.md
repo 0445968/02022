@@ -1,3 +1,10 @@
+# CURRENT — CT18-D6a.1 SQL repair; CI pending
+
+## CT18-D6a.1 — repair malformed Storage inventory SQL and strengthen dashboard regression
+
+D6a `467090d7918fc8eb736cb6c58f3bfda2eea569e8` and planning-only `27e501941e8bad3436272350a86d8a7193af56e4` both 41/43. Cumulative 46274631652 and real local 46274631823 stop at ct18_dashboard_metrics.sql; malformed regex literal caused duplicate trailing function/transaction text. Reconstructed exactly one complete candidate transaction with anchored size regex; added authorized editor team/personal aggregate and organization-metric isolation assertions. No changes to access scope or production. Fresh CI must verify candidate and downstream messaging fixture; owner-positive Storage inventory fixture still needed. Library optimizer requirements remain in CT18_LIBRARY_IMAGE_OPTIMIZER.md, implementation during dedicated Library review. Trending/visitor analytics remains next after baseline repair.
+
+---
 # CURRENT — CT18-L1 Library scope added; D6a CI repair still next
 
 ## CT18-L1 — user-requested Library batch optimization and embedded metadata extraction
