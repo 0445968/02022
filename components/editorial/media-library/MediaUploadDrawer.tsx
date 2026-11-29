@@ -940,7 +940,7 @@ export function MediaUploadDrawer({
     id: string
   ) {
     if (
-      uploading
+      uploading || pendingImages.length>0
     ) {
       return;
     }
@@ -1890,6 +1890,7 @@ export function MediaUploadDrawer({
             {/* ============================================= */}
 
             <MediaUploadQueue
+              retryDisabled={uploading||pendingImages.length>0}
               items={
                 items
               }
