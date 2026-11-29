@@ -143,7 +143,7 @@ try{
   const beforeSlots=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
   check('CT19 homepage draft does not affect public slots',!beforeSlots.error&&beforeSlots.data.length===0);
   const publishLayout=await legacyOwner.rpc('publish_homepage_layout',{p_selections:selection,p_user_id:users.legacy.id});
-  check('CT19 owner publishes legacy homepage through RPC',!publishLayout.error);
+  check('CT19 owner publishes legacy homepage through RPC'+(publishLayout.error?' (SQLSTATE '+publishLayout.error.code+': '+redact(publishLayout.error.message).slice(0,180)+')':''),!publishLayout.error);
   const publicSlots=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
   check('CT19 anonymous sees newly published homepage selection',!publicSlots.error&&publicSlots.data.length===1);
   const readerLayout=await readerBefore.rpc('publish_homepage_layout',{p_selections:[],p_user_id:users.reader.id});
