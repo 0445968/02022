@@ -58,6 +58,11 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     check('CT20 advanced filters can be expanded',await advanced.isVisible());
     await moreFilters.click();
     check('CT20 advanced filters collapse again',await advanced.isHidden());
+    await page.goto(appOrigin+'/newsroom/authors',{waitUntil:'load'});
+    const authorStatus=page.getByRole('combobox',{name:'Byline status',exact:true}).first();
+    await authorStatus.selectOption('former');
+    check('CT20 authors status filter is interactive',await authorStatus.inputValue()==='former');
+    await authorStatus.selectOption('all');
     await page.goto(appOrigin+'/newsroom/stories/new',{waitUntil:'load'});
     await page.locator('#headline').fill('CT19 browser draft');
     await page.locator('#language').selectOption('es');
@@ -66,6 +71,12 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     const story=await created.json();assert.match(story.id,/^[a-f0-9-]{36}$/);
     await page.waitForURL(url=>url.pathname==='/newsroom/stories/'+story.id+'/edit');
     check('CT19 owner editor mounts',await page.locator('#newsroom-main').count()===1);
+    const editorSettings=page.locator('#story-desktop-settings');
+    const hideSettings=page.getByRole('button',{name:'Hide article settings',exact:true});
+    await hideSettings.click();
+    check('CT20 desktop editor settings collapse without navigating',await editorSettings.isHidden());
+    await page.getByRole('button',{name:'Show article settings',exact:true}).click();
+    check('CT20 desktop editor settings reopen',await editorSettings.isVisible());
     const draft=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{headline:'CT19 browser public story',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Synthetic owner browser article'}]}]},status:'draft',accessLevel:'public'},headers:{Origin:appOrigin}});
     check('CT19 cookie-authenticated draft save',draft.ok());
     const pub=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{status:'published',createVersion:true,accessLevel:'public'},headers:{Origin:appOrigin}});
@@ -103,6 +114,9 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     await page.locator('input[type=file]').first().setInputFiles({name:'ct19-browser-fixture.png',mimeType:'image/png',buffer:Buffer.from(png)});
     await page.getByRole('button',{name:'Process / retry images',exact:true}).click();
     await page.getByText(/2400 × 1200/).waitFor({state:'visible'});
+    await page.getByRole('button',{name:'Hide metadata',exact:true}).click();
+    check('CT20 optimizer metadata can be collapsed',await page.getByLabel('Headline / Library title').isHidden());
+    await page.getByRole('button',{name:'Show metadata',exact:true}).click();
     await page.getByLabel('Headline / Library title').fill('CT19 optimized browser fixture');
     await page.locator('section').filter({has:page.getByRole('heading',{name:'Optimize images before uploading'})}).getByLabel('Credit',{exact:true}).fill('Synthetic credit');
     await page.getByRole('button',{name:'Confirm metadata and add to queue'}).click();
