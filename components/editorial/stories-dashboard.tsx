@@ -5,7 +5,7 @@ import {STORY_TYPES,storyTypeLabel,type StoryType} from '@/lib/permissions/story
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Search, ChevronLeft, ChevronRight, ImageOff, ExternalLink, Pencil, Share2, Eye, Settings2, ChevronUp, ChevronDown } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ImageOff, ExternalLink, Pencil, Share2, Eye, Settings2, ChevronUp, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -66,16 +66,19 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
   const [pending,startTransition]=useTransition();
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const [settingsOpen,setSettingsOpen]=useState(false);
+  const [advancedFiltersOpen,setAdvancedFiltersOpen]=useState(false);
+  const intendedParams=useRef(searchParams.toString());
   const [notice,setNotice]=useState('');
   const [prefs,setPrefs]=useState<ColumnPrefs>(DEFAULT_PREFS);
   const [dragged,setDragged]=useState<ColumnKey|null>(null),[dropTarget,setDropTarget]=useState<ColumnKey|null>(null);
   const prefStorage='ct-stories-columns-v1:'+preferenceKey;
   useEffect(()=>{const handle=setTimeout(()=>{try{const raw=localStorage.getItem(prefStorage);setPrefs(raw?parsePrefs(JSON.parse(raw)):DEFAULT_PREFS);}catch{setPrefs(DEFAULT_PREFS);}},0);return()=>clearTimeout(handle);},[prefStorage]);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
-  useEffect(()=>{if(pending||timer.current)return;const handle=setTimeout(()=>setSearchInput(currentFilters.search),0);return()=>clearTimeout(handle);},[currentFilters.search,pending]);
+  useEffect(()=>{if(pending||timer.current)return;intendedParams.current=searchParams.toString();const handle=setTimeout(()=>setSearchInput(currentFilters.search),0);return()=>clearTimeout(handle);},[currentFilters.search,pending,searchParams]);
   function savePrefs(next:ColumnPrefs){setPrefs(next);try{localStorage.setItem(prefStorage,JSON.stringify(next));}catch{/* current session */}}
   const hasFilters=!!currentFilters.search||[currentFilters.status,currentFilters.language,currentFilters.authorId,currentFilters.categoryId,currentFilters.island,currentFilters.accessLevel??'all',currentFilters.storyType??'all'].some(v=>v!=='all')||currentFilters.sortBy!=='updated_desc';
   const es=locale==='es';
+  const advancedCount=[currentFilters.authorId,currentFilters.categoryId,currentFilters.island,currentFilters.accessLevel??'all',currentFilters.storyType??'all'].filter(v=>v!=='all').length;
   const queuePage=publicationQueue&&publicationQueue!=='unavailable'?publicationQueue:null;
   const queues=new Map(queuePage?.items.map(i=>[i.storyId.toLowerCase(),i] as const)??[]);
   const queueLabels={legacy:es?'Programación anterior sin verificar':'Unverified legacy schedule',blocked:es?'Publicación bloqueada':'Publication blocked',stale:es?'Revisión desactualizada':'Review out of date',due:es?'Pendiente de ejecución':'Due / awaiting execution',queued:es?'Programado (en cola)':'Scheduled (queued)'};
@@ -85,11 +88,12 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
   const labels:Record<ColumnKey,string>={headline:dict.stories.columns.headline,status:dict.stories.columns.status,draft:dict.stories.columns.unpublishedChanges,queue:es?'Cola de publicación':'Publication queue',language:dict.stories.columns.language,author:dict.stories.columns.author,editor:dict.stories.columns.editor,category:dict.stories.columns.category,updated:dict.stories.columns.updated,published:es?'Publicado':'Published',access:es?'Acceso':'Access',island:dict.stories.filterIsland,slug:'Slug',short:es?'Título corto':'Short title',type:es?'Tipo de artículo':'Story type',actions:es?'Acciones':'Actions'};
   function updateFilter(key:string,value:string,replace=false){
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
-    const params=new URLSearchParams(searchParams.toString());
+    const params=new URLSearchParams(intendedParams.current);
     if(key!=='search'&&searchInput!==currentFilters.search){if(searchInput.trim())params.set('search',searchInput.trim());else params.delete('search');}
     if(value==='all'||!value)params.delete(key);else params.set(key,value);
     if(key!=='page')params.delete('page');
-    const url='/newsroom/stories?'+params.toString();
+    intendedParams.current=params.toString();
+    const url='/newsroom/stories'+(intendedParams.current?'?'+intendedParams.current:'');
     startTransition(()=>{if(replace)router.replace(url,{scroll:false});else router.push(url,{scroll:false});});
   }
   function handleSearch(e:React.FormEvent){e.preventDefault();updateFilter('search',searchInput.trim(),true);}
@@ -127,16 +131,14 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
    }
   }
   function goToPage(p: number) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('page', String(p));
-    router.push(`/newsroom/stories?${params.toString()}`);
+    updateFilter('page',String(p));
   }
 
   return (
     <div className="mt-3 min-w-0" aria-busy={pending}>
       {/* Filters bar */}
-      <NewsroomToolbarActions><div className="mt-2 flex min-w-0 flex-col gap-2 2xl:flex-row 2xl:items-end">
-        <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-2">
+      <NewsroomToolbarActions><div className="mt-2 flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-wrap items-end gap-2"><form onSubmit={handleSearch} className="flex min-w-[12rem] flex-1 items-center gap-2">
           <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
@@ -149,10 +151,11 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
             aria-label={dict.common.search}
           />
           </div>
-          <button type="submit" className="h-9 shrink-0 rounded-md border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{dict.common.search}</button>
+          {searchInput&&<button type="button" aria-label={es?'Borrar búsqueda':'Clear search'} title={es?'Borrar búsqueda':'Clear search'} onClick={()=>{setSearchInput('');updateFilter('search','',true);}} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><X size={15}/></button>}
+          <button type="submit" className="sr-only">{dict.common.search}</button>
         </form>
 
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-end">
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
           <FilterSelect
             label={dict.stories.filterStatus}
             value={currentFilters.status}
@@ -165,6 +168,17 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
             onChange={(v) => updateFilter('language', v)}
             options={LANGUAGES.map((l) => ({ value: l, label: l === 'all' ? dict.common.all : l === 'en' ? dict.common.languageEN : dict.common.languageES }))}
           />
+          <FilterSelect
+            label={dict.stories.sortBy}
+            value={currentFilters.sortBy}
+            onChange={(v) => updateFilter('sort', v)}
+            options={Object.entries(SORT_LABELS).map(([value,key])=>({value,label:dict.stories[key]}))}
+          />
+          <button type="button" onClick={()=>setAdvancedFiltersOpen(v=>!v)} aria-expanded={advancedFiltersOpen} aria-controls="story-advanced-filters" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-surface-muted"><SlidersHorizontal size={15}/>{es?'Filtros':'Filters'}{advancedCount>0&&<span className="rounded bg-primary/10 px-1.5 text-primary">{advancedCount}</span>}</button>
+          <button type="button" onClick={()=>setSettingsOpen(v=>!v)} aria-expanded={settingsOpen} className="inline-flex h-9 items-center gap-2 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-surface-muted"><Settings2 size={15}/>{es?'Columnas':'Columns'}</button>
+          {hasFilters&&<button type="button" onClick={()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;intendedParams.current='';setSearchInput('');startTransition(()=>router.push('/newsroom/stories',{scroll:false}));}} className="h-9 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{es?'Limpiar filtros':'Clear filters'}</button>}
+        </div></div>
+        <div id="story-advanced-filters" hidden={!advancedFiltersOpen} className="grid min-w-0 grid-cols-2 gap-2 rounded-xl border border-border bg-surface-muted/40 p-2 sm:grid-cols-3 xl:grid-cols-5">
           <FilterSelect
             label={dict.stories.filterAuthor}
             value={currentFilters.authorId}
@@ -189,16 +203,8 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
             onChange={(v) => updateFilter('island', v)}
             options={ISLANDS.map((i) => ({ value: i, label: i === 'all' ? dict.common.all : islandLabel(i, locale) }))}
           />
-          <FilterSelect
-            label={dict.stories.sortBy}
-            value={currentFilters.sortBy}
-            onChange={(v) => updateFilter('sort', v)}
-            options={Object.entries(SORT_LABELS).map(([value,key])=>({value,label:dict.stories[key]}))}
-          />
           <FilterSelect label={es?'Acceso':'Access'} value={currentFilters.accessLevel??'all'} onChange={v=>updateFilter('access',v)} options={[{value:'all',label:dict.common.all},...(['public','registered','subscriber','premium'] as const).map(v=>({value:v,label:accessLabel(v,locale)}))]}/>
           {storyTypesEnabled&&<FilterSelect label={es?'Tipo de artículo':'Story type'} value={currentFilters.storyType??'all'} onChange={v=>updateFilter('storyType',v)} options={[{value:'all',label:dict.common.all},...STORY_TYPES.map(([value,en,spanish])=>({value,label:es?spanish:en}))]}/>}
-          <button type="button" onClick={()=>setSettingsOpen(v=>!v)} aria-expanded={settingsOpen} className="inline-flex h-9 items-center gap-2 self-end rounded-md border border-border px-3 text-xs font-medium"><Settings2 size={15}/>{es?'Columnas':'Columns'}</button>
-          {hasFilters&&<button type="button" onClick={()=>{if(timer.current)clearTimeout(timer.current);setSearchInput('');router.push('/newsroom/stories');}} className="h-9 self-end border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{es?'Limpiar filtros':'Clear filters'}</button>}
         </div>
       </div></NewsroomToolbarActions>
 
@@ -206,8 +212,8 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
       {publicationQueue==='unavailable'&&<p role="alert" className="mt-2 text-xs text-muted-foreground">{es?'No se pudo verificar la cola. Actualice la página.':'Unable to verify the publication queue. Refresh the page.'}</p>}
       {settingsOpen&&<section className="mt-3 rounded-xl border border-border bg-white p-3" aria-label={es?'Configuración de columnas':'Column settings'}><div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{es?'Organizar columnas':'Organize columns'}</h2><button type="button" className="text-xs text-primary underline" onClick={()=>savePrefs(DEFAULT_PREFS)}>{es?'Restablecer':'Reset defaults'}</button></div><div className="mt-2 grid gap-1 sm:grid-cols-2 xl:grid-cols-3">{prefs.order.filter(k=>(k!=='queue'||publicationQueue!==null)&&(k!=='type'||storyTypesEnabled)).map(k=><div key={k} className="flex min-w-0 items-center gap-2 rounded-md border border-border px-2 py-1"><label className="flex min-w-0 flex-1 items-center gap-2 text-xs"><input type="checkbox" checked={!prefs.hidden.includes(k)} disabled={k==='headline'||k==='actions'} onChange={e=>savePrefs({...prefs,hidden:e.target.checked?prefs.hidden.filter(v=>v!==k):[...prefs.hidden,k]})}/>{labels[k]}</label><button type="button" className={iconButton} disabled={prefs.order.indexOf(k)===0} aria-label={(es?'Subir ':'Move up ')+labels[k]} onClick={()=>moveColumn(k,-1)}><ChevronUp size={14}/></button><button type="button" className={iconButton} disabled={prefs.order.indexOf(k)===prefs.order.length-1} aria-label={(es?'Bajar ':'Move down ')+labels[k]} onClick={()=>moveColumn(k,1)}><ChevronDown size={14}/></button></div>)}</div><p className="mt-2 text-xs text-muted-foreground">{es?'Las preferencias se guardan en este navegador.':'Preferences are saved in this browser.'}</p></section>}
       <p role="status" className="text-xs text-muted-foreground">{notice|| (pending?(es?'Buscando…':'Updating results…'):'')}</p>
-      <div role="region" aria-label={es?'Lista de artículos':'Story list'} tabIndex={0} className="mt-3 max-w-full overflow-x-auto rounded-xl border border-border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-       <table className="w-full text-sm"><thead><tr className="border-b border-border bg-surface-muted text-left">{columns.map(k=><th key={k} scope="col" draggable onDragStart={e=>{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",k);setDragged(k);}} onDragOver={e=>{if(dragged){e.preventDefault();e.dataTransfer.dropEffect="move";setDropTarget(k);}}} onDrop={e=>{e.preventDefault();dropColumn(k);}} onDragEnd={()=>{setDragged(null);setDropTarget(null);}} title={es?"Arrastrar para reorganizar":"Drag to reorder column"} className={"cursor-grab whitespace-nowrap px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground "+(dropTarget===k&&dragged!==k?"bg-primary/10 ring-1 ring-inset ring-primary":"")}>{labels[k]}</th>)}</tr></thead>
+      <div role="region" aria-label={es?'Lista de artículos':'Story list'} tabIndex={0} className="mt-2 max-w-full overflow-x-auto rounded-xl border border-border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+       <table className="w-full text-sm"><thead><tr className="border-b border-border bg-surface-muted text-left">{columns.map(k=><th key={k} scope="col" draggable onDragStart={e=>{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",k);setDragged(k);}} onDragOver={e=>{if(dragged){e.preventDefault();e.dataTransfer.dropEffect="move";setDropTarget(k);}}} onDrop={e=>{e.preventDefault();dropColumn(k);}} onDragEnd={()=>{setDragged(null);setDropTarget(null);}} title={es?"Arrastrar para reorganizar":"Drag to reorder column"} className={"cursor-grab whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground "+(dropTarget===k&&dragged!==k?"bg-primary/10 ring-1 ring-inset ring-primary":"")}>{labels[k]}</th>)}</tr></thead>
        <tbody>{stories.length===0?<tr><td colSpan={columns.length} className="px-4 py-10 text-center"><p className="font-headline text-lg font-semibold text-deep">{dict.stories.noStories}</p>{canCreate&&<><p className="mt-1 text-sm text-muted-foreground">{dict.stories.noStoriesDesc}</p><Link href="/newsroom/stories/new" className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-semibold text-white">{dict.stories.createFirst}</Link></>}</td></tr>:stories.map(s=><tr key={s.id} className="border-b border-border/60 hover:bg-surface-muted/50">{columns.map(k=><td key={k} className={'px-3 py-2 '+(k==='headline'?'':'text-xs text-muted-foreground whitespace-nowrap')}>{cell(k,s)}</td>)}</tr>)}</tbody></table>
       </div>
 
