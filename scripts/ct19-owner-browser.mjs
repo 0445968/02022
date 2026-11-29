@@ -1,0 +1,85 @@
+// Disposable local-only owner release browser acceptance. Invoked after the
+// legacy RLS candidate, never against production or a remote origin.
+import assert from 'node:assert/strict';
+import {spawn,spawnSync} from 'node:child_process';
+import {writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password,check,output,redact}){
+ assert.equal(process.env.CI,'true');assert.equal(process.env.CT19_LEGACY_ONLY,'yes');
+ assert.ok(['http://127.0.0.1:54321','http://localhost:54321'].includes(apiOrigin)&&appOrigin==='http://localhost:3016');
+ const env={...process.env,DEV_AUTH_BYPASS:'false',CT_OWNER_LAUNCH_MODE:'true',NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY};
+ for(const key of Object.keys(env))if((key.startsWith('CT_')&&key!=='CT_OWNER_LAUNCH_MODE')||/RESEND|CRON_SECRET|STRIPE|SMTP|VERCEL_TOKEN|AZURE/.test(key))delete env[key];
+ const build=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build','--webpack'],{env,encoding:'utf8',timeout:300000,maxBuffer:16*1024*1024});
+ writeFileSync(resolve(output,'ct19-owner-build.log'),redact((build.stdout??'')+(build.stderr??'')));
+ check('CT19 owner-mode application build',build.status===0);
+ const app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3016'],{env,stdio:['ignore','pipe','pipe']});
+ let browser;
+ const log=chunk=>{const msg=redact(chunk);if(msg.trim())console.log(msg.slice(0,1000));};app.stdout.on('data',log);app.stderr.on('data',log);
+ try{
+  let ready=false;for(let i=0;i<80;i++){try{if((await fetch(appOrigin+'/en',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
+  check('CT19 local legacy app ready',ready);
+  const {chromium}=await import(pathToFileURL(resolve(process.env.CT15_PLAYWRIGHT_MODULE)).href);browser=await chromium.launch({headless:true});
+  for(const role of ['legacy','reader']){
+   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
+   try{
+    await context.route('**/*',route=>{const u=new URL(route.request().url());return [appOrigin,apiOrigin].includes(u.origin)?route.continue():route.abort();});
+    const page=await context.newPage();page.setDefaultTimeout(15000);
+    const errors=[];page.on('pageerror',e=>errors.push(redact(e.message).slice(0,200)));
+    await page.goto(appOrigin+'/en/auth/sign-in?next=%2Fnewsroom',{waitUntil:'domcontentloaded'});
+    await page.locator('#email').fill(users[role].email);await page.locator('#password').fill(password);
+    await page.locator('form button[type="submit"]').click();
+    await page.waitForURL(url=>url.pathname!=='/en/auth/sign-in',{timeout:20000});
+    if(role==='reader'){
+     await page.goto(appOrigin+'/newsroom',{waitUntil:'load'});
+     check('CT19 real reader cannot enter owner newsroom',!await page.locator('#newsroom-main').count());
+     const res=await context.request.post(appOrigin+'/api/stories/create',{data:{headline:'Forbidden reader story',language:'en'},headers:{Origin:appOrigin}});
+     check('CT19 reader denied story creation API',[401,403].includes(res.status()));
+     continue;
+    }
+    for(const path of ['/newsroom','/newsroom/stories','/newsroom/stories/new','/newsroom/media','/newsroom/authors','/newsroom/page-editor']){
+     const response=await page.goto(appOrigin+path,{waitUntil:'load'});
+     check('CT19 owner mounts '+path,!!response?.ok()&&await page.locator('#newsroom-main').count()===1);
+     check('CT19 deferred links absent '+path,await page.locator('nav a[href="/newsroom/assignments"],nav a[href="/newsroom/messages"],nav a[href="/newsroom/reports"],nav a[href="/newsroom/notifications"],nav a[href="/newsroom/team"]').count()===0);
+    }
+    await page.goto(appOrigin+'/newsroom/stories/new',{waitUntil:'load'});
+    await page.locator('#headline').fill('CT19 browser draft');
+    await page.locator('#language').selectOption('es');
+    const [created]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/stories/create'&&r.request().method()==='POST'),page.locator('form button[type=submit]').click()]);
+    check('CT19 owner creates draft in actual browser form',created.ok());
+    const story=await created.json();assert.match(story.id,/^[a-f0-9-]{36}$/);
+    await page.waitForURL(url=>url.pathname==='/newsroom/stories/'+story.id+'/edit');
+    check('CT19 owner editor mounts',await page.locator('#newsroom-main').count()===1);
+    const draft=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{headline:'CT19 browser public story',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Synthetic owner browser article'}]}]},status:'draft',accessLevel:'public'},headers:{Origin:appOrigin}});
+    check('CT19 cookie-authenticated draft save',draft.ok());
+    const pub=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{status:'published',createVersion:true,accessLevel:'public'},headers:{Origin:appOrigin}});
+    check('CT19 cookie-authenticated direct publish',pub.ok());
+    await page.reload({waitUntil:'load'});
+    check('CT19 published editor shows update control',await page.getByTitle('Publish update').count()===1||await page.getByTitle('Publicar actualización').count()===1);
+    const denied=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{headline:'Forbidden live overwrite'},headers:{Origin:appOrigin}});
+    check('CT19 direct live copy overwrite rejected',denied.status()===409);
+    await page.goto(appOrigin+'/newsroom/media',{waitUntil:'load'});
+    // Use a real synthetic PNG generated by the browser, not a downloaded photo.
+    const png=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=3000;c.height=1500;const x=c.getContext('2d');x.fillStyle='#135799';x.fillRect(0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/png'));return Array.from(new Uint8Array(await b.arrayBuffer()));});
+    await page.getByRole('button',{name:/^upload( media)?$/i}).first().click();
+    await page.locator('input[type=file]').first().setInputFiles({name:'ct19-browser-fixture.png',mimeType:'image/png',buffer:Buffer.from(png)});
+    await page.getByRole('button',{name:'Process / retry images',exact:true}).click();
+    await page.getByText(/2400 × 1200/).waitFor({state:'visible'});
+    await page.getByLabel('Headline / Library title').fill('CT19 optimized browser fixture');
+    await page.getByLabel('Credit',{exact:true}).fill('Synthetic credit');
+    await page.getByRole('button',{name:'Confirm metadata and add to queue'}).click();
+    const [uploaded]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/media/upload'&&r.request().method()==='POST'),page.getByRole('button',{name:/^Upload 1 file/i}).click()]);
+    check('CT19 actual browser optimized upload',uploaded.status()===201);
+    const asset=(await uploaded.json()).item;
+    check('CT19 optimized metadata round trip',asset.title==='CT19 optimized browser fixture'&&asset.credit==='Synthetic credit'&&asset.width===2400&&asset.height===1200);
+    for(const locale of ['en','es']){
+     await page.setViewportSize({width:390,height:844});
+     const res=await page.goto(appOrigin+'/'+locale,{waitUntil:'load'});
+     check('CT19 public '+locale+' mobile homepage renders',!!res?.ok());
+     check('CT19 public '+locale+' mobile no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));
+    }
+    check('CT19 browser no uncaught errors',errors.length===0);
+   }finally{await context.close();}
+  }
+ }finally{if(browser)await browser.close();app.kill('SIGTERM');}
+}
