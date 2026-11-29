@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import Image from 'next/image';
 import {optimizeImage,type OptimizedImage,type ImageMetadata} from '@/lib/services/image-optimizer';
 type Row={id:number;source:File;result?:OptimizedImage;preview?:string;error?:string;removed?:boolean};
-export function BatchImageOptimizer({files,onUploadReady,onDiscard,locale='en'}:{files:File[];onUploadReady:(items:OptimizedImage[])=>void;onDiscard:()=>void;locale?:'en'|'es'}){
+export function BatchImageOptimizer({files,onUploadReady,onDiscard,defaults={},locale='en'}:{files:File[];onUploadReady:(items:OptimizedImage[])=>void;onDiscard:()=>void;defaults?:Partial<ImageMetadata>;locale?:'en'|'es'}){
  const es=locale==='es',t=(a:string,b:string)=>es?b:a;
  const [rows,setRows]=useState<Row[]>(()=>files.map((source,id)=>({id,source})));
  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0);
@@ -15,10 +15,10 @@ export function BatchImageOptimizer({files,onUploadReady,onDiscard,locale='en'}:
   const c=new AbortController();controller.current=c;setBusy(true);setProgress(0);
   try{for(let i=0;i<pending.length;i++){
    if(c.signal.aborted)break;const row=pending[i];patch(row.id,{error:undefined});
-   try{const result=await optimizeImage(row.source,c.signal);if(c.signal.aborted)break;const preview=URL.createObjectURL(result.file);urls.current.add(preview);patch(row.id,{result,preview});}
+   try{const result=await optimizeImage(row.source,c.signal);if(c.signal.aborted)break;for(const key of Object.keys(defaults) as (keyof ImageMetadata)[]){if(!result.metadata[key]&&defaults[key])result.metadata[key]=defaults[key]!;}const preview=URL.createObjectURL(result.file);urls.current.add(preview);patch(row.id,{result,preview});}
    catch(e){if(c.signal.aborted)break;patch(row.id,{error:e instanceof Error?e.message:t('Processing failed','Error de procesamiento')});}
    setProgress(Math.round((i+1)/pending.length*100));
-  }}finally{if(controller.current===c){controller.current=null;if(!c.signal.aborted)setBusy(false);else setBusy(false);}}
+  }}finally{if(controller.current===c){controller.current=null;setBusy(false);}}
  }
  function remove(row:Row){if(row.preview){URL.revokeObjectURL(row.preview);urls.current.delete(row.preview);}patch(row.id,{removed:true,result:undefined,preview:undefined});}
  function edit(row:Row,key:keyof ImageMetadata,value:string){if(row.result)patch(row.id,{result:{...row.result,metadata:{...row.result.metadata,[key]:value}}});}
