@@ -1,3 +1,10 @@
+# CURRENT — CT18-D4 quick links; CI pending
+
+## CT18-D4 — persistent personal/shared newsroom quick links
+
+Verified `5346dbd42272a7880080587db73ce97c00ecfcb6` 43/43 workflows. Staged private link store, verified newsroom-only list and mutation RPC, per-account isolation, shared writes restricted to indefinite Owner with team.manage_overrides, revision checks, cap 12 per scope. HTTPS URLs only, optional small PNG data logo (16 KiB browser limit, bounded database representation; no remote-logo request or SVG). Added quick-link settings page and account-menu entry, rail logo/initial buttons and hover/focus plus that opens settings add form. Shared links displayed first; no sample production links. No inline add popover or ordering control yet. Feature flag CT_NEWSROOM_QUICK_LINKS_ENABLED defaults off. Added cumulative ACL, cross-account, stale revision and shared-write denial regression and candidate apply in both disposable harnesses. Owner positive shared write, logo browser verification, migration adoption and hosted testing still pending. Next D5 messaging, analytics/storage, notification history and remaining shared features. No production changes.
+
+---
 # CURRENT — CT18-D3 dashboard metrics candidate; CI pending
 
 ## CT18-D3 — eight dashboard metric slots and scoped aggregate candidate

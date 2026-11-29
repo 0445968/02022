@@ -3,13 +3,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,Menu,PanelLeftClose,PanelLeftOpen,HelpCircle,Mail,Link2} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,Menu,PanelLeftClose,PanelLeftOpen,HelpCircle,Mail,Link2,Plus} from 'lucide-react';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
+import type {QuickLinks} from '@/lib/permissions/quick-links';
 import {cn} from '@/lib/utils';
-type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string};
+type Props={dict:Dictionary;user:CurrentUser;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null};
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
@@ -41,7 +42,7 @@ function avatarUrl(value:string|null|undefined){
  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
-export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles}:Props){
+export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks}:Props){
  const pathname=usePathname(),es=locale==='es';
  const navRef=useRef<HTMLElement>(null),menuRef=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
  const [collapsed,setCollapsed]=useState(false),[menuOpen,setMenuOpen]=useState(false),[avatarFailed,setAvatarFailed]=useState(false);
@@ -60,7 +61,10 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
  return <><aside className="hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Accesos rápidos':'Quick access'}>
   {all.some(i=>i.key==='notifications')&&<Link href="/newsroom/notifications" title={es?'Bandeja de actividad':'Activity inbox'} aria-label={es?'Bandeja de actividad':'Activity inbox'} className="rounded-full border border-border bg-white p-2 text-primary hover:bg-surface-subtle"><Mail size={18}/></Link>}
   <div className="flex flex-1 items-center"><button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-full border border-border bg-white p-2 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring">{collapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}</button></div>
-  <span className="p-2 text-muted-foreground" title={es?'Accesos personalizados aún no disponibles':'Custom links not yet available'}><Link2 size={18}/></span>
+  {quickLinks?<div className="group/links flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto py-2">
+   {quickLinks.items.map(i=><a key={i.id} href={i.url} target="_blank" rel="noopener noreferrer" title={i.name} aria-label={i.name} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{i.logo?<Image src={i.logo} unoptimized alt="" width={28} height={28} className="object-contain"/>:i.name.slice(0,1).toUpperCase()}</a>)}
+   <Link href="/newsroom/settings/quick-links" title={es?'Añadir acceso':'Add quick link'} aria-label={es?'Añadir acceso':'Add quick link'} className={'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-white text-primary transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring '+(quickLinks.items.length?'opacity-0 group-hover/links:opacity-100 group-focus-within/links:opacity-100':'opacity-100')}><Plus size={16}/></Link>
+  </div>:<span className="p-2 text-muted-foreground" title={es?'Accesos personalizados aún no disponibles':'Custom links not yet available'}><Link2 size={18}/></span>}
  </aside><aside className={cn('relative flex min-h-0 w-full min-w-0 shrink-0 flex-col border-b border-border bg-surface-muted lg:h-full lg:border-b-0 lg:border-r',collapsed?'lg:w-[4.5rem]':'lg:w-[16rem] xl:w-[17rem]')}>
   <div className={cn('hidden shrink-0 items-center gap-2 px-3 py-2 lg:flex',collapsed?'justify-center':'justify-between')}>
    {!collapsed&&<span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{es?'Navegar':'Navigate'}</span>}
@@ -82,6 +86,7 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
    {menuOpen&&<div id="newsroom-account-menu" className={cn('absolute left-2 top-full z-50 mt-1 w-60 max-w-[calc(100vw-1rem)] space-y-1 rounded-2xl border border-border bg-white p-2 shadow-lg lg:bottom-full lg:top-auto lg:mb-2 lg:mt-0',collapsed&&'lg:left-full lg:bottom-1 lg:ml-2')}>
     <p className="truncate px-2 py-1 text-xs font-semibold text-muted-foreground">{name}</p>
     {all.some(i=>i.key==='profile')&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Perfil de redacción':'Newsroom profile'}</Link>}
+    {quickLinks&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/settings/quick-links" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Accesos rápidos':'Quick link settings'}</Link>}
     <Link onClick={()=>setMenuOpen(false)} href="/account/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Cambiar a perfil privado':'Switch to private profile'}</Link>
     <Link onClick={()=>setMenuOpen(false)} href="/account/security" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Seguridad y privacidad':'Security and privacy'}</Link>
     <div className="border-t border-border pt-2"><SignOutButton dict={dict} locale={locale}/></div>

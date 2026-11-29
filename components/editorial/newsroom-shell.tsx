@@ -19,6 +19,8 @@ import {NewsroomPageToolbar} from '@/components/editorial/newsroom-page-toolbar'
 import { DocumentLanguage } from '@/components/layout/document-language';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 
+import type {QuickLinks} from '@/lib/permissions/quick-links';
+
 interface NewsroomShellProps {
   dict: Dictionary;
   locale: Locale;
@@ -27,6 +29,7 @@ interface NewsroomShellProps {
   showTeamNav?: boolean;
   scopedNav?:WorkspaceNavKey[];
   notificationCount?:number|null;
+  quickLinks?:QuickLinks|null;
   staffName?:string;
   staffRoles?:string;
 }
@@ -36,7 +39,7 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,
+  showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,
 }: NewsroomShellProps) {
   return (
     <div lang={locale} className="flex h-dvh min-w-0 flex-col overflow-hidden bg-surface-subtle">
@@ -52,7 +55,7 @@ export function NewsroomShell({
         <NewsroomSidebar
           dict={dict}
           user={user}
-          showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles}
+          showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles} quickLinks={quickLinks}
         />
 
         <main
