@@ -19,3 +19,11 @@ test('launch scope rejects live copy writes and restricted access without weaken
  assert.match(page,/reviewedPublication=\{reviewedPublicationEnabled\(\)\}/);
  assert.match(page,/assignmentHref=\{!ownerLaunch&&/);
 });
+
+test('revision load failure blocks editor before exposing live-copy state',()=>{
+ const revision=f('components/editorial/story-editor/useStoryRevision.ts'),editor=f('components/editorial/story-editor.tsx'),header=f('components/editorial/story-editor/StoryEditorHeader.tsx');
+ assert.match(revision,/setRevisionLoadError\(message\)/);
+ assert.match(editor,/if\(revision.revisionLoadError\)/);
+ assert.ok(editor.indexOf('if(revision.revisionLoadError)')<editor.indexOf('<StoryEditorHeader'));
+ assert.match(header,/aria-label=\{publishUpdateLabel\}/);
+});
