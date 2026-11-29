@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import type {OptimizedImage} from '@/lib/services/image-optimizer';
 
 /* ========================================================= */
 /* TYPES */
@@ -28,6 +29,7 @@ export interface MediaUploadItem {
   id: string;
 
   file: File;
+  optimized?: OptimizedImage;
 
   previewUrl: string | null;
 
