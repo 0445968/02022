@@ -9,7 +9,7 @@ test('workspace keeps independent sidebar and authorized navigation, bottom acco
  assert.match(sidebar,/aria-expanded=\{!collapsed\}/);assert.match(sidebar,/ct-newsroom-sidebar-v1:/);
  assert.match(sidebar,/id="newsroom-account-menu"/);assert.match(sidebar,/href="\/account\/profile"/);assert.match(sidebar,/SignOutButton/);
  assert.doesNotMatch(sidebar,/dict\.newsroom\.welcome/);
- assert.match(top,/canSearchStories=items\.some/);assert.match(top,/inbox=items\.some/);assert.match(top,/href="\/newsroom\/reviews"/);
+ assert.match(top,/canSearchStories=items\.some/);assert.match(top,/inbox=items\.some/);assert.match(top,/href="\/newsroom\/notifications"/);
 });
 test('shared toolbar leaves dashboards clear and moves actual Stories controls without cloning',()=>{
  const toolbar=f('components/editorial/newsroom-page-toolbar.tsx'),stories=f('components/editorial/stories-dashboard.tsx');

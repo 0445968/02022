@@ -30,7 +30,7 @@ function PollForm({poll,locale,disabled,send}:{poll?:StaffPoll;locale:Locale;dis
   <button type="submit" disabled={disabled} className={button}>{poll?(es?'Guardar borrador':'Save draft'):(es?'Crear borrador':'Create draft')}</button>
  </form>;
 }
-export function PollManager({data,locale,initialNow,translationsEnabled=false,placementsEnabled=false,placementContext=null}:{data:StaffPollPage;locale:Locale;initialNow:number;translationsEnabled?:boolean;placementsEnabled?:boolean;placementContext?:{kind:PlacementKind;target:string}|null}){
+export function PollManager({data,locale,initialNow,translationsEnabled=false,placementsEnabled=false,placementContext=null,reviewView=false,page=0}:{data:StaffPollPage;reviewView?:boolean;page?:number;locale:Locale;initialNow:number;translationsEnabled?:boolean;placementsEnabled?:boolean;placementContext?:{kind:PlacementKind;target:string}|null}){
  const es=locale==='es',lang=es?1:0;
  const [busy,setBusy]=useState(false),[locked,setLocked]=useState(false),[error,setError]=useState(''),[editing,setEditing]=useState<string|null>(null),[creating,setCreating]=useState(false);
  const inFlight=useRef(false);
@@ -49,13 +49,16 @@ export function PollManager({data,locale,initialNow,translationsEnabled=false,pl
  const [now,setNow]=useState(initialNow);
  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
  const disabled=busy||locked;
+ const reviewRows=data.items.filter(p=>p.status==='in_review'),visible=reviewView?reviewRows:data.items;
+ const href=(review:boolean)=>'/newsroom/polls?'+new URLSearchParams({page:String(page),...(review?{view:'review'}:{}),...(placementContext??{})}).toString();
  const act=(p:StaffPoll,action:PollAction,label:string)=><button type="button" className={button} disabled={disabled} onClick={()=>void send({action,id:p.id,version:p.version,copy:null})}>{label}</button>;
  return <div className="space-y-4">
   {error&&<p role="alert" className="text-sm text-breaking">{error}</p>}
-  <NewsroomToolbarActions>{data.canEdit&&<button type="button" disabled={disabled} className={button+" mt-2"} onClick={()=>setCreating(x=>!x)}>{es?'Nueva encuesta':'New poll'}</button>}</NewsroomToolbarActions>
+  <NewsroomToolbarActions><div className="mt-2 flex flex-wrap items-center gap-2"><nav className="flex gap-1" aria-label={es?'Vista de encuestas':'Poll view'}><Link href={href(false)} aria-current={!reviewView?'page':undefined} className={button+(!reviewView?' bg-surface-muted ring-1 ring-primary':'')}>{es?'Todas las encuestas':'All polls'}</Link><Link href={href(true)} aria-current={reviewView?'page':undefined} className={button+(reviewView?' bg-surface-muted ring-1 ring-primary':'')}>{es?'Solicitudes de revisión':'Review requests'} · {reviewRows.length}</Link></nav>{data.canEdit&&<button type="button" disabled={disabled} className={button+" mt-2"} onClick={()=>setCreating(x=>!x)}>{es?'Nueva encuesta':'New poll'}</button>}</div></NewsroomToolbarActions>
   {creating&&<section className="rounded-xl border border-border bg-white p-4"><PollForm locale={locale} disabled={disabled} send={send}/></section>}
-  {!data.items.length&&<p className="text-sm text-muted-foreground">{es?'No hay encuestas en esta página.':'No polls on this page.'}</p>}
-  {data.items.map(p=><article key={p.id} className="space-y-3 rounded-xl border border-border bg-white p-4">
+  {reviewView&&<p className="rounded-xl border border-border bg-amber-50 p-3 text-xs text-amber-950">{es?'Solicitudes en esta página de resultados. Use la paginación para consultar otras páginas. La aprobación ordinaria requiere otro revisor autorizado.':'Requests on this results page. Use pagination to check other pages. Ordinary approval requires another authorized reviewer.'}</p>}
+  {!visible.length&&<p className="text-sm text-muted-foreground">{es?'No hay encuestas con esta vista en esta página.':'No polls match this view on this page.'}</p>}
+  {visible.map(p=><article id={'poll-'+p.id} key={p.id} className="space-y-3 rounded-xl border border-border bg-white p-4">
    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-headline text-lg font-semibold text-deep break-words">{p.question}</h2><span className="text-xs text-muted-foreground">{labels[p.status][lang]} · {p.language.toUpperCase()} · v{p.version}</span></div>
    <p className="text-xs text-muted-foreground">UTC: {new Date(p.opensAt).toISOString()} — {new Date(p.closesAt).toISOString()} · {es?'Límite':'Cap'} {p.cap}{p.closedAt?' · '+(es?'Cerrada':'Closed'):''}</p>
    <ol className="space-y-1 text-sm">{p.options.map((o,i)=><li key={i} className="flex justify-between gap-3"><span>{i+1}. {o}</span>{p.counts&&<span>{p.counts[i]} {es?'votos':'votes'}</span>}</li>)}</ol>
@@ -65,7 +68,7 @@ export function PollManager({data,locale,initialNow,translationsEnabled=false,pl
     {placementsEnabled&&<Link className={button} href={'/newsroom/polls/'+p.id+'/placements'+(placementContext?'?'+new URLSearchParams(placementContext).toString():'')}>{es?'Ubicaciones':'Placements'}</Link>}
     {data.canEdit&&p.status==='draft'&&<><button type="button" className={button} disabled={disabled} onClick={()=>setEditing(editing===p.id?null:p.id)}>{es?'Editar':'Edit'}</button>{act(p,'submit',es?'Enviar a revisión':'Submit for review')}</>}
     {data.canEdit&&['in_review','approved'].includes(p.status)&&act(p,'withdraw',es?'Volver a borrador':'Withdraw to draft')}
-    {data.canPublish&&p.status==='in_review'&&<>{p.canApprove&&act(p,'approve',es?'Aprobar':'Approve')}{act(p,'return',es?'Devolver':'Return to draft')}</>}
+    {data.canPublish&&p.status==='in_review'&&<>{p.canApprove?act(p,'approve',es?'Aprobar':'Approve'):<span className="self-center rounded-lg bg-amber-100 px-2 py-1 text-xs text-amber-900">{es?'Requiere otro revisor autorizado':'Needs another authorized reviewer'}</span>}{act(p,'return',es?'Devolver':'Return to draft')}</>}
     {data.canPublish&&p.status==='approved'&&act(p,'publish',es?'Publicar':'Publish')}
     {data.canPublish&&p.status==='published'&&<>{!p.closedAt&&Date.parse(p.closesAt)>now&&act(p,'close',es?'Cerrar votación':'Close voting')}{act(p,'retire',es?'Retirar':'Retire')}</>}
     {data.canManageResults&&p.status==='published'&&!p.resultsReleased&&(p.closedAt||Date.parse(p.closesAt)<=now)&&act(p,'release_results',es?'Publicar resultados':'Release results')}

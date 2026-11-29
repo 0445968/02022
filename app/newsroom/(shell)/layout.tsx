@@ -48,7 +48,7 @@ export default async function NewsroomLayout({
   dict={dict}
   locale={locale}
   user={user}
-  showTeamNav={showTeamNav} scopedNav={scoped&&reviewInboxEnabled()?[...scoped.nav,'reviewInbox']:scoped?.nav}
+  showTeamNav={showTeamNav} scopedNav={scoped?[...scoped.nav,'notifications',...(reviewInboxEnabled()?['reviewInbox' as const]:[])]:undefined}
   staffName={onboarding?.profile?.displayName} staffRoles={onboarding?.roles.map(r=>locale==='es'?r.nameEs:r.nameEn).join(' · ')}
 >
   {children}

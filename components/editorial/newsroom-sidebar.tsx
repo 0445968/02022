@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Menu,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,Menu,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
@@ -27,11 +27,12 @@ const NAV=[
  {key:'team',icon:ShieldCheck,href: '/newsroom/team'},
  {key:'reviewInbox',icon:ClipboardCheck,href:'/newsroom/reviews'},
  {key:'profile',icon:User,href:'/newsroom/profile'},
+ {key:'notifications',icon:Bell,href:'/newsroom/notifications'},
 ] as const;
 export function newsroomNavigation(dict:Dictionary,locale:Locale,scopedNav?:WorkspaceNavKey[],showTeamNav=false){
- const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['contributor','contributorNew','reports','polls','workAssignments','reviewInbox'].includes(item.key)&&item.key!=='comments'&&item.key!=='schedule'&&(item.key!=='team'||showTeamNav));
+ const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['contributor','contributorNew','reports','polls','workAssignments','reviewInbox','notifications'].includes(item.key)&&item.key!=='comments'&&item.key!=='schedule'&&(item.key!=='team'||showTeamNav));
  const es=locale==='es';
- return items.map(item=>({...item,label:item.key==='workAssignments'?(es?'Asignaciones':'Assignments'):item.key==='contributorNew'?(es?'Nuevo borrador':'New draft'):item.key==='contributor'?(es?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(es?'Bandeja editorial':'Review inbox'):item.key==='reports'?(es?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom]}));
+ return items.map(item=>({...item,label:item.key==='notifications'?(es?'Notificaciones':'Notifications'):item.key==='workAssignments'?(es?'Asignaciones':'Assignments'):item.key==='contributorNew'?(es?'Nuevo borrador':'New draft'):item.key==='contributor'?(es?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(es?'Bandeja editorial':'Review inbox'):item.key==='reports'?(es?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom]}));
 }
 function avatarUrl(value:string|null|undefined){
  if(!value)return null;
@@ -46,7 +47,7 @@ export function NewsroomSidebar({dict,user,showTeamNav=false,scopedNav,locale='e
  useEffect(()=>{const id=setTimeout(()=>{try{setCollapsed(localStorage.getItem(pref)==='1');}catch{}},0);return()=>clearTimeout(id);},[pref]);
  useEffect(()=>{const nav=navRef.current;if(!nav||!window.matchMedia('(max-width: 1023px)').matches)return;const active=nav.querySelector<HTMLElement>('[aria-current="page"]');if(!active)return;const bounds=nav.getBoundingClientRect(),item=active.getBoundingClientRect();if(item.left<bounds.left||item.right>bounds.right)nav.scrollLeft+=item.left-bounds.left-(bounds.width-item.width)/2;},[pathname]);
  useEffect(()=>{if(!menuOpen)return;function outside(e:PointerEvent){if(!menuRef.current?.contains(e.target as Node))setMenuOpen(false);}function key(e:KeyboardEvent){if(e.key==='Escape'){setMenuOpen(false);menuButton.current?.focus();}}document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};},[menuOpen]);
- const all=newsroomNavigation(dict,locale,scopedNav,showTeamNav),items=all.filter(i=>i.key!=='profile'&&i.key!=='reviewInbox');
+ const all=newsroomNavigation(dict,locale,scopedNav,showTeamNav),items=all.filter(i=>i.key!=='profile'&&i.key!=='reviewInbox'&&i.key!=='notifications');
  const activeHref=items.filter(i=>pathname===i.href||(i.href!=='/newsroom'&&pathname.startsWith(i.href+'/'))).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
  const name=scopedNav?(staffName||(es?'Integrante del equipo':'Staff member')):(user.profile?.name??user.email??(es?'Mi cuenta':'My account'));
  const role=scopedNav?staffRoles:user.profile?.editorialTitle;
