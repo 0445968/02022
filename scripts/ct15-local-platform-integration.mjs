@@ -132,6 +132,28 @@ try{
   check('CT19 previous version retained',!history.error&&history.data.some(v=>v.headline==='CT19 legacy listo'));
   const denied=await readerBefore.from('story_versions').select('id').eq('story_id',temporaryId);
   check('CT19 reader cannot read editorial history',!denied.error&&denied.data.length===0);
+  // Real legacy Page Editor persistence, with exact synthetic baseline restoration.
+  const homeBefore=sql('CT19 original homepage fixture',['-Atc',"select coalesce(jsonb_agg(to_jsonb(s)),'[]'::jsonb) from public.homepage_slots s"]);
+  const draftBefore=sql('CT19 original homepage draft',['-Atc',"select coalesce(jsonb_agg(to_jsonb(d)),'[]'::jsonb) from public.homepage_layout_drafts d"]);
+  const selection=[{slot:'lead',position:0,categoryId:null,storyId:temporaryId}];
+  const savedLayout=await legacyOwner.from('homepage_layout_drafts').upsert({id:'current',selections:selection,updated_by:users.legacy.id}).select('selections').single();
+  check('CT19 owner saves homepage draft',!savedLayout.error&&savedLayout.data?.selections?.[0]?.storyId===temporaryId);
+  const draftDenied=await readerBefore.from('homepage_layout_drafts').select('id');
+  check('CT19 reader denied homepage draft',!draftDenied.error&&draftDenied.data.length===0);
+  const beforeSlots=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
+  check('CT19 homepage draft does not affect public slots',!beforeSlots.error&&beforeSlots.data.length===0);
+  const publishLayout=await legacyOwner.rpc('publish_homepage_layout',{p_selections:selection,p_user_id:users.legacy.id});
+  check('CT19 owner publishes legacy homepage through RPC',!publishLayout.error);
+  const publicSlots=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
+  check('CT19 anonymous sees newly published homepage selection',!publicSlots.error&&publicSlots.data.length===1);
+  const readerLayout=await readerBefore.rpc('publish_homepage_layout',{p_selections:[],p_user_id:users.reader.id});
+  check('CT19 reader cannot publish homepage',!!readerLayout.error);
+  const unchanged=await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId);
+  check('CT19 denied homepage command leaves public selection intact',!unchanged.error&&unchanged.data.length===1);
+  const revertLayout=await legacyOwner.from('homepage_layout_drafts').upsert({id:'current',selections:[],updated_by:users.legacy.id}).select('selections').single();
+  check('CT19 owner changes homepage draft without removing live selection',!revertLayout.error&&Array.isArray(revertLayout.data?.selections)&&revertLayout.data.selections.length===0&&(await anonBefore.from('homepage_slots').select('story_id').eq('story_id',temporaryId)).data?.length===1);
+  sql('CT19 restore exact homepage fixture',['-f','-'],"begin; delete from public.homepage_slots; delete from public.homepage_layout_drafts; insert into public.homepage_slots select * from jsonb_populate_recordset(null::public.homepage_slots,"+quote(homeBefore)+"::jsonb); insert into public.homepage_layout_drafts select * from jsonb_populate_recordset(null::public.homepage_layout_drafts,"+quote(draftBefore)+"::jsonb); commit;");
+  check('CT19 homepage fixture restored',sql('CT19 homepage equality',['-Atc',"select ((select coalesce(jsonb_agg(to_jsonb(s) order by s.id),'[]'::jsonb) from public.homepage_slots s)=(select coalesce(jsonb_agg(x order by x->>'id'),'[]'::jsonb) from jsonb_array_elements("+quote(homeBefore)+"::jsonb) x) and (select coalesce(jsonb_agg(to_jsonb(d) order by d.id),'[]'::jsonb) from public.homepage_layout_drafts d)=(select coalesce(jsonb_agg(x order by x->>'id'),'[]'::jsonb) from jsonb_array_elements("+quote(draftBefore)+"::jsonb) x))::text"])==='true');
   const archived=await legacyOwner.from('stories').update({status:'archived'}).eq('id',temporaryId).select('status').single();
   check('CT19 owner archives published article',!archived.error&&archived.data?.status==='archived');
   const noLongerPublic=await anonBefore.from('stories').select('id').eq('id',temporaryId);
