@@ -1,3 +1,10 @@
+# CURRENT — CT18 R5b.1 notification receipts candidate; verification pending
+
+## CT18 R5b.1 — staged version-bound newsroom action receipts
+
+Predecessor `9b639ca78696e12a6f56a30f53b6f4d79327c54d`: 43/43 workflows green; cumulative 46224031164, real local 46224031100, quality 46224031053. Stage candidate 60 `supabase/staged/ct18_notification_receipts.sql` only. Private RLS table keyed by authenticated reader, source, item and current revision. Read and mark RPCs recheck current newsroom access and actual poll/comment/assigned deadline scope; inaccessible IDs omitted or denied, stale revision rejected, acknowledgement idempotent, no copied titles or bodies, arbitrary recipient, external sends or role changes. Existing editorial feedback receipts unchanged. Cumulative and local harnesses apply candidate once after tracked 59; SQL ACL and unassigned denial test added. **Not yet implemented:** application API/UI, read indicators, historical event feed, true all-source unread counts, positive cross-account/revision and browser coverage. Next verify exact CI then implement and test those before adoption. No hosted SQL or production changes.
+
+---
 # CURRENT — CT18 R4d adopted verified poll-review migration 59; exact successor CI pending
 
 ## CT18 R4d — Adopt rehearsed poll-review and Owner-controls migration

@@ -93,6 +93,8 @@ try:
     apply("tests/ct16-catalog-security-postgres.sql")
     apply("tests/ct16-translation-budget-postgres.sql")
     apply("tests/ct18-poll-review-postgres.sql")
+    apply("supabase/staged/ct18_notification_receipts.sql")
+    apply("tests/ct18-notification-receipts-postgres.sql")
     results["success"] = True
 finally:
     checkpoint()
