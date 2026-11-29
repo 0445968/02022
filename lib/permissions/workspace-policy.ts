@@ -43,3 +43,9 @@ export function buildWorkspaceAccess(grants:ReadonlySet<string>,options:{private
   }
   return {allowed,landing:viewStories?'/newsroom':'/newsroom/contributor',nav,viewStories,fullEditor,createStory,fullMedia,privateMedia,manageBylines,fullHomepage,viewTeam,onboarding};
 }
+
+/** Launch presentation only: intersect with authorized navigation; never grant access. */
+export function ownerLaunchNavigation(nav:readonly WorkspaceNavKey[]):WorkspaceNavKey[]{
+ const essential=new Set<WorkspaceNavKey>(['dashboard','stories','newStory','media','authors','pageEditor','profile']);
+ return nav.filter(key=>essential.has(key));
+}
