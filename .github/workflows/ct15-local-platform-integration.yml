@@ -12,6 +12,8 @@ on:
       - 'supabase/staged/ct16_translation_worker_role.sql'
       - 'supabase/staged/ct16_translation_terminology_guidance.sql'
       - 'supabase/staged/ct16_translation_budget_controls.sql'
+      - 'supabase/staged/ct18_*.sql'
+      - 'tests/ct18-*-postgres.sql'
       - 'tests/fixtures/ct15-local-legacy-*.sql'
       - 'scripts/ct15-local-platform-integration.mjs'
       - '.github/workflows/ct15-local-platform-integration.yml'
@@ -44,6 +46,30 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq postgresql-client
           fi
+      - name: Generate CT18 migration filenames in separate unlinked directory
+        run: |
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_URL
+          CLI="$RUNNER_TEMP/ct15-cli/node_modules/.bin/supabase"
+          mkdir -p "$RUNNER_TEMP/ct18-migration-names"
+          cd "$RUNNER_TEMP/ct18-migration-names"
+          "$CLI" init
+          "$CLI" migration new --help
+          for name in ct18_notification_receipts ct18_dashboard_metrics ct18_quick_links ct18_direct_messages ct18_article_audio; do
+            "$CLI" migration new "$name"
+            sleep 1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          expected = ["ct18_notification_receipts", "ct18_dashboard_metrics", "ct18_quick_links", "ct18_direct_messages", "ct18_article_audio"]
+          names = sorted(p.name for p in Path("supabase/migrations").glob("*.sql"))
+          assert len(names) == len(expected)
+          assert len({name.split("_", 1)[0] for name in names}) == len(expected)
+          for name, suffix in zip(names, expected):
+              assert re.fullmatch(r"\d{14}_" + suffix + r"\.sql", name), name
+              print("CT18_CLI_MIGRATION_NAME=" + name)
+          PY
+          # Names only; no linked database, credentials, or repository writes.
       - name: Start real local Supabase in empty unlinked directory
         run: |
           unset SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_URL
