@@ -4,7 +4,7 @@ import {Upload,RotateCcw} from 'lucide-react';
 
 type Sample={day:string;value:number};
 const valid=(s:unknown):s is Sample=>!!s&&typeof s==='object'&&typeof (s as Sample).day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test((s as Sample).day)&&Number.isSafeInteger((s as Sample).value)&&(s as Sample).value>=0;
-export function DashboardCounter({id,scope,label,value,locale,icon,tone,customizable=false}:{id:string;scope:string;label:string;value:number|null;locale:'en'|'es';icon:React.ReactNode;tone:string;customizable?:boolean}){
+export function DashboardCounter({id,scope,label,value,locale,icon,tone,customizable=false,acquisition=null}:{id:string;scope:string;label:string;value:number|null;locale:'en'|'es';icon:React.ReactNode;tone:string;customizable?:boolean;acquisition?:{newCount:number;total:number}|null}){
  const es=locale==='es',t=(a:string,b:string)=>es?b:a;
  const iconKey='ct-counter-png-v1:'+scope.split(':')[0]+':'+id;
  const historyKey='ct-counter-history-v1:'+scope+':'+id;
@@ -35,10 +35,11 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
  }
  const delta=value!==null&&baseline&&baseline.value>0?100*(value-baseline.value)/baseline.value:null;
  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:1,signDisplay:'always'});
+ const monthShare=acquisition&&acquisition.total>0?100*acquisition.newCount/acquisition.total:null;
  return <div className="group min-w-0 rounded-xl border border-border/70 bg-white px-3 py-2.5">
   <div className="flex items-center justify-between gap-2"><span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl '+(custom?'bg-white':tone)}>{custom?<img src={custom} alt="" className="h-9 w-9 object-contain"/>:icon}</span><span className="text-2xl font-bold tabular-nums text-deep">{value===null?'—':new Intl.NumberFormat(locale).format(value)}</span></div>
   <p className="mt-1.5 text-xs font-medium leading-tight text-foreground">{label}</p>
-  <p className="mt-1 text-[10px] leading-tight text-muted-foreground">{delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>
+  <p className="mt-1 text-[10px] leading-tight text-muted-foreground">{monthShare!==null&&acquisition?<><span className="font-semibold text-emerald-700 tabular-nums">{new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(monthShare)}%</span> {t('new this month','nuevos este mes')} ({acquisition.newCount})</>:delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>
   {customizable&&<div className="mt-1 flex items-center gap-1"><input ref={file} id={inputId} type="file" accept="image/png" className="sr-only" tabIndex={-1} onChange={e=>void upload(e.target.files?.[0])}/><button type="button" aria-label={t('Upload PNG for ','Subir PNG para ')+label} title={t('Upload PNG','Subir PNG')} onClick={()=>file.current?.click()} className="inline-flex items-center gap-1 rounded-md p-1 text-[10px] text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><Upload size={12}/>{t('Icon','Icono')}</button>{custom&&<button type="button" aria-label={t('Reset icon for ','Restablecer icono para ')+label} onClick={()=>{request.current++;try{localStorage.removeItem(iconKey);setCustom(null);}catch{setError(t('Unable to reset icon','No se pudo restablecer el icono'));}}} className="rounded-md p-1 text-muted-foreground hover:text-primary"><RotateCcw size={12}/></button>}</div>}
   {error&&<p role="alert" className="text-[10px] text-breaking">{error}</p>}
  </div>;
