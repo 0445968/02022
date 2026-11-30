@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,Menu,ChevronRight,HelpCircle,Link2} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,ChevronDown,ChevronRight,HelpCircle,Link2} from 'lucide-react';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
@@ -85,16 +85,16 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
   <nav id="newsroom-sidebar-nav" ref={navRef} className="min-h-0 min-w-0 flex-1 overflow-x-auto py-1.5 lg:overflow-y-auto lg:overscroll-contain" aria-label={es?'Redacción':'Newsroom'}>
    <div className="flex min-w-max gap-2 px-2 lg:flex lg:min-h-full lg:min-w-0 lg:flex-col lg:gap-2">{groups.map((group,index)=>{
     const visible=group.keys.flatMap(key=>items.filter(i=>i.key===key));if(!visible.length)return null;
-    return <div key={group.label} data-nav-group={index===0?'navigate':index===1?'admin':'more'} className={cn('shrink-0',index===1&&'lg:mt-auto',index===2&&!groups[1].keys.some(key=>items.some(item=>item.key===key))&&'lg:mt-auto')}>
+    return <div key={group.label} data-nav-group={index===0?'navigate':index===1?'admin':'more'} className={cn('shrink-0',index===1&&'lg:mt-auto',index===2&&'lg:pt-3',index===2&&!groups[1].keys.some(key=>items.some(item=>item.key===key))&&'lg:mt-auto')}>
      {index>0&&!collapsed&&<h2 className="hidden px-3 pb-2 text-xs font-semibold text-deep lg:block">{group.label}</h2>}
      <ul className="flex gap-1 lg:block lg:space-y-0.5">{visible.map(item=>{const Icon=item.icon,active=item.href===activeHref;return <li key={item.key}><Link href={item.href} title={item.label} aria-label={item.label} aria-current={active?'page':undefined} className={cn('flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',collapsed&&'lg:justify-center lg:px-2',active?'bg-blue-600 text-white':'text-foreground hover:bg-white hover:text-deep')}><Icon className="h-4 w-4 shrink-0" aria-hidden/><span className={cn('truncate',collapsed&&'lg:sr-only')}>{item.label}</span></Link></li>;})}</ul>
     </div>;})}</div>
   </nav>
-  <div ref={menuRef} className="relative mt-auto shrink-0 border-t border-border bg-white p-1.5 lg:p-2">
-   <button ref={menuButton} type="button" aria-label={es?'Menú de cuenta':'Account menu'} aria-expanded={menuOpen} aria-controls="newsroom-account-menu" onClick={()=>setMenuOpen(v=>!v)} className={cn('flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring',collapsed&&'lg:justify-center lg:px-0')}>
+  <div ref={menuRef} data-sidebar-profile className="relative mt-auto shrink-0 px-2 pb-2 pt-2 lg:px-3 lg:pb-3">
+   <button ref={menuButton} type="button" aria-label={es?'Menú de cuenta':'Account menu'} aria-expanded={menuOpen} aria-controls="newsroom-account-menu" onClick={()=>setMenuOpen(v=>!v)} className={cn('flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-2 text-left shadow-sm hover:border-primary/30 focus-visible:ring-2 focus-visible:ring-ring',collapsed&&'lg:justify-center lg:px-0')}>
     <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xs font-bold text-primary">{photo&&!avatarFailed?<Image src={photo} alt="" width={32} height={32} unoptimized onError={()=>setAvatarFailed(true)} className="h-full w-full object-cover"/>:initials||<User size={16}/>}</span>
     <span className={cn('min-w-0 flex-1',collapsed&&'lg:hidden')}><span className="block truncate text-xs font-semibold text-deep">{name}</span>{user.email&&<span className="block truncate text-[10px] text-muted-foreground">{user.email}</span>}{role&&<span className="sr-only">{role}</span>}</span>
-    <Menu size={17} className={cn('shrink-0 text-muted-foreground',collapsed&&'lg:hidden')}/>
+    <ChevronDown size={14} aria-hidden className={cn('shrink-0 text-muted-foreground transition-transform',menuOpen&&'rotate-180',collapsed&&'lg:hidden')}/>
    </button>
    {menuOpen&&<div id="newsroom-account-menu" className={cn('absolute left-2 top-full z-50 mt-1 w-60 max-w-[calc(100vw-1rem)] space-y-1 rounded-2xl border border-border bg-white p-2 shadow-lg lg:bottom-full lg:top-auto lg:mb-2 lg:mt-0',collapsed&&'lg:left-full lg:bottom-1 lg:ml-2')}>
     <p className="truncate px-2 py-1 text-xs font-semibold text-muted-foreground">{name}</p>
