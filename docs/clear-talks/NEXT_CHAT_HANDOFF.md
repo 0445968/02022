@@ -1,3 +1,10 @@
+# CURRENT — CT21-B navigation follow-up; recovery deferred
+
+## CT21-B — second dashboard/navigation visual feedback pass (2026-11-29)
+
+Prior CT21-A exact 2127f175dd90580e24ce20788c0d5192b9907fa0 passed 44/44. User requested footer only under main content, Navigate left-aligned/top, Admin and More pinned bottom above avatar, circular chevron collapse control, uploaded chat (8).png as unframed inbox icon, notifications adjacent to settings, rounder new story, dropdowns below entire topbar. Implemented content column wrapping main+footer, main flexes within available height (df58594,89870f6), sidebar group auto margin and left-aligned label, directional chevron (right collapsed, left expanded), embedded actual uploaded PNG resized to 40px with palette optimization and original transparent appearance; 26px display without round border/background. Uses messages link when conversation capability available, authorized activity inbox fallback otherwise (ab956b0). Header utility popovers anchor at header bottom right, not trigger middle; retains Radix close/focus behavior, notification beside settings and pill-shaped creation control (eb24a6c). Browser tests cover footer geometry, full-height sidebars, pinned groups, supplied chat image, popover header position and adjacent settings/notification controls (edc21fd). Latest exact-head CI/preview verification pending. Dashboard data connections and visual refinements remain as CT21-A; no hosted database/flag changes, no production change, recovery paused. Do not claim latest preview until exact SHA is READY and tests pass.
+
+---
 # CURRENT — CT21-A dashboard and menu refinement; recovery deferred
 
 ## CT21-A — dashboard/menu visual review adjustments (2026-11-29)
