@@ -1,3 +1,9 @@
+# CURRENT — CT21-F responsive dashboard refinement; recovery deferred
+
+Exact CT21-E b59687e1f026c8f7de290f7f5470af784545e214 verified 44/44 workflows, including real local integration 46361201481 and owner-only acceptance 46361201347. CT21-F commits 4282c8e and fb7b6ee adapt eight counters and six widgets to actual content width (up to four and three columns, respectively), compact comment/trending rows and library headline, place explanatory notes below widgets. Browser checks e015cfe assert actual columns, child containment and non-overlap at 390/1440. Ledger 60d8f25. Exact successor CI/preview pending; do not assert visual acceptance or no scrolling at all screen sizes. CT18/CT21 isolated hosted review database activation and branch-only metrics flag still require explicit approval. No hosted SQL, flags, provider calls, production deploy/merge, or recovery changes. Next verify exact head and resolve failures, user visual review, then approved dashboard data activation; keep owner-only release and recovery gates separate.
+
+---
+
 # CURRENT — CT21-E floating profile correction; recovery deferred
 
 ## CT21-E — floating profile geometry correction
