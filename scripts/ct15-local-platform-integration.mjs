@@ -197,6 +197,7 @@ try{
  assert.equal(readFileSync(forward.at(-1),'utf8'),readFileSync('supabase/staged/ct18_poll_review_tools.sql','utf8'),'CT18 adopted migration drift');
  apply('supabase/staged/ct18_notification_receipts.sql');
  apply('supabase/staged/ct18_dashboard_metrics.sql');
+ apply('supabase/staged/ct21_dashboard_history.sql');
  apply('supabase/staged/ct18_quick_links.sql');
  apply('supabase/staged/ct18_direct_messages.sql');
  apply('supabase/staged/ct18_article_audio.sql');
@@ -242,6 +243,26 @@ try{
  }
  const budget=await owner.rpc('staff_read_translation_budget');
  check('Owner reads disabled translation budget through real REST',!budget.error&&budget.data.enabled===false&&budget.data.reservedCharacters===0&&budget.data.monthlyLimit===1900000);
+ const [teamMetrics,personalMetrics,acquisition,emptyDaily]=await Promise.all([
+  owner.rpc('staff_read_dashboard_metrics',{p_mode:'team'}),
+  owner.rpc('staff_read_dashboard_metrics',{p_mode:'personal'}),
+  owner.rpc('staff_read_dashboard_acquisition'),
+  owner.rpc('staff_read_translation_daily_usage')
+ ]);
+ check('CT21 owner real REST dashboard counts',!teamMetrics.error&&Number.isSafeInteger(teamMetrics.data?.weeklyStories)&&Number.isSafeInteger(teamMetrics.data?.pendingArticles)&&Number.isSafeInteger(teamMetrics.data?.users)&&teamMetrics.data?.library!==null);
+ check('CT21 personal dashboard excludes organization metrics',!personalMetrics.error&&personalMetrics.data.users===null&&personalMetrics.data.subscribers===null&&personalMetrics.data.pendingComments===null&&personalMetrics.data.library===null);
+ check('CT21 owner monthly acquisition matches actual dashboard totals',!acquisition.error&&acquisition.data.usersTotal===teamMetrics.data.users&&acquisition.data.subscribersTotal===teamMetrics.data.subscribers&&acquisition.data.usersNew>0&&acquisition.data.usersNew<=acquisition.data.usersTotal&&acquisition.data.subscribersNew<=acquisition.data.subscribersTotal);
+ check('CT21 empty reservation ledger has fourteen genuine zero days',!emptyDaily.error&&emptyDaily.data.length===14&&emptyDaily.data.every((p,i,a)=>p.value===0&&(!i||Date.parse(p.day)-Date.parse(a[i-1].day)===86400000)));
+ const dailyFixtureIds=[randomUUID(),randomUUID()];
+ // Synthetic isolated database only. These are accounting rows, not provider sends.
+ sql('CT21 disposable daily accounting fixture',['-f','-'],"insert into newsroom_private.translation_budget_reservations(request_id,actor,resource_kind,resource_id,source_fingerprint,characters,reserved_at) values ("+uuid(dailyFixtureIds[0])+","+uuid(users.owner.id)+",'story',"+uuid(storyIds.public)+",repeat('0',64),123,statement_timestamp()-interval '1 day'),("+uuid(dailyFixtureIds[1])+","+uuid(users.owner.id)+",'story',"+uuid(storyIds.public)+",repeat('0',64),456,statement_timestamp());");
+ const daily=await owner.rpc('staff_read_translation_daily_usage');
+ check('CT21 actual reservations grouped by UTC day',!daily.error&&daily.data.length===14&&daily.data.at(-2).value===123&&daily.data.at(-1).value===456&&daily.data.slice(0,-2).every(p=>p.value===0));
+ sql('CT21 remove only synthetic daily accounting fixture',['-f','-'],"delete from newsroom_private.translation_budget_reservations where request_id in ("+dailyFixtureIds.map(uuid).join(',')+");");
+ for(const [role,c] of [['anonymous',anonymous],...roles.filter(role=>role!=='owner').map(role=>[role,users[role].client])]){
+  const [growth,history]=await Promise.all([c.rpc('staff_read_dashboard_acquisition'),c.rpc('staff_read_translation_daily_usage')]);
+  check('CT21 '+role+' cannot access owner historical aggregates',!!growth.error&&!!history.error);
+ }
  const caps=await owner.rpc('staff_read_translation_budget_caps');
  check('Owner reads actual cap settings',!caps.error&&caps.data.revision===0&&caps.data.monthlyLimit===1900000);
  const capCommand={p_expected:0,p_monthly:1800000,p_daily:100000,p_request:20000,p_reason:'Synthetic lower application character cap'};
@@ -326,7 +347,7 @@ try{
  check('freelancer cannot evade quota via public bucket',!!publicUpload.error);
  // No provider sends, cron, payments or destructive jobs. Public poll APP flag is local-only; DB voting stays off until the final disposable poll scenario.
  const flags={
-  DEV_AUTH_BYPASS:'false',CT_STAFF_ACCESS_V2_ENABLED:'true',CT_STORY_TYPES_ENABLED:'true',CT_WORK_ASSIGNMENTS_ENABLED:'true',CT_WORK_OVERVIEW_ENABLED:'true',CT_WORK_SEARCH_ENABLED:'true',CT_READER_ACCOUNT_ENABLED:'true',
+  DEV_AUTH_BYPASS:'false',CT_NEWSROOM_DASHBOARD_METRICS_ENABLED:'true',CT_TRANSLATION_USAGE_ENABLED:'true',CT_STAFF_ACCESS_V2_ENABLED:'true',CT_STORY_TYPES_ENABLED:'true',CT_WORK_ASSIGNMENTS_ENABLED:'true',CT_WORK_OVERVIEW_ENABLED:'true',CT_WORK_SEARCH_ENABLED:'true',CT_READER_ACCOUNT_ENABLED:'true',
   CT_STAFF_ONBOARDING_ENABLED:'true',CT_MEDIA_PRIVATE_DRAFTS_ENABLED:'true',
   CT_COMMENT_MODERATION_ENABLED:'true',CT_COMMENT_REPORTS_ENABLED:'true',
   CT_ASSIGNED_DRAFT_EDITOR_ENABLED:'true',CT_ASSIGNED_REVISION_EDITOR_ENABLED:'true',
@@ -1105,8 +1126,17 @@ try{
        const menuBounds=await page.evaluate(()=>({bottom:document.getElementById('newsroom-top-bar').getBoundingClientRect().bottom,top:document.querySelector('[data-newsroom-utility-menu]').getBoundingClientRect().top}));
        check('CT21-B utility menu begins below entire header',Math.abs(menuBounds.top-menuBounds.bottom)<=3);
        await page.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
-       const adjacent=await settings.evaluate(el=>el.nextElementSibling?.getAttribute('aria-label')==='Notifications');
+       const bell=page.getByRole('button',{name:'Notifications',exact:true});
+       const [settingsRect,bellRect]=await Promise.all([settings.boundingBox(),bell.boundingBox()]);
+       const adjacent=!!settingsRect&&!!bellRect&&Math.abs(settingsRect.y-bellRect.y)<=2&&bellRect.x>=settingsRect.x+settingsRect.width-1&&bellRect.x-settingsRect.x-settingsRect.width<=12;
        check('CT21-B settings and notifications adjacent',adjacent);
+       await main.evaluate(el=>el.scrollTop=0);
+       const usersCard=page.locator('[data-dashboard-counter="users"]');
+       check('CT21 owner dashboard renders genuine verified-user count and monthly acquisition',await usersCard.locator('[data-counter-value]').innerText()!=='—'&&/new this month/.test(await usersCard.innerText()));
+       const azure=page.getByRole('region',{name:'Azure usage',exact:true});
+       await azure.getByRole('button',{name:'Daily',exact:true}).click();
+       check('CT21 Azure daily history renders fourteen genuine ledger points',await azure.getByRole('img',{name:/^Daily usage\./}).count()===1&&await azure.getByRole('img',{name:/^Daily usage\./}).evaluate(el=>el.getAttribute('aria-label').split('; ').length===14));
+       await azure.getByRole('button',{name:'Monthly',exact:true}).click();
        const upload=page.getByRole('button',{name:/^Upload PNG for /}).first(),card=upload.locator('../..');
        const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#15975c';ctx.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});
        await card.locator('input[type=file]').setInputFiles({name:'test-counter.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
