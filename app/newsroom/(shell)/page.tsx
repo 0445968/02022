@@ -16,7 +16,7 @@ import { getStoryCounts, listStories } from '@/lib/services/stories';
 import {statusLabel} from '@/types/editorial';
 import {Image as ImageIcon, Newspaper, ArrowUpRight, Plus} from 'lucide-react';
 import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
-import {readDashboardMetrics} from '@/lib/services/dashboard-metrics';
+import {readDashboardMetrics,readDashboardAcquisition} from '@/lib/services/dashboard-metrics';
 import {DashboardCounter} from '@/components/editorial/dashboard/DashboardCounter';
 import {UserRound} from 'lucide-react';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
@@ -46,7 +46,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const es=locale==='es';
 
 
-  const [metrics,analytics]=await Promise.all([access&&!ownerLaunch?readDashboardMetrics(owner?mode:'team'):Promise.resolve(null),!ownerLaunch&&owner&&mode==='team'&&ownerData?readNewsroomAnalytics():Promise.resolve(null)]);
+  const [metrics,analytics,acquisition]=await Promise.all([access&&!ownerLaunch?readDashboardMetrics(owner?mode:'team'):Promise.resolve(null),!ownerLaunch&&owner&&mode==='team'&&ownerData?readNewsroomAnalytics():Promise.resolve(null),!ownerLaunch&&owner&&mode==='team'?readDashboardAcquisition():Promise.resolve(null)]);
   const t=(en:string,sp:string)=>es?sp:en;
   const legacyStats = [
     { key: 'statStories', value: counts?.total, icon: FileText },
@@ -90,7 +90,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         {stats.map((stat) => {
           const Icon = stat.icon;
           const tone = ({statStories:"bg-sky-50 text-sky-700",statDrafts:"bg-amber-50 text-amber-700",statInReview:"bg-violet-50 text-violet-700",statPublished:"bg-emerald-50 text-emerald-700",weeklyStories:'bg-sky-50 text-sky-700',activeAssignments:'bg-violet-50 text-violet-700',pendingComments:'bg-amber-50 text-amber-700',users:'bg-emerald-50 text-emerald-700',pendingArticles:'bg-indigo-50 text-indigo-700',activeAds:'bg-orange-50 text-orange-700',subscribers:'bg-rose-50 text-rose-700',siteVisitors:'bg-cyan-50 text-cyan-700'} as Record<string,string>)[stat.key];
-          return <DashboardCounter key={stat.key} id={stat.key} scope={(user?.id??'local')+':'+(ownerLaunch?'launch':owner?mode:'staff')} locale={locale} label={stat.label} value={stat.value??null} tone={tone??'bg-surface-muted text-deep'} icon={<Icon className="h-4 w-4" aria-hidden/>} customizable={owner||ownerLaunch}/>;
+          return <DashboardCounter key={stat.key} id={stat.key} scope={(user?.id??'local')+':'+(ownerLaunch?'launch':owner?mode:'staff')} locale={locale} label={stat.label} value={stat.value??null} tone={tone??'bg-surface-muted text-deep'} icon={<Icon className="h-4 w-4" aria-hidden/>} customizable={owner||ownerLaunch} acquisition={acquisition&&stat.key==='users'&&stat.value===acquisition.usersTotal?{newCount:acquisition.usersNew,total:acquisition.usersTotal}:acquisition&&stat.key==='subscribers'&&stat.value===acquisition.subscribersTotal?{newCount:acquisition.subscribersNew,total:acquisition.subscribersTotal}:null}/>;
         })}
       </div>
 
@@ -106,7 +106,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
           {href:'/newsroom/page-editor',label:t('Edit front page','Editar portada'),icon:Newspaper,allowed:!access||access.nav.includes('pageEditor')},
         ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
       </div>}
-      <p className="mt-2 text-[10px] text-muted-foreground">{t('Comparisons use earlier recorded Bogotá-day values in this browser, not historical acquisition reports. Custom PNG icons are saved in this browser.','Las comparaciones usan registros anteriores de Bogotá en este navegador, no informes históricos de adquisición. Los iconos PNG se guardan en este navegador.')}</p>
+      <p className="mt-2 text-[10px] text-muted-foreground">{t('Monthly acquisition uses verified Bogotá-month totals when available; other comparisons use earlier recorded values in this browser. Custom PNG icons are saved in this browser.','La adquisición mensual usa totales verificados del mes de Bogotá cuando están disponibles; otras comparaciones usan registros anteriores del navegador. Los iconos PNG se guardan en este navegador.')}</p>
       {access&&!ownerLaunch&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
       {access&&!ownerLaunch&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null}/>}
       {!ownerLaunch&&<details className="mt-3 rounded-xl border border-border bg-white p-3" open={!access||undefined}><summary className="cursor-pointer text-sm font-semibold text-deep focus-visible:ring-2 focus-visible:ring-ring">{t('More dashboard details','Más detalles del panel')}</summary><div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
