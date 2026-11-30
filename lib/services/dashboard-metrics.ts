@@ -21,3 +21,12 @@ export async function readDashboardMetrics(mode:'team'|'personal'):Promise<Dashb
   return data as DashboardMetrics;
  }catch{return null;}
 }
+
+export type DashboardAcquisition={usersTotal:number;usersNew:number;subscribersTotal:number;subscribersNew:number};
+export async function readDashboardAcquisition():Promise<DashboardAcquisition|null>{
+ if(process.env.CT_NEWSROOM_DASHBOARD_METRICS_ENABLED!=='true'||isDevAuthBypass())return null;
+ try{const access=await getWorkspaceAccess();if(!access.allowed||!access.viewStories)return null;
+ const db=createClient() as unknown as SupabaseClient;const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user||user.is_anonymous||!user.email_confirmed_at)return null;
+ const {data,error}=await db.rpc('staff_read_dashboard_acquisition');if(error||!data||Object.keys(data).length!==4||!['usersTotal','usersNew','subscribersTotal','subscribersNew'].every(k=>nonnegative(data[k]))||data.usersNew>data.usersTotal||data.subscribersNew>data.subscribersTotal)return null;
+ return data as DashboardAcquisition;}catch{return null;}
+}
