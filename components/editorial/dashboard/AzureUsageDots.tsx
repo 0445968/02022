@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {CalendarDays,Grid3X3} from 'lucide-react';
+import {CalendarDays,LayoutGrid} from 'lucide-react';
 import type {DailyUsagePoint} from '@/lib/permissions/dashboard-history-contract';
 
 export function DailyDotChart({points,locale,unit,format}:{points:DailyUsagePoint[];locale:'en'|'es';unit:string;format?:(v:number)=>string}){
@@ -25,7 +25,7 @@ export function AzureUsageDots({locale,percentage,remaining,periodStart,periodEn
  const currentDay=new Date().toISOString().slice(0,10);
  const points=history??(reserved===0?Array.from({length:31},(_,i)=>new Date(Date.parse(periodStart)+i*86400000).toISOString().slice(0,10)).filter(day=>day<periodEnd.slice(0,10)&&day<=currentDay).map(day=>({day,value:0})):[]);
  return <div className="min-w-0 space-y-2">
-  <div className="flex justify-end gap-1" aria-label={t('Usage chart view','Vista de uso')}>{(['monthly','daily'] as const).map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)} className={'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium '+(mode===v?'border-deep text-deep':'border-border text-muted-foreground hover:bg-surface-muted')}>{v==='monthly'?<Grid3X3 size={12}/>:<CalendarDays size={12}/>} {v==='monthly'?t('Monthly','Mensual'):t('Daily','Diario')}</button>)}</div>
+  <div className="flex justify-end gap-1" aria-label={t('Usage chart view','Vista de uso')}>{(['monthly','daily'] as const).map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)} className={'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium '+(mode===v?'border-deep text-deep':'border-border text-muted-foreground hover:bg-surface-muted')}>{v==='monthly'?<LayoutGrid size={12}/>:<CalendarDays size={12}/>} {v==='monthly'?t('Monthly','Mensual'):t('Daily','Diario')}</button>)}</div>
   {mode==='monthly'?<div className="rounded-xl bg-[#410c1d] p-3 text-[#ffd0c9]">
    <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-4xl font-bold leading-none tabular-nums">{fmt.format(percentage)}<span className="ml-0.5 text-lg">%</span></p><p className="mt-1 text-[10px] uppercase tracking-wide text-[#ffd0c9]/75">{t('Monthly budget used','Presupuesto mensual usado')}</p></div><div className="rounded-lg bg-[#ffb3a7] px-2 py-1.5 text-right text-[#410c1d]"><p className="text-[10px] font-semibold uppercase">{t('Remaining','Restantes')}</p><p className="text-sm font-bold tabular-nums">{fmt.format(remaining)}</p></div></div>
    <div className="mt-3 grid grid-cols-10 gap-1 sm:grid-cols-20" style={{gridTemplateColumns:'repeat(20,minmax(0,1fr))'}} role="img" aria-label={fmt.format(reserved)+' / '+fmt.format(limit)+' '+t('reserved characters','caracteres reservados')}>{Array.from({length:100},(_,i)=><span key={i} aria-hidden className={'aspect-square w-full rounded-full '+(i<filled?'bg-[#ffb3a7]':'bg-[#74172b]')}/>)}</div>
