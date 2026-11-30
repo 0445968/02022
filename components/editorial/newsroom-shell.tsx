@@ -50,7 +50,7 @@ export function NewsroomShell({
   ownerLaunch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,conversations,liveStatus=false,globalSearch=false,
 }: NewsroomShellProps) {
   return (
-    <NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="flex h-dvh min-w-0 flex-col overflow-hidden bg-surface-subtle">
+    <NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="ct-newsroom-shell flex min-w-0 flex-col overflow-hidden bg-surface-subtle">
       <DocumentLanguage locale={locale}/>
       <a href="#newsroom-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:p-3 focus:text-deep focus:ring-2 focus:ring-primary">{locale==='es'?'Ir al contenido':'Skip to content'}</a>
       <NewsroomTopBar
@@ -59,7 +59,7 @@ export function NewsroomShell({
         scopedNav={scopedNav} showTeamNav={showTeamNav} notificationCount={notificationCount} globalSearch={globalSearch}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
+      <div className="ct-newsroom-body flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <NewsroomSidebar
           dict={dict}
           user={user}
@@ -68,7 +68,7 @@ export function NewsroomShell({
         />
 
         <main
-          className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain focus:outline-none"
+          className="ct-newsroom-main min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain focus:outline-none"
           id="newsroom-main"
           tabIndex={-1}
         >
