@@ -22,7 +22,6 @@ import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 import type {DirectConversation} from '@/lib/permissions/direct-messages';
 import type {QuickLinks} from '@/lib/permissions/quick-links';
 
-import {NewsroomFooter} from '@/components/editorial/NewsroomFooter';
 import {NewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 
 interface NewsroomShellProps {
@@ -76,7 +75,6 @@ export function NewsroomShell({
             <NewsroomPageToolbar dict={dict} locale={locale} scopedNav={scopedNav} showTeamNav={showTeamNav}/>
             {children}
           </main>
-          <NewsroomFooter locale={locale} profile={scopedNav?scopedNav.includes('profile'):true} quickLinks={quickLinks!=null} messages={conversations!=null}/>
         </div>
       </div>
     </div></NewsroomLiveStatus>
