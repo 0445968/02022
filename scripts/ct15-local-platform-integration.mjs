@@ -1081,6 +1081,31 @@ try{
       await page.screenshot({path:resolve(output,key+'-audit.png'),fullPage:true,timeout:10000,animations:'disabled'});
       if(!ok) console.log('PAGE AUDIT METRICS',JSON.stringify({role,path,width,status:response?.status(),root:metrics.root,scroll:metrics.scroll,main:metrics.main,mains:metrics.mains,headings:metrics.headings,mainHeadings:metrics.mainHeadings,lang:metrics.lang,alertCount:metrics.alerts.length,errorCount:errors.length}));
       check(role+' page audit '+path+' '+width+'px',ok);
+      if(path==='/newsroom'&&width===1440){
+       const main=page.locator('#newsroom-main'),nav=page.locator('.ct-newsroom-nav'),rail=page.locator('.ct-newsroom-utility');
+       await page.setViewportSize({width:1440,height:560});
+       const boxes=await page.evaluate(()=>{const shell=document.querySelector('.ct-newsroom-shell'),body=document.querySelector('.ct-newsroom-body'),nav=document.querySelector('.ct-newsroom-nav'),rail=document.querySelector('.ct-newsroom-utility'),account=nav?.lastElementChild;return {shellHeight:shell?.getBoundingClientRect().height,bodyBottom:body?.getBoundingClientRect().bottom,navBottom:nav?.getBoundingClientRect().bottom,railBottom:rail?.getBoundingClientRect().bottom,accountBottom:account?.getBoundingClientRect().bottom,railOverflow:getComputedStyle(rail).overflowY};});
+       check('CT21 fixed viewport and full-height sidebars',Math.abs(boxes.shellHeight-560)<=2&&Math.abs(boxes.navBottom-boxes.bodyBottom)<=2&&Math.abs(boxes.railBottom-boxes.bodyBottom)<=2&&Math.abs(boxes.accountBottom-boxes.bodyBottom)<=2&&boxes.railOverflow==='hidden');
+       await main.hover({position:{x:Math.floor((await main.boundingBox()).width/2),y:100}});await page.mouse.wheel(0,480);
+       await page.waitForFunction(()=>document.getElementById('newsroom-main').scrollTop>0);
+       const after=await main.evaluate(el=>el.scrollTop);
+       await rail.hover({position:{x:20,y:100}});await page.mouse.wheel(0,480);
+       await page.waitForTimeout(200);
+       check('CT21 wheel over dashboard scrolls content only; utility rail stays fixed',await main.evaluate(el=>el.scrollTop)===after&&await rail.evaluate(el=>el.scrollTop)===0&&await nav.evaluate(el=>el.getBoundingClientRect().bottom)===boxes.navBottom&&await page.evaluate(()=>window.scrollY)===0);
+       await page.setViewportSize({width:1440,height:900});
+       const team=page.getByRole('navigation',{name:'Dashboard mode'}).getByRole('link',{name:'Team',exact:true});
+       check('CT21 icon-only dashboard modes',await team.innerText()===''&&await team.getAttribute('aria-current')==='page');
+       const settings=page.getByRole('button',{name:'Profile settings',exact:true});
+       await settings.click();check('CT21 settings opens mini menu without navigation',await page.getByRole('link',{name:'Profile and preferences',exact:true}).isVisible()&&new URL(page.url()).pathname==='/newsroom');await page.keyboard.press('Escape');
+       const upload=page.getByRole('button',{name:/^Upload PNG for /}).first(),card=upload.locator('../..');
+       const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#15975c';ctx.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});
+       await card.locator('input[type=file]').setInputFiles({name:'test-counter.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+       await card.locator('img[src^="data:image/png"]').waitFor({state:'visible'});
+       await page.reload({waitUntil:'load'});await card.locator('img[src^="data:image/png"]').waitFor({state:'visible'});
+       check('CT21 custom counter PNG survives same-browser refresh',true);
+       await card.getByRole('button',{name:/^Reset icon for /}).click();
+       await card.locator('img[src^="data:image/png"]').waitFor({state:'hidden'});
+      }
       if(path==='/newsroom/team'&&width===390){
        const tabs=page.locator('[data-team-tab]');
        check('team starts in members tab',await page.locator('[data-team-tab="members"]').getAttribute('aria-pressed')==='true'&&await page.locator('#ct-team-members').isVisible());
