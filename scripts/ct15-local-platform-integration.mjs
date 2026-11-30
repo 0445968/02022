@@ -1102,6 +1102,21 @@ try{
       await page.screenshot({path:resolve(output,key+'-audit.png'),fullPage:true,timeout:10000,animations:'disabled'});
       if(!ok) console.log('PAGE AUDIT METRICS',JSON.stringify({role,path,width,status:response?.status(),root:metrics.root,scroll:metrics.scroll,main:metrics.main,mains:metrics.mains,headings:metrics.headings,mainHeadings:metrics.mainHeadings,lang:metrics.lang,alertCount:metrics.alerts.length,errorCount:errors.length}));
       check(role+' page audit '+path+' '+width+'px',ok);
+      if(role==='owner'&&path==='/newsroom'){
+       const gridLayout=await page.evaluate(()=>['counter','widget'].map(kind=>{
+        const el=document.querySelector('[data-dashboard-'+kind+'-grid]');
+        if(!el)return null;
+        const box=el.getBoundingClientRect(),style=getComputedStyle(el),gap=parseFloat(style.columnGap),minimum=kind==='counter'?145:290,maximum=kind==='counter'?4:3;
+        const expected=Math.min(maximum,Math.max(1,Math.floor((box.width+gap+0.5)/(minimum+gap))));
+        const children=[...el.children].map(child=>child.getBoundingClientRect());
+        return {kind,width:box.width,columns:style.gridTemplateColumns.trim().split(/\s+/).length,expected,count:children.length,contained:children.every(r=>r.left>=box.left-1&&r.right<=box.right+1),separated:children.every((r,i)=>children.slice(i+1).every(s=>r.right<=s.left+1||s.right<=r.left+1||r.bottom<=s.top+1||s.bottom<=r.top+1))};
+       }));
+       for(const [i,result] of gridLayout.entries()){
+        const ok=!!result&&result.columns===result.expected&&result.count===(i===0?8:6)&&result.contained&&result.separated;
+        if(!ok)console.log('CT21-F grid geometry',JSON.stringify(result));
+        check('CT21-F '+(i===0?'counter':'widget')+' columns fit content without overlap at '+width+'px',ok);
+       }
+      }
       if(path==='/newsroom'&&width===1440){
        const main=page.locator('#newsroom-main'),nav=page.locator('.ct-newsroom-nav'),rail=page.locator('.ct-newsroom-utility');
        await page.setViewportSize({width:1440,height:560});
