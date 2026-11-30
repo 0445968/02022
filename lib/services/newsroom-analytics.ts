@@ -4,7 +4,7 @@ import {readOwnerDashboard} from '@/lib/services/newsroom-dashboard';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
 import {getPublishedStoryBySlug} from '@/lib/services/stories';
 import {parseVisitors,parseArticleRanks} from '@/lib/permissions/newsroom-analytics-contract';
-export type TrendingArticle={id:string;headline:string;pageviews:number};
+export type TrendingArticle={id:string;headline:string;pageviews:number;author:string|null;categoryEn:string|null;categoryEs:string|null;imageUrl:string|null};
 export type NewsroomAnalytics={visitors:number|null;trending:TrendingArticle[]|null};
 const noData:NewsroomAnalytics={visitors:null,trending:null};
 const BASE='https://api.vercel.com/v1/query/web-analytics/visits/';
@@ -36,7 +36,7 @@ export const readNewsroomAnalytics=cache(async():Promise<NewsroomAnalytics>=>{
  // Resolve bounded candidates through public publication and access checks; never surface raw provider paths.
  for(let i=0;i<Math.min(20,ranked.length)&&items.length<5;i+=4){
   const batch=await Promise.all(ranked.slice(i,Math.min(i+4,20)).map(async row=>{
-   try{const s=await getPublishedStoryBySlug(row.slug);return s&&s.accessLevel==='public'&&s.slug===row.slug?{id:s.id,headline:s.headline,pageviews:row.pageviews}:null;}catch{return null;}
+   try{const s=await getPublishedStoryBySlug(row.slug);return s&&s.accessLevel==='public'&&s.slug===row.slug?{id:s.id,headline:s.headline,pageviews:row.pageviews,author:s.author?.name??null,categoryEn:s.primaryCategory?.nameEn??null,categoryEs:s.primaryCategory?.nameEs??null,imageUrl:s.featuredImage?.url??null}:null;}catch{return null;}
   }));
   for(const x of batch)if(x&&items.length<5&&!items.some(y=>y.id===x.id))items.push(x);
  }
