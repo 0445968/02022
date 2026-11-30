@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useId,useRef,useState} from 'react';
 import {Upload,RotateCcw} from 'lucide-react';
+import {COUNTER_ARTWORK} from './counter-artwork';
 
 type Sample={day:string;value:number};
 const valid=(s:unknown):s is Sample=>!!s&&typeof s==='object'&&typeof (s as Sample).day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test((s as Sample).day)&&Number.isSafeInteger((s as Sample).value)&&(s as Sample).value>=0;
@@ -37,11 +38,15 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
  const delta=value!==null&&baseline&&baseline.value>0?100*(value-baseline.value)/baseline.value:null;
  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:1,signDisplay:'always'});
  const monthShare=acquisition&&acquisition.total>0?100*acquisition.newCount/acquisition.total:null;
- return <div data-dashboard-counter={id} className="group min-w-0 rounded-xl border border-border/70 bg-white px-3 py-2.5">
-  <div className="flex items-center justify-between gap-2"><span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl '+(custom?'bg-white':tone)}>{custom?<img src={custom} alt="" className="h-9 w-9 object-contain"/>:icon}</span><span data-counter-value className="text-2xl font-bold tabular-nums text-deep">{value===null?'—':new Intl.NumberFormat(locale).format(value)}</span></div>
-  <p className="mt-1.5 text-xs font-medium leading-tight text-foreground">{label}</p>
-  <p className="mt-1 text-[10px] leading-tight text-muted-foreground">{monthShare!==null&&acquisition?<><span className="font-semibold text-emerald-700 tabular-nums">{new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(monthShare)}%</span> {t('new this month','nuevos este mes')} ({acquisition.newCount})</>:delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>
-  {customizable&&<div className="mt-1 flex items-center gap-1"><input ref={file} id={inputId} type="file" accept="image/png" className="sr-only" tabIndex={-1} onChange={e=>void upload(e.target.files?.[0])}/><button type="button" aria-label={t('Upload PNG for ','Subir PNG para ')+label} title={t('Upload PNG','Subir PNG')} onClick={()=>file.current?.click()} className="inline-flex items-center gap-1 rounded-md p-1 text-[10px] text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><Upload size={12}/>{t('Icon','Icono')}</button>{custom&&<button type="button" aria-label={t('Reset icon for ','Restablecer icono para ')+label} onClick={()=>{request.current++;try{localStorage.removeItem(iconKey);setCustom(null);}catch{setError(t('Unable to reset icon','No se pudo restablecer el icono'));}}} className="rounded-md p-1 text-muted-foreground hover:text-primary"><RotateCcw size={12}/></button>}</div>}
-  {error&&<p role="alert" className="text-[10px] text-breaking">{error}</p>}
+ const artwork=custom??COUNTER_ARTWORK[id];
+ return <div data-dashboard-counter={id} className="group relative grid min-h-[116px] min-w-0 grid-cols-[minmax(0,1fr)_min(32%,80px)] gap-x-1 overflow-hidden rounded-xl border border-border/70 bg-white p-3">
+  <div className="relative z-10 flex min-w-0 flex-col items-start">
+   <p data-counter-label className="text-xs font-semibold leading-snug text-foreground">{label}</p>
+   <p data-counter-comparison className="mt-1 text-[10px] leading-snug text-muted-foreground">{monthShare!==null&&acquisition?<><span className="font-semibold text-emerald-700 tabular-nums">{new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(monthShare)}%</span> {t('new this month','nuevos este mes')} ({acquisition.newCount})</>:delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>
+     <span data-counter-value className="mt-auto pt-4 text-2xl font-bold leading-none tabular-nums text-deep break-words [overflow-wrap:anywhere]">{value===null?'—':new Intl.NumberFormat(locale).format(value)}</span>
+  </div>
+  <div className="flex min-w-0 items-end justify-center self-stretch" aria-hidden>{artwork?<img data-counter-artwork={custom?'custom':'default'} src={artwork} alt="" width={80} height={80} className="h-auto w-full max-w-[80px] object-contain"/>:<span className={'flex h-12 w-12 max-w-full items-center justify-center rounded-xl '+tone}>{icon}</span>}</div>
+  {customizable&&<div className="absolute right-1.5 top-1.5 z-20 flex items-center gap-0.5 rounded-md bg-white/95 p-0.5 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"><input ref={file} id={inputId} type="file" accept="image/png" className="sr-only" tabIndex={-1} onChange={e=>void upload(e.target.files?.[0])}/><button type="button" aria-label={t('Upload PNG for ','Subir PNG para ')+label} title={t('Upload PNG','Subir PNG')} onClick={()=>file.current?.click()} className="inline-flex items-center gap-1 rounded-md p-1 text-[10px] text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><Upload size={13}/></button>{custom&&<button type="button" aria-label={t('Reset icon for ','Restablecer icono para ')+label} onClick={()=>{request.current++;try{localStorage.removeItem(iconKey);setCustom(null);}catch{setError(t('Unable to reset icon','No se pudo restablecer el icono'));}}} className="rounded-md p-1 text-muted-foreground hover:text-primary"><RotateCcw size={12}/></button>}</div>}
+  {error&&<p role="alert" className="col-span-2 mt-1 text-[10px] text-breaking">{error}</p>}
  </div>;
 }
