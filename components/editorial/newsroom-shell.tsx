@@ -67,16 +67,18 @@ export function NewsroomShell({
           showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles} quickLinks={quickLinks} conversations={conversations}
         />
 
-        <main
-          className="ct-newsroom-main min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain focus:outline-none"
-          id="newsroom-main"
-          tabIndex={-1}
-        >
-          <NewsroomPageToolbar dict={dict} locale={locale} scopedNav={scopedNav} showTeamNav={showTeamNav}/>
-          {children}
-        </main>
+        <div className="ct-newsroom-content flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <main
+            className="ct-newsroom-main min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain focus:outline-none"
+            id="newsroom-main"
+            tabIndex={-1}
+          >
+            <NewsroomPageToolbar dict={dict} locale={locale} scopedNav={scopedNav} showTeamNav={showTeamNav}/>
+            {children}
+          </main>
+          <NewsroomFooter locale={locale} profile={scopedNav?scopedNav.includes('profile'):true} quickLinks={quickLinks!=null} messages={conversations!=null}/>
+        </div>
       </div>
-      <NewsroomFooter locale={locale} profile={scopedNav?scopedNav.includes('profile'):true} quickLinks={quickLinks!=null} messages={conversations!=null}/>
     </div></NewsroomLiveStatus>
   );
 }
