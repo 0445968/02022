@@ -14,6 +14,8 @@ on:
       - 'supabase/staged/ct16_translation_budget_controls.sql'
       - 'supabase/staged/ct18_*.sql'
       - 'supabase/staged/ct19_*.sql'
+      - 'supabase/staged/ct21_*.sql'
+      - 'tests/ct21-dashboard-history.test.mjs'
       - 'tests/ct18-*-postgres.sql'
       - 'tests/fixtures/ct15-local-legacy-*.sql'
       - 'scripts/ct15-local-platform-integration.mjs'
