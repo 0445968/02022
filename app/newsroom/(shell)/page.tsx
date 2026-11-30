@@ -17,6 +17,8 @@ import {statusLabel} from '@/types/editorial';
 import {Image as ImageIcon, Newspaper, ArrowUpRight, Plus} from 'lucide-react';
 import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
 import {readDashboardMetrics} from '@/lib/services/dashboard-metrics';
+import {DashboardCounter} from '@/components/editorial/dashboard/DashboardCounter';
+import {UserRound} from 'lucide-react';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
 export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string}>}) {
@@ -74,7 +76,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
             {dict.newsroom.dashboardDesc}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">{owner&&!ownerLaunch&&<nav aria-label={es?'Modo de panel':'Dashboard mode'} className="inline-flex rounded-lg border border-border bg-white p-1">{(['team','personal'] as const).map(v=><Link key={v} href={'/newsroom?mode='+v} aria-current={mode===v?'page':undefined} className={'rounded-md px-3 py-1.5 text-sm font-semibold '+(mode===v?'bg-blue-600 text-white':'text-muted-foreground hover:bg-surface-muted')}>{v==='team'?(es?'Equipo':'Team'):(es?'Personal':'Personal')}</Link>)}</nav>}{!access&&<Link
+        <div className="flex flex-wrap items-center gap-2">{owner&&!ownerLaunch&&<nav aria-label={es?'Modo de panel':'Dashboard mode'} className="inline-flex items-center gap-1 rounded-lg border border-border bg-white p-1">{(['team','personal'] as const).map(v=>{const Icon=v==='team'?Users:UserRound,label=v==='team'?(es?'Equipo':'Team'):'Personal';return <Link key={v} href={'/newsroom?mode='+v} aria-label={label} title={label} aria-current={mode===v?'page':undefined} className={'inline-flex h-8 w-8 items-center justify-center rounded-md border focus-visible:ring-2 focus-visible:ring-ring '+(mode===v?'border-deep text-deep':'border-transparent text-muted-foreground hover:text-deep hover:bg-surface-muted')}><Icon size={17} aria-hidden/></Link>})}</nav>}{!access&&<Link
           href="/newsroom/stories/new"
           className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -88,15 +90,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         {stats.map((stat) => {
           const Icon = stat.icon;
           const tone = ({statStories:"bg-sky-50 text-sky-700",statDrafts:"bg-amber-50 text-amber-700",statInReview:"bg-violet-50 text-violet-700",statPublished:"bg-emerald-50 text-emerald-700",weeklyStories:'bg-sky-50 text-sky-700',activeAssignments:'bg-violet-50 text-violet-700',pendingComments:'bg-amber-50 text-amber-700',users:'bg-emerald-50 text-emerald-700',pendingArticles:'bg-indigo-50 text-indigo-700',activeAds:'bg-orange-50 text-orange-700',subscribers:'bg-rose-50 text-rose-700',siteVisitors:'bg-cyan-50 text-cyan-700'} as Record<string,string>)[stat.key];
-          return (
-            <div key={stat.key} className="min-w-0 rounded-xl border border-border/70 bg-white px-3 py-2.5">
-              <div className="flex items-center justify-between">
-                <span className={"flex h-8 w-8 items-center justify-center rounded-xl "+tone}><Icon className="h-4 w-4" aria-hidden /></span>
-                <span className="text-2xl font-bold tabular-nums text-deep">{stat.value==null?'—':new Intl.NumberFormat(locale).format(stat.value)}</span>
-              </div>
-              <p className="mt-1.5 text-xs font-medium leading-tight text-muted-foreground">{stat.label}</p>
-            </div>
-          );
+          return <DashboardCounter key={stat.key} id={stat.key} scope={(user?.id??'local')+':'+(ownerLaunch?'launch':owner?mode:'staff')} locale={locale} label={stat.label} value={stat.value??null} tone={tone??'bg-surface-muted text-deep'} icon={<Icon className="h-4 w-4" aria-hidden/>} customizable={owner||ownerLaunch}/>;
         })}
       </div>
 
@@ -112,6 +106,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
           {href:'/newsroom/page-editor',label:t('Edit front page','Editar portada'),icon:Newspaper,allowed:!access||access.nav.includes('pageEditor')},
         ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
       </div>}
+      <p className="mt-2 text-[10px] text-muted-foreground">{t('Comparisons use earlier recorded Bogotá-day values in this browser, not historical acquisition reports. Custom PNG icons are saved in this browser.','Las comparaciones usan registros anteriores de Bogotá en este navegador, no informes históricos de adquisición. Los iconos PNG se guardan en este navegador.')}</p>
       {access&&!ownerLaunch&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
       {access&&!ownerLaunch&&<DashboardDesignWidgets locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null}/>}
       {!ownerLaunch&&<details className="mt-3 rounded-xl border border-border bg-white p-3" open={!access||undefined}><summary className="cursor-pointer text-sm font-semibold text-deep focus-visible:ring-2 focus-visible:ring-ring">{t('More dashboard details','Más detalles del panel')}</summary><div className="mt-3 grid min-w-0 items-start gap-2 md:grid-cols-2 xl:grid-cols-3 [&>section]:mt-0">
