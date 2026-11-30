@@ -13,7 +13,8 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
  useEffect(()=>{let alive=true;const timer=setTimeout(()=>{if(!alive)return;
   try{const stored=localStorage.getItem(iconKey);setCustom(stored?.startsWith('data:image/png;base64,')&&stored.length<=150000?stored:null);}catch{setCustom(null);}
   try{const raw:unknown=JSON.parse(localStorage.getItem(historyKey)??'[]'),samples=Array.isArray(raw)?raw.filter(valid):[];
-   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+   const today=['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value??'').join('-');
    const previous=samples.filter(x=>x.day<today).sort((a,b)=>b.day.localeCompare(a.day))[0]??null;
    setBaseline(previous);
    if(value!==null&&Number.isSafeInteger(value)&&value>=0)localStorage.setItem(historyKey,JSON.stringify([...samples.filter(x=>x.day<today).slice(-90),{day:today,value}]));
