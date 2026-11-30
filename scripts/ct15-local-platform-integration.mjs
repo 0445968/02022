@@ -1114,8 +1114,10 @@ try{
        await page.waitForTimeout(200);
        check('CT21 wheel over dashboard scrolls content only; utility rail stays fixed',await main.evaluate(el=>el.scrollTop)===after&&await rail.evaluate(el=>el.scrollTop)===0&&await nav.evaluate(el=>el.getBoundingClientRect().bottom)===boxes.navBottom&&await page.evaluate(()=>window.scrollY)===0);
        await page.setViewportSize({width:1440,height:900});
-       const layout=await page.evaluate(()=>{const content=document.querySelector('.ct-newsroom-content'),footer=content?.querySelector('footer'),nav=document.querySelector('.ct-newsroom-nav'),utility=document.querySelector('.ct-newsroom-utility'),navigation=nav?.querySelector('nav'),group=navigation?.querySelector('[data-nav-group="navigate"]'),admin=navigation?.querySelector('[data-nav-group="admin"]'),more=navigation?.querySelector('[data-nav-group="more"]');const rect=e=>e?.getBoundingClientRect();return {contentLeft:rect(content)?.left,footerLeft:rect(footer)?.left,footerBottom:rect(footer)?.bottom,navRight:rect(nav)?.right,navBottom:rect(nav)?.bottom,railBottom:rect(utility)?.bottom,groupTop:rect(group)?.top,navTop:rect(navigation)?.top,adminTop:rect(admin)?.top,navigateBottom:rect(group)?.bottom,moreBottom:rect(more)?.bottom,navListBottom:rect(navigation)?.bottom,hasChat:!!utility?.querySelector('img[src^="data:image/png;base64,"]')};});
-       check('CT21-B footer confined to content and sidebars reach bottom',Math.abs(layout.footerLeft-layout.contentLeft)<=2&&Math.abs(layout.contentLeft-layout.navRight)<=2&&Math.abs(layout.footerBottom-layout.navBottom)<=2&&Math.abs(layout.footerBottom-layout.railBottom)<=2);
+       const layout=await page.evaluate(()=>{const content=document.querySelector('.ct-newsroom-content'),main=content?.querySelector('main'),nav=document.querySelector('.ct-newsroom-nav'),utility=document.querySelector('.ct-newsroom-utility'),navigation=nav?.querySelector('nav'),group=navigation?.querySelector('[data-nav-group="navigate"]'),admin=navigation?.querySelector('[data-nav-group="admin"]'),more=navigation?.querySelector('[data-nav-group="more"]');const rect=e=>e?.getBoundingClientRect();const profile=nav?.querySelector('[data-sidebar-profile] button');return {contentLeft:rect(content)?.left,mainLeft:rect(main)?.left,mainBottom:rect(main)?.bottom,hasFooter:!!content?.querySelector(':scope > footer'),navLeft:rect(nav)?.left,navRight:rect(nav)?.right,navBottom:rect(nav)?.bottom,railBottom:rect(utility)?.bottom,groupTop:rect(group)?.top,navTop:rect(navigation)?.top,adminTop:rect(admin)?.top,navigateBottom:rect(group)?.bottom,moreBottom:rect(more)?.bottom,navListBottom:rect(navigation)?.bottom,morePadding:parseFloat(getComputedStyle(more).paddingTop),profileLeft:rect(profile)?.left,profileRight:rect(profile)?.right,profileBottom:rect(profile)?.bottom,profileRadius:parseFloat(getComputedStyle(profile).borderRadius),hasChevron:!!profile?.querySelector('.lucide-chevron-down'),hasHamburger:!!profile?.querySelector('.lucide-menu'),hasChat:!!utility?.querySelector('img[src^="data:image/png;base64,"]')};});
+       check('CT21-D main fills content to bottom with no info footer',!layout.hasFooter&&Math.abs(layout.mainLeft-layout.contentLeft)<=2&&Math.abs(layout.contentLeft-layout.navRight)<=2&&Math.abs(layout.mainBottom-layout.navBottom)<=2&&Math.abs(layout.mainBottom-layout.railBottom)<=2);
+       check('CT21-D inset floating profile card with chevron and no hamburger',layout.profileLeft-layout.navLeft>=8&&layout.navRight-layout.profileRight>=8&&layout.navBottom-layout.profileBottom>=8&&layout.profileRadius>=6&&layout.hasChevron&&!layout.hasHamburger);
+       check('CT21-D extra padding above More navigation group',layout.morePadding>=12);
        check('CT21-B navigate at top and lower groups pinned above account',layout.groupTop-layout.navTop<=10&&layout.adminTop>=layout.navigateBottom&&Math.abs(layout.navListBottom-layout.moreBottom)<=12);
        check('CT21-B supplied chat image used on utility rail',layout.hasChat);
        const team=page.getByRole('navigation',{name:'Dashboard mode'}).getByRole('link',{name:'Team',exact:true});
@@ -1137,14 +1139,19 @@ try{
        await azure.getByRole('button',{name:'Daily',exact:true}).click();
        check('CT21 Azure daily history renders fourteen genuine ledger points',await azure.getByRole('img',{name:/^Daily usage\./}).count()===1&&await azure.getByRole('img',{name:/^Daily usage\./}).evaluate(el=>el.getAttribute('aria-label').split('; ').length===14));
        await azure.getByRole('button',{name:'Monthly',exact:true}).click();
+       const artwork=page.locator('[data-counter-artwork="default"]');
+       check('CT21-D eight supplied counter illustrations load',await artwork.count()===8&&await artwork.evaluateAll(els=>els.every(el=>el.complete&&el.naturalWidth===80&&el.naturalHeight===80)));
+       const counterLayout=await page.locator('[data-dashboard-counter="weeklyStories"]').evaluate(el=>{const title=el.querySelector('[data-counter-label]').getBoundingClientRect(),comparison=el.querySelector('[data-counter-comparison]').getBoundingClientRect(),value=el.querySelector('[data-counter-value]').getBoundingClientRect(),image=el.querySelector('[data-counter-artwork]').getBoundingClientRect();return title.top<comparison.top&&comparison.top<value.top&&image.left>=value.right&&Math.abs(image.bottom-value.bottom)<16;});
+       check('CT21-D counter follows supplied title comparison value and right artwork layout',counterLayout);
        const upload=page.getByRole('button',{name:/^Upload PNG for /}).first(),card=upload.locator('../..');
        const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#15975c';ctx.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});
        await card.locator('input[type=file]').setInputFiles({name:'test-counter.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-       await card.locator('img[src^="data:image/png"]').waitFor({state:'visible'});
-       await page.reload({waitUntil:'load'});await card.locator('img[src^="data:image/png"]').waitFor({state:'visible'});
+       await card.locator('[data-counter-artwork="custom"]').waitFor({state:'visible'});
+       await page.reload({waitUntil:'load'});await card.locator('[data-counter-artwork="custom"]').waitFor({state:'visible'});
        check('CT21 custom counter PNG survives same-browser refresh',true);
        await card.getByRole('button',{name:/^Reset icon for /}).click();
-       await card.locator('img[src^="data:image/png"]').waitFor({state:'hidden'});
+       await card.locator('[data-counter-artwork="custom"]').waitFor({state:'hidden'});
+       check('CT21-D reset restores supplied illustration',await card.locator('[data-counter-artwork="default"]').isVisible());
       }
       if(path==='/newsroom/team'&&width===390){
        const tabs=page.locator('[data-team-tab]');
