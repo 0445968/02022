@@ -1,3 +1,10 @@
+# CURRENT — CT21-E floating profile correction; recovery deferred
+
+## CT21-E — floating profile geometry correction
+
+CT21-D 2714aca109387180c36addbb2b11d77b139e50f0 finished 43/44; Vercel exact preview READY at https://clear-talks-g7y2srv5s-clear-talks-enterprise.vercel.app. Real local integration 46358951326 passed fixed viewport, wheel isolation and main fills bottom without footer, then failed floating profile geometry assertion. Tailwind theme defines rounded-lg as var(--radius) = 0.25rem (4px), inconsistent with intended rounded profile card. Changed that card only to explicit 8px radius (9b1f4d2); geometry test now requires 8px, logs measured insets/radius/chevron if failing, and explicitly decodes all eight supplied artwork PNGs before checking dimensions (5367a61). Remaining counter browser assertions were not reached in previous failed run. New exact HEAD verification pending. No hosted database changes, no production deployment, recovery remains paused. CT21-C database aggregate activation still requires explicit hosted review-only approval. User may visually inspect CT21-D preview (before 8px correction) but do not claim current CT21-E preview ready until verified.
+
+---
 # CURRENT — CT21-D illustrated counters and floating profile; recovery deferred
 
 ## CT21-D — floating profile and illustrated dashboard counters (2026-11-29)
