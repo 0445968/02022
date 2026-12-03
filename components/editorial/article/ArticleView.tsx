@@ -1,3 +1,5 @@
+import {ArticleOutline} from './ArticleOutline';
+import {articleOutline} from '@/lib/permissions/article-outline';
 import {RecordedArticleAudio} from './RecordedArticleAudio';
 import {articleAudioId,articleLayout} from '@/lib/permissions/article-layout';
 import type { Locale } from '@/types';
@@ -46,6 +48,7 @@ export function ArticleView({
   commentCount = 0,
 }: ArticleViewProps) {
   const layout=articleLayout(story.body),audio=articleAudioId(story.body);
+  const outline=articleOutline(story.body);
   return (
     <article className="bg-white" data-article-layout={layout}>
       {/* ======================================================
@@ -62,7 +65,7 @@ export function ArticleView({
       ====================================================== */}
       <div className="container-wide">
         <div
-          className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}
+          className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(outline.length?'max-w-[1180px] lg:grid-cols-[52px_180px_minmax(0,1fr)] xl:grid-cols-[64px_200px_minmax(0,1fr)]':layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}
         >
           {/* ==================================================
               LEFT STICKY ACTIONS
@@ -77,6 +80,7 @@ export function ArticleView({
           {/* ==================================================
               ARTICLE BODY
           ================================================== */}
+          {outline.length>0&&<ArticleOutline items={outline} locale={locale}/>}
           <main className="min-w-0">
             {!isPreview&&story.accessLevel==='public'&&audio&&<RecordedArticleAudio key={story.id+':'+audio} storyId={story.id} audioId={audio} locale={locale}/> }
             <ArticleListenBar
@@ -139,7 +143,7 @@ export function ArticleView({
           {/* ==================================================
               RIGHT RAIL
           ================================================== */}
-          <div className={layout==='standard'?'min-w-0':'min-w-0 lg:col-start-2'}><ArticleRightRail
+          <div className={outline.length?'min-w-0 lg:col-start-3':layout==='standard'?'min-w-0':'min-w-0 lg:col-start-2'}><ArticleRightRail
             locale={locale}
             dict={dict}
             trendingStories={
