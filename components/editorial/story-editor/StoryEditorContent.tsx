@@ -126,6 +126,7 @@ export function StoryEditorContent({
         "
       >
         <RichTextEditor
+          locale={language==='es'?'es':'en'}
           content={body}
           onChange={setBody}
           placeholder={
