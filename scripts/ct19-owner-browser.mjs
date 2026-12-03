@@ -81,7 +81,7 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     check('CT20 desktop editor settings collapse without navigating',await editorSettings.isHidden());
     await page.getByRole('button',{name:'Show article settings',exact:true}).click();
     check('CT20 desktop editor settings reopen',await editorSettings.isVisible());
-    const draft=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{headline:'CT19 browser public story',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Synthetic owner browser article'}]}]},status:'draft',accessLevel:'public'},headers:{Origin:appOrigin}});
+    const draft=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{headline:'CT19 browser public story',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Synthetic owner browser article'}]},{type:'heading',attrs:{level:2},content:[{type:'text',text:'Primera sección'}]},{type:'paragraph',content:[{type:'text',text:'Contenido de la sección.'}]},{type:'heading',attrs:{level:3},content:[{type:'text',text:'Detalles'}]},{type:'paragraph',content:[{type:'text',text:'Contenido de la subsección.'}]}]},status:'draft',accessLevel:'public'},headers:{Origin:appOrigin}});
     check('CT19 cookie-authenticated draft save',draft.ok());
     const pub=await context.request.put(appOrigin+'/api/stories/'+story.id,{data:{status:'published',createVersion:true,accessLevel:'public'},headers:{Origin:appOrigin}});
     check('CT19 cookie-authenticated direct publish',pub.ok());
@@ -91,6 +91,11 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     const updateControl=page.getByRole('button',{name:/^(Publish update|Publicar actualización)$/i});
     await updateControl.waitFor({state:'visible',timeout:20000});
     check('CT19 published editor shows update control',await updateControl.isEnabled());
+    const sectionOutline=page.locator('[data-editor-outline]');
+    await sectionOutline.getByRole('button',{name:'Primera sección',exact:true}).waitFor({state:'visible'});
+    check('CT22 editor exposes section and subsection from saved content',await sectionOutline.getByRole('button',{name:'Detalles',exact:true}).isVisible()&&await sectionOutline.getByRole('button',{name:'Título de sección',exact:true}).isVisible());
+    await sectionOutline.getByRole('button',{name:'Detalles',exact:true}).click();
+    check('CT22 editor outline selects the actual subsection',await page.evaluate(()=>window.getSelection()?.anchorNode?.parentElement?.closest('h3')?.textContent==='Detalles'));
     const revisionEndpoint=appOrigin+'/api/stories/'+story.id+'/revision';
     const revisionState=await context.request.get(revisionEndpoint);
     check('CT19 published editor revision endpoint available',revisionState.ok());
