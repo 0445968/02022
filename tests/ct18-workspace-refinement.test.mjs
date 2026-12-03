@@ -19,8 +19,8 @@ test('shared toolbar leaves dashboards clear and moves actual Stories controls w
 
 test('D10 dashboard keeps the primary grid compact and preserves secondary details',()=>{
  const page=f('app/newsroom/(shell)/page.tsx'),widgets=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),work=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),azure=f('components/editorial/dashboard/TranslationUsage.tsx');
- assert.match(page,/xl:grid-cols-4/);assert.match(page,/More dashboard details/);assert.match(page,/<CalendarAlerts/);assert.match(page,/recent\.slice/);
- assert.match(widgets,/xl:grid-cols-3/);assert.match(widgets,/items-stretch/);assert.match(work,/compact\?unavailable/);assert.match(azure,/Azure usage/);
+ assert.match(page,/data-dashboard-counter-grid/);assert.match(page,/max\(145px,calc\(\(100% - 1\.5rem\) \/ 4\)\)/);assert.match(page,/More dashboard details/);assert.match(page,/<CalendarAlerts/);assert.match(page,/recent\.slice/);
+ assert.match(widgets,/data-dashboard-widget-grid/);assert.match(widgets,/max\(290px,calc\(\(100% - 1rem\) \/ 3\)\)/);assert.match(widgets,/items-stretch/);assert.match(work,/compact\?unavailable/);assert.match(azure,/Azure usage/);
 });
 test('inline quick link form stays in the shell and reuses authorized save path',()=>{
  const rail=f('components/editorial/newsroom-sidebar.tsx'),add=f('components/editorial/quick-links/QuickLinkAdd.tsx'),edit=f('components/editorial/quick-links/QuickLinkEditor.tsx'),footer=f('components/editorial/NewsroomFooter.tsx');
