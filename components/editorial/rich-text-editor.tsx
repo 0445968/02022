@@ -12,6 +12,7 @@ import {
 } from '@tiptap/react';
 
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import {StorySectionOutline} from '@/components/editorial/story-editor/StorySectionOutline';
 import StarterKit from '@tiptap/starter-kit';
 import {withoutArticleLayout,preserveArticleLayout} from '@/lib/permissions/article-layout';
 import Link from '@tiptap/extension-link';
@@ -81,6 +82,7 @@ interface RichTextEditorProps {
   allowMedia?:boolean;
   assignedMedia?:AssignedMediaPickerContext;
   editable?:boolean;
+  locale?:'en'|'es';
 }
 
 /* ========================================================= */
@@ -92,7 +94,7 @@ export function RichTextEditor({
   onChange,
   placeholder,
   dict,
-  userId,allowMedia=true,editable=true,assignedMedia,
+  userId,allowMedia=true,editable=true,assignedMedia,locale='en',
 }: RichTextEditorProps) {
   const [linkOpen,setLinkOpen]=useState(false);
   const [linkUrl,setLinkUrl]=useState('');
@@ -512,14 +514,17 @@ export function RichTextEditor({
         {/* Article body */}
 
         <div
-          className="w-full bg-white"
+          className="w-full bg-white [container-type:inline-size]"
         >
+          <div className="ct-editor-outline-layout grid min-w-0 gap-3 px-3 pt-3">
+            <StorySectionOutline editor={ed} editable={editable} locale={locale}/>
           <div
-            className="mx-auto w-full max-w-3xl px-6 lg:px-12"
+            className="mx-auto w-full min-w-0 max-w-3xl px-3 lg:px-8"
           >
             <EditorContent
               editor={ed}
             />
+          </div>
           </div>
         </div>
 
@@ -529,6 +534,10 @@ export function RichTextEditor({
           jsx
           global
         >{`
+          @container (min-width: 720px) {
+            .ct-editor-outline-layout { grid-template-columns: 190px minmax(0,1fr); align-items: start; }
+            .ct-editor-outline-layout > aside { position: sticky; top: 7rem; }
+          }
           .prose-editor {
             width: 100%;
             background: white;
