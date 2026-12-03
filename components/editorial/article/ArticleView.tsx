@@ -65,7 +65,7 @@ export function ArticleView({
       ====================================================== */}
       <div className="container-wide">
         <div
-          className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(outline.length?'max-w-[1180px] lg:grid-cols-[52px_180px_minmax(0,1fr)] xl:grid-cols-[64px_200px_minmax(0,1fr)]':layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}
+          className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(outline.length?(layout==='wide'?'max-w-[80rem] lg:grid-cols-[52px_180px_minmax(0,60rem)] xl:grid-cols-[64px_200px_minmax(0,60rem)]':'max-w-[64rem] lg:grid-cols-[52px_180px_minmax(0,42rem)] xl:grid-cols-[64px_200px_minmax(0,42rem)]'):layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}
         >
           {/* ==================================================
               LEFT STICKY ACTIONS
