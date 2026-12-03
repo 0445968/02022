@@ -19,7 +19,7 @@ export function articleOutline(body:unknown):ArticleOutlineItem[]{
   const title=headingText(node).replace(/\s+/g,' ').trim();
   if(!title)return;
   if(level===2)section=true;
-  const slug=title.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,72).replace(/-$/,'');
+  const slug=title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,72).replace(/-$/,'');
   result.push({index,id:'article-section-'+(result.length+1)+(slug?'-'+slug:''),title,level,depth:level===3&&section?1:0});
  });
  return result;
