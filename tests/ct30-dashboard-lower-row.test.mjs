@@ -11,3 +11,13 @@ test('calendar uses Bogotá civil month and accessible day selection',()=>{
  const s=f('components/editorial/dashboard/DashboardCalendarView.tsx');
  assert.match(s,/monthCells\(month\)/);assert.match(s,/aria-pressed=\{day===selected\}/);assert.match(s,/America\/Bogota/);
 });
+
+test('lower cards share height, calendar photo has low opacity and day corners are rounded',()=>{
+ const css=f('app/globals.css'),c=f('components/editorial/dashboard/DashboardCalendarView.tsx'),azure=f('components/editorial/dashboard/AzureUsageChart.tsx');
+ assert.match(css,/\[data-dashboard-split\] \{ height: 276px/);
+ assert.match(css,/\[data-dashboard-split\] > section \{ height: 100%/);
+ assert.match(css,/calendar-tropical\.webp[^}]*opacity: 0\.2/);
+ assert.match(c,/ct-calendar-day[^"']*rounded-\[7px\]/);
+ assert.match(azure,/compactNumber\(remaining\)\} \/ \{compactNumber\(limit\)/);
+ assert.doesNotMatch(azure,/t\('Resets'/);
+});

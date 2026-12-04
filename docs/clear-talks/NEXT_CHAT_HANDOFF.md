@@ -1,3 +1,9 @@
+# CURRENT — CT31 lower row and assignment alignment (2026-12-04)
+
+Review-only: compact assignment title is Assignments, fixed five-column colgroup aligns headers and content; removed table-row pseudo-element causing extra anonymous table cell; separate straight divider gradient and rounded cell hover. Library/Azure pair uses matching 276px lower row height. Azure donut has one remaining/configured-limit compact counter with exact accessible values, date/reset footer removed; configured limit is not changed. Calendar dates rounded squares and uploaded tropical WebP background at 20% opacity behind title/date, agenda remains opaque. Storage discussion: Vercel 10GB deployment allowance not Supabase object/database quota; no misleading combined allocation or new metrics introduced. Exact CI and visual verification pending. No production/DB/permission changes.
+
+---
+
 # CURRENT — CT30 lower dashboard row redesign (2026-12-04)
 
 Review branch: My Stories filters RLS-scoped story list by signed-in author ID and checks exact story.view_all before linking; status and category chips, scroll area and author-filter arrow. Library and Azure share one regular grid slot, each half width; narrow mobile stacks. Azure default Budget donut with rounded navy arc, weekly/monthly blue area chart shows only recorded days (gaps not invented); old noncompact chart untouched. Calendar replaces dashboard Pending review only, uses existing calendar authorization, Bogotá civil months, month navigation, selectable days, event details and schedule arrow; personal scope filters own assignments, preview fixtures only when empty, no fake record links. Assignment hover rounded independent of straight dividers. Review inbox remains unchanged. Source and browser expectations updated; exact CI and visual acceptance pending. No production, hosted DB, permission, font or provider changes.
