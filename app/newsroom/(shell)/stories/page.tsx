@@ -1,3 +1,4 @@
+import {staffOnboardingEnabled,readStaffOnboarding} from '@/lib/services/staff-onboarding';
 import {isStoryType,storyTypesEnabled} from '@/lib/permissions/story-types';
 import {canEnterEditorialCalendar,readStoryPublicationQueue} from '@/lib/services/editorial-calendar';
 import type {StoryQueueDisplay} from '@/lib/permissions/story-publication-queue';
@@ -14,6 +15,7 @@ import type { StoryStatus, StoryLanguage, IslandScope, AccessLevel } from '@/lib
 interface PageProps {
   searchParams: Promise<{
     page?: string;
+    mode?: string;
     search?: string;
     status?: string;
     language?: string;
@@ -37,6 +39,9 @@ export default async function StoriesPage(props: PageProps) {
   const user = await getCurrentUser();
   const locale = await newsroomLocale(user);
   const dict = getDictionary(locale);
+  const onboarding=access&&staffOnboardingEnabled()?await readStaffOnboarding().catch(()=>null):null;
+  const canSwitch=!!onboarding?.roles.some(r=>r.key==='owner')&&process.env.CT_OWNER_LAUNCH_MODE!=='true';
+  const mode=canSwitch&&searchParams.mode==='personal'?'personal':'team';
 
   const page = Math.min(10000,Math.max(1,parseInt(searchParams.page ?? '1',10)||1));
   const sorts=['updated_desc','updated_asc','published_desc','headline_asc'] as const;
@@ -58,6 +63,7 @@ export default async function StoriesPage(props: PageProps) {
     listStories({
       page,
       perPage: 20,
+      personal:mode==='personal',
       search: searchParams.search,
       status,
       language,
@@ -91,6 +97,8 @@ export default async function StoriesPage(props: PageProps) {
 
       <StoriesDashboard
         dict={dict}
+        workspaceMode={mode}
+        canSwitchWorkspace={canSwitch}
         storyTypesEnabled={typeEnabled}
         locale={locale}
         preferenceKey={user?.id??'local'}
