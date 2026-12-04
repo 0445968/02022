@@ -1171,6 +1171,17 @@ try{
        await card.locator('[data-counter-artwork="custom"]').waitFor({state:'hidden'});
        check('CT21-D reset restores supplied illustration',await card.locator('[data-counter-artwork="default"]').isVisible());
       }
+      if(role==='owner'&&path==='/newsroom/stories'&&width===1440){
+       const scope=page.getByRole('navigation',{name:'Stories workspace'});
+       const team=scope.getByRole('button',{name:'Team',exact:true}),personal=scope.getByRole('button',{name:'Personal',exact:true});
+       check('CT23 Stories team view selected by default',await team.getAttribute('aria-pressed')==='true');
+       await personal.click();await page.waitForURL(url=>url.searchParams.get('mode')==='personal');
+       await page.waitForFunction(()=>document.querySelector('[aria-label="Stories workspace"] button[aria-label="Personal"]')?.getAttribute('aria-pressed')==='true');
+       check('CT23 Stories personal scope selectable',await personal.getAttribute('aria-pressed')==='true');
+       await team.click();await page.waitForURL(url=>!url.searchParams.has('mode'));
+       await page.waitForFunction(()=>document.querySelector('[aria-label="Stories workspace"] button[aria-label="Team"]')?.getAttribute('aria-pressed')==='true');
+       check('CT23 Stories team scope restored',await team.getAttribute('aria-pressed')==='true');
+      }
       if(path==='/newsroom/team'&&width===390){
        const tabs=page.locator('[data-team-tab]');
        check('team starts in members tab',await page.locator('[data-team-tab="members"]').getAttribute('aria-pressed')==='true'&&await page.locator('#ct-team-members').isVisible());
