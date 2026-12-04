@@ -17,9 +17,10 @@ import {dashboardReviewDemo,DEMO_COUNTERS} from '@/lib/permissions/dashboard-rev
 import {DashboardCounter} from '@/components/editorial/dashboard/DashboardCounter';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
-export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string}>}) {
+export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string;calendarMonth?:string}>}) {
   const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
-  const requested=(await searchParams).mode;
+  const params=await searchParams;
+  const requested=params.mode;
   const user = await getCurrentUser();
   let onboarding:StaffOnboardingState|null=null;
   if(staffOnboardingEnabled()){
@@ -86,7 +87,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
           {href:'/newsroom/page-editor',label:t('Edit front page','Editar portada'),icon:Newspaper,allowed:!access||access.nav.includes('pageEditor')},
         ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
       </div>}
-      {access&&!ownerLaunch&&<DashboardDesignWidgets accountKey={user?.id??'local'} locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null} demo={demo}/>}
+      {access&&!ownerLaunch&&<DashboardDesignWidgets accountKey={user?.id??'local'} locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null} demo={demo} calendarMonth={params.calendarMonth}/>}
     </div>
   );
 }

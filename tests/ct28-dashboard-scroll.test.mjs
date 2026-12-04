@@ -17,6 +17,6 @@ test('preview labels are visually removed while fixture markers and row radius r
  const widgets=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),trend=f('components/editorial/dashboard/TrendingArticles.tsx'),work=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),usage=f('components/editorial/dashboard/TranslationUsage.tsx'),counter=f('components/editorial/dashboard/DashboardCounter.tsx'),css=f('app/globals.css');
  for(const source of [widgets,trend,work,usage,counter]){assert.doesNotMatch(source,/['"](?:Sample|Ejemplo)(?: · [^'"]*)?['"]/);assert.match(source,/data-review-sample/);}
  assert.match(css,/padding-inline: 1.5rem 1rem/);
- assert.match(css,/td:first-child \{ border-radius: 6px 0 0 6px/);
- assert.match(css,/td:last-child \{ border-radius: 0 6px 6px 0/);
+ assert.match(css,/\.ct-widget-table-row::before \{[^}]*border-radius: 6px/);
+ assert.match(css,/\.ct-widget-table-row > td \{ border-radius: 0/);
 });

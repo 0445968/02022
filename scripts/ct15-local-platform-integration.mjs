@@ -1153,11 +1153,13 @@ try{
        const usersCard=page.locator('[data-dashboard-counter="users"]');
        check('CT21 owner dashboard renders genuine verified-user count and monthly acquisition',await usersCard.locator('[data-counter-value]').innerText()!=='—'&&/new this month/.test(await usersCard.innerText()));
        const azure=page.getByRole('region',{name:'Azure usage',exact:true});
-       const monthlyGrid=azure.locator('[data-azure-monthly-grid]');
-       check('CT27 monthly usage renders 216 identical SVG circles at equal pitch',await monthlyGrid.locator('[data-azure-dot]').count()===216&&await monthlyGrid.evaluate(el=>{const dots=Array.from(el.querySelectorAll('circle')),a=dots[0],b=dots[1],c=dots[27],num=(d,k)=>Number(d.getAttribute(k));return dots.every(d=>num(d,'r')===num(a,'r'))&&num(b,'cx')-num(a,'cx')===num(c,'cy')-num(a,'cy')&&el.getBoundingClientRect().width>0&&getComputedStyle(a).fill!=='none'&&dots.every(d=>getComputedStyle(d).fill!=='none')&&(['used','unused'].every(state=>{const matches=dots.filter(d=>d.dataset.azureDot===state);return matches.every(d=>getComputedStyle(d).fill===getComputedStyle(matches[0]).fill);}));}));
-       await azure.getByRole('button',{name:'Daily',exact:true}).click();
-       check('CT21 Azure daily history renders fourteen genuine ledger points',await azure.getByRole('img',{name:/^Daily usage\./}).count()===1&&await azure.getByRole('img',{name:/^Daily usage\./}).evaluate(el=>el.getAttribute('aria-label').split('; ').length===14));
+       check('CT30 Azure budget donut uses rounded navy progress',await azure.locator('[data-azure-donut]').isVisible()&&await azure.locator('[data-azure-donut-progress]').evaluate(el=>el.getAttribute('stroke-linecap')==='round'));
+       await azure.getByRole('button',{name:'Weekly',exact:true}).click();
+       check('CT30 Azure weekly chart uses authorized ledger history',await azure.getByRole('img',{name:/^Usage history\./}).count()===1);
        await azure.getByRole('button',{name:'Monthly',exact:true}).click();
+       check('CT30 Azure monthly chart uses authorized ledger history',await azure.getByRole('img',{name:/^Usage history\./}).count()===1);
+       await azure.getByRole('button',{name:'Budget',exact:true}).click();
+       check('CT30 dashboard includes My Stories and calendar',await page.locator('[data-my-stories]').isVisible()&&await page.locator('[data-dashboard-calendar]').isVisible());
        const artwork=page.locator('[data-counter-artwork="default"]');
        await artwork.evaluateAll(els=>Promise.all(els.map(el=>el.decode())));
        check('CT21-D eight supplied counter illustrations load',await artwork.count()===8&&await artwork.evaluateAll(els=>els.every(el=>el.complete&&el.naturalWidth===80&&el.naturalHeight===80)));

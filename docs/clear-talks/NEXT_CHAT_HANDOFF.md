@@ -1,3 +1,9 @@
+# CURRENT — CT30 lower dashboard row redesign (2026-12-04)
+
+Review branch: My Stories filters RLS-scoped story list by signed-in author ID and checks exact story.view_all before linking; status and category chips, scroll area and author-filter arrow. Library and Azure share one regular grid slot, each half width; narrow mobile stacks. Azure default Budget donut with rounded navy arc, weekly/monthly blue area chart shows only recorded days (gaps not invented); old noncompact chart untouched. Calendar replaces dashboard Pending review only, uses existing calendar authorization, Bogotá civil months, month navigation, selectable days, event details and schedule arrow; personal scope filters own assignments, preview fixtures only when empty, no fake record links. Assignment hover rounded independent of straight dividers. Review inbox remains unchanged. Source and browser expectations updated; exact CI and visual acceptance pending. No production, hosted DB, permission, font or provider changes.
+
+---
+
 # CURRENT — CT29 dashboard spacing and clean review fixtures (2026-12-04)
 
 Review-only: removed visible sample labels across counters, assignments, comments, trending, library, Azure and review; retained fixture data attributes, preview-only gating, non-actionable synthetic rows and no persistence. Counter comparison and pending-review status remain visible. Three independently scrollable cards increased from 276px to 316px; top cards use 24px left/16px right plus existing scrollbar spacing, lower cards use 24px each side. Assignment hover backgrounds now round the first/last cell edges; row links, dividers, sticky headers and scroll behavior remain. Exact CI/preview and visual acceptance pending. No production/database/permission changes.

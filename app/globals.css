@@ -351,6 +351,18 @@ svg .ct-azure-dot-missing { fill: none; stroke: var(--ct-newsroom-dot-muted, #d8
 .ct-widget-assignment-table { border-collapse: separate; border-spacing: 0; }
 .ct-widget-assignment-table tbody > tr > td { border-top: 0; }
 .ct-widget-assignment-table tbody > tr + tr > td { border-top: 1px solid hsl(var(--color-border)); }
-.ct-widget-table-row:hover > td, .ct-widget-table-row:focus-within > td { background: hsl(var(--color-surface-muted)); }
-.ct-widget-table-row > td:first-child { border-radius: 6px 0 0 6px; }
-.ct-widget-table-row > td:last-child { border-radius: 0 6px 6px 0; }
+.ct-widget-table-row { position: relative; isolation: isolate; }
+.ct-widget-table-row::before { content: ''; position: absolute; inset: 1px 0 0; border-radius: 6px; pointer-events: none; z-index: -1; }
+.ct-widget-table-row:hover::before, .ct-widget-table-row:focus-within::before { background: hsl(var(--color-surface-muted)); }
+.ct-widget-table-row > td { border-radius: 0; }
+.ct-widget-table-link::after { z-index: 1; }
+
+
+/* CT30: three equal dashboard slots, with two independent half-width cards in the middle slot. */
+[data-dashboard-split] > section { min-width: 0; padding-inline: 0.75rem; }
+[data-dashboard-split] > section h2 { font-size: 12px; line-height: 1.25; }
+.ct-dashboard-lower-card { height: 276px; min-height: 0; }
+[data-dashboard-widget-grid] > [data-dashboard-calendar] { padding: 0; }
+.ct-calendar-layout { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.4fr); height: 100%; }
+.ct-calendar-sidebar { background: hsl(var(--color-surface-muted)); border-right: 1px solid hsl(var(--color-border)); }
+@media(max-width: 420px) { [data-dashboard-split] { grid-template-columns: minmax(0,1fr); } .ct-dashboard-lower-card { height: auto; min-height: 250px; } [data-my-stories] { height: 276px; } }

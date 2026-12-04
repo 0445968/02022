@@ -2,6 +2,7 @@ import {readTranslationBudget,readTranslationDailyUsage,translationUsageEnabled}
 import {WidgetArrow} from './WidgetArrow';
 import {dashboardDemoUsage} from '@/lib/permissions/dashboard-review-demo';
 import {AzureUsageDots} from './AzureUsageDots';
+import {AzureUsageChart} from './AzureUsageChart';
 import {translationBudgetProgress} from '@/lib/permissions/translation-budget-contract';
 export async function TranslationUsage({locale,compact=false,demo=false}:{locale:'en'|'es';compact?:boolean;demo?:boolean}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
@@ -14,7 +15,7 @@ export async function TranslationUsage({locale,compact=false,demo=false}:{locale
   const history=synthetic?data!.history:await readTranslationDailyUsage().catch(()=>null);
   return <section data-review-sample={synthetic?true:undefined} data-dashboard-compact="azure" className="min-w-0 rounded-xl border border-border/70 bg-surface p-3" aria-label={t('Azure usage','Uso de Azure')}>
    <div className="mb-2 flex min-h-7 items-center justify-between gap-2"><h2 className="ct-widget-heading text-sm font-semibold">{t('Azure usage','Uso de Azure')}</h2><div className="flex items-center gap-1"><WidgetArrow href="/newsroom/translation-settings" label={t('Open translation settings','Abrir configuración de traducción')}/></div></div>
-   <AzureUsageDots compact locale={locale} percentage={data?.percentage??progress!.percentage} remaining={data?.remaining??progress!.remaining} periodStart={data?.periodStart??usage!.periodStart} periodEnd={data?.periodEnd??usage!.periodEnd} reserved={data?.reserved??usage!.reservedCharacters} limit={data?.limit??usage!.monthlyLimit} history={history}/>
+   <AzureUsageChart locale={locale} percentage={data?.percentage??progress!.percentage} remaining={data?.remaining??progress!.remaining} periodStart={data?.periodStart??usage!.periodStart} periodEnd={data?.periodEnd??usage!.periodEnd} reserved={data?.reserved??usage!.reservedCharacters} limit={data?.limit??usage!.monthlyLimit} history={history}/>
   </section>;
  }
  if(!enabled)return compact?<section className="rounded-xl border border-border/70 bg-surface p-3"><div className="mb-2 flex min-h-7 items-center justify-between gap-2"><h2 className="ct-widget-heading text-sm font-semibold">{t('Azure usage','Uso de Azure')}</h2><WidgetArrow href="/newsroom/translation-settings" label={t('Open translation settings','Abrir configuración de traducción')}/></div><p className="mt-2 text-xs text-muted-foreground">{t('Usage unavailable.','Uso no disponible.')}</p></section>:null;
