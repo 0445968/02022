@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('dashboard lists use independent scroll areas and bounded record limits',()=>{
+ const widgets=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),trend=f('components/editorial/dashboard/TrendingArticles.tsx'),work=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),analytics=f('lib/services/newsroom-analytics.ts');
+ assert.match(widgets,/slice\(0,20\)/);assert.match(widgets,/20-\(queue\?\.items.length/);assert.match(trend,/slice\(0,10\)/);assert.match(work,/data.items.slice\(0,15\)/);assert.match(analytics,/items.length<10/);
+ for(const s of [widgets,trend,work])assert.match(s,/<WidgetScrollArea/);
+});
+test('scrollbars are revealed by scrolling, not hover; cards retain fixed height',()=>{
+ const scroll=f('components/editorial/dashboard/WidgetScrollArea.tsx'),css=f('app/globals.css');
+ assert.match(scroll,/onScroll=\{reveal\}/);assert.match(scroll,/setTimeout\(\(\)=>setScrolling\(false\),850\)/);
+ assert.match(css,/height: 276px/);assert.match(css,/scrollbar-color: transparent transparent/);assert.match(css,/data-scrolling="true"/);assert.match(css,/thead \{ position: sticky/);
+});

@@ -332,3 +332,16 @@ svg .ct-azure-dot-missing { fill: none; stroke: var(--ct-newsroom-dot-muted, #d8
 .ct-widget-table-link-row:focus-within { outline: 2px solid hsl(var(--color-ring)); outline-offset: -2px; }
 .ct-trending-rank { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; height: 48px; min-width: 23px; font-size: 36px; line-height: 1; font-weight: 600; letter-spacing: -0.08em; font-variant-numeric: tabular-nums; color: hsl(var(--color-border-strong)); }
 @media (prefers-reduced-motion: reduce) { .ct-widget-row { transition: none; } }
+
+/* CT28: independently scrolling dashboard lists, without persistent scrollbars. */
+[data-widget-tall] { display: flex; flex-direction: column; height: 276px; min-height: 0; overflow: hidden; }
+[data-widget-tall] > :first-child { flex-shrink: 0; }
+.ct-widget-scroll-area { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; margin-inline: -0.5rem; padding-inline: 0.5rem; }
+.ct-widget-scroll-area[data-scrolling="true"] { scrollbar-color: hsl(var(--color-border-strong)) transparent; }
+.ct-widget-scroll-area::-webkit-scrollbar { width: 6px; height: 6px; }
+.ct-widget-scroll-area::-webkit-scrollbar-track { background: transparent; }
+.ct-widget-scroll-area::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+.ct-widget-scroll-area[data-scrolling="true"]::-webkit-scrollbar-thumb { background: hsl(var(--color-border-strong)); }
+.ct-widget-scroll-area:focus-visible { outline: 2px solid hsl(var(--color-ring)); outline-offset: -2px; border-radius: 6px; }
+.ct-widget-scroll-table { margin-top: 0.5rem; }
+.ct-widget-scroll-table thead { position: sticky; top: 0; z-index: 2; background: hsl(var(--color-surface-muted)); }
