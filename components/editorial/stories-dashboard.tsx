@@ -5,7 +5,7 @@ import {STORY_TYPES,storyTypeLabel,type StoryType} from '@/lib/permissions/story
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Search, ChevronLeft, ChevronRight, ImageOff, ExternalLink, Pencil, Share2, Eye, Settings2, ChevronUp, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ImageOff, ExternalLink, Pencil, Share2, Eye, Settings2, ChevronUp, ChevronDown, SlidersHorizontal, X, Users, UserRound } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -17,6 +17,8 @@ import {queuePresentation,type StoryQueueDisplay} from '@/lib/permissions/story-
 
 interface StoriesDashboardProps {
   dict: Dictionary;
+  workspaceMode?:'team'|'personal';
+  canSwitchWorkspace?:boolean;
   locale?:Locale;
   publicationQueue?:StoryQueueDisplay;
   canEdit?:boolean;
@@ -59,7 +61,7 @@ function parsePrefs(value:unknown):ColumnPrefs{
  const hidden=Array.isArray(v.hidden)?v.hidden.filter(k=>ALL_COLUMNS.includes(k)&&k!=='headline'&&k!=='actions'):DEFAULT_PREFS.hidden;
  return {order:[...new Set([...order,...ALL_COLUMNS])],hidden:[...new Set(hidden)]};
 }
-export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', publicationQueue=null, canEdit=true, canCreate=true, preferenceKey='local', asOf, stories, page, totalPages, total, categories, authors, currentFilters }: StoriesDashboardProps) {
+export function StoriesDashboard({ workspaceMode='team',canSwitchWorkspace=false,storyTypesEnabled=false, dict, locale='en', publicationQueue=null, canEdit=true, canCreate=true, preferenceKey='local', asOf, stories, page, totalPages, total, categories, authors, currentFilters }: StoriesDashboardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [searchInput, setSearchInput] = useState(currentFilters.search);
@@ -177,7 +179,8 @@ export function StoriesDashboard({ storyTypesEnabled=false, dict, locale='en', p
           />
           <button type="button" onClick={()=>setAdvancedFiltersOpen(v=>!v)} aria-expanded={advancedFiltersOpen} aria-controls="story-advanced-filters" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-surface-muted"><SlidersHorizontal size={15}/>{es?'Filtros':'Filters'}{advancedCount>0&&<span className="rounded bg-primary/10 px-1.5 text-primary">{advancedCount}</span>}</button>
           <button type="button" onClick={()=>setSettingsOpen(v=>!v)} aria-expanded={settingsOpen} className="inline-flex h-9 items-center gap-2 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-surface-muted"><Settings2 size={15}/>{es?'Columnas':'Columns'}</button>
-          {hasFilters&&<button type="button" onClick={()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;intendedParams.current='';setSearchInput('');startTransition(()=>router.push('/newsroom/stories',{scroll:false}));}} className="h-9 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{es?'Limpiar filtros':'Clear filters'}</button>}
+          {canSwitchWorkspace&&<nav aria-label={es?'Modo de historias':'Stories workspace'} className="inline-flex self-end items-center gap-1 rounded-lg border border-border bg-white p-1">{(['team','personal'] as const).map(v=>{const Icon=v==='team'?Users:UserRound,label=v==='team'?(es?'Equipo':'Team'):'Personal';return <button key={v} type="button" aria-label={label} aria-pressed={workspaceMode===v} title={v==='personal'?(es?'Artículos propios o creados por ti':'Articles authored or created by you'):label} onClick={()=>updateFilter('mode',v==='team'?'all':'personal')} className={'inline-flex h-7 w-7 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-ring '+(workspaceMode===v?'border border-deep text-deep':'text-muted-foreground hover:bg-surface-muted')}><Icon size={16} aria-hidden/></button>})}</nav>}
+          {hasFilters&&<button type="button" onClick={()=>{if(timer.current)clearTimeout(timer.current);timer.current=null;intendedParams.current=workspaceMode==='personal'?'mode=personal':'';setSearchInput('');startTransition(()=>router.push('/newsroom/stories'+(intendedParams.current?'?'+intendedParams.current:''),{scroll:false}));}} className="h-9 self-end rounded-lg border border-border bg-white px-3 text-xs font-medium text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{es?'Limpiar filtros':'Clear filters'}</button>}
         </div></div>
         <div id="story-advanced-filters" className={advancedFiltersOpen?"grid min-w-0 grid-cols-2 gap-2 rounded-xl border border-border bg-surface-muted/40 p-2 sm:grid-cols-3 xl:grid-cols-5":"hidden"}>
           <FilterSelect
