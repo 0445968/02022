@@ -19,7 +19,7 @@ test('shared toolbar leaves dashboards clear and moves actual Stories controls w
 
 test('D10 dashboard keeps the primary grid compact and preserves secondary details',()=>{
  const page=f('app/newsroom/(shell)/page.tsx'),widgets=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),work=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),azure=f('components/editorial/dashboard/TranslationUsage.tsx');
- assert.match(page,/data-dashboard-counter-grid/);assert.match(page,/max\(145px,calc\(\(100% - 1\.5rem\) \/ 4\)\)/);assert.match(page,/More dashboard details/);assert.match(page,/<CalendarAlerts/);assert.match(page,/recent\.slice/);
+ assert.match(page,/data-dashboard-counter-grid/);assert.match(page,/max\(145px,calc\(\(100% - 1\.5rem\) \/ 4\)\)/);assert.doesNotMatch(page,/More dashboard details|<CalendarAlerts|dashboardDesc/);assert.match(page,/<h1 className="sr-only"/);assert.match(page,/recent\.slice/);
  assert.match(widgets,/data-dashboard-widget-grid/);assert.match(widgets,/max\(290px,calc\(\(100% - 1rem\) \/ 3\)\)/);assert.match(widgets,/items-stretch/);assert.match(work,/compact\?unavailable/);assert.match(azure,/Azure usage/);
 });
 test('inline quick link form stays in the shell and reuses authorized save path',()=>{
@@ -36,7 +36,7 @@ test('CT19 launch presentation narrows authorized navigation and suppresses defe
  assert.match(layout,/scoped&&!ownerLaunch&&directMessagesEnabled/);
  assert.match(layout,/!ownerLaunch&&!!scoped&&newsroomSearchEnabled/);
  assert.match(dashboard,/access&&!ownerLaunch&&<DashboardDesignWidgets/);
- assert.match(dashboard,/!ownerLaunch&&\(!owner\|\|mode==='team'\)&&<CalendarAlerts/);
+ assert.doesNotMatch(dashboard,/More dashboard details/);
 });
 
 
@@ -54,7 +54,7 @@ test('CT20 story list keeps advanced filters discoverable and preserves query an
  assert.match(stories,/aria-controls="story-advanced-filters"/);
  assert.match(stories,/advancedCount>0/);
  assert.match(stories,/new URLSearchParams\(intendedParams.current\)/);
- assert.match(stories,/timer.current=null;intendedParams.current=''/);
+ assert.match(stories,/timer.current=null;intendedParams.current=workspaceMode==='personal'\?'mode=personal':''/);
  assert.match(stories,/updateFilter\('search','',true\)/);
  assert.match(stories,/onDragStart/);
  assert.match(stories,/<mark/);
