@@ -12,8 +12,8 @@ export async function TranslationUsage({locale,compact=false,demo=false}:{locale
   const data=synthetic?dashboardDemoUsage(new Date()):null;
   const progress=usage?translationBudgetProgress(usage):null;
   const history=synthetic?data!.history:await readTranslationDailyUsage().catch(()=>null);
-  return <section data-dashboard-compact="azure" className="min-w-0 rounded-xl border border-border/70 bg-surface p-3" aria-label={t('Azure usage','Uso de Azure')}>
-   <div className="mb-2 flex min-h-7 items-center justify-between gap-2"><h2 className="ct-widget-heading text-sm font-semibold">{t('Azure usage','Uso de Azure')}</h2><div className="flex items-center gap-1">{synthetic&&<span data-review-sample className="text-[10px] text-muted-foreground">{t('Sample','Ejemplo')}</span>}<WidgetArrow href="/newsroom/translation-settings" label={t('Open translation settings','Abrir configuración de traducción')}/></div></div>
+  return <section data-review-sample={synthetic?true:undefined} data-dashboard-compact="azure" className="min-w-0 rounded-xl border border-border/70 bg-surface p-3" aria-label={t('Azure usage','Uso de Azure')}>
+   <div className="mb-2 flex min-h-7 items-center justify-between gap-2"><h2 className="ct-widget-heading text-sm font-semibold">{t('Azure usage','Uso de Azure')}</h2><div className="flex items-center gap-1"><WidgetArrow href="/newsroom/translation-settings" label={t('Open translation settings','Abrir configuración de traducción')}/></div></div>
    <AzureUsageDots compact locale={locale} percentage={data?.percentage??progress!.percentage} remaining={data?.remaining??progress!.remaining} periodStart={data?.periodStart??usage!.periodStart} periodEnd={data?.periodEnd??usage!.periodEnd} reserved={data?.reserved??usage!.reservedCharacters} limit={data?.limit??usage!.monthlyLimit} history={history}/>
   </section>;
  }

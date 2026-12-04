@@ -1,3 +1,9 @@
+# CURRENT — CT29 dashboard spacing and clean review fixtures (2026-12-04)
+
+Review-only: removed visible sample labels across counters, assignments, comments, trending, library, Azure and review; retained fixture data attributes, preview-only gating, non-actionable synthetic rows and no persistence. Counter comparison and pending-review status remain visible. Three independently scrollable cards increased from 276px to 316px; top cards use 24px left/16px right plus existing scrollbar spacing, lower cards use 24px each side. Assignment hover backgrounds now round the first/last cell edges; row links, dividers, sticky headers and scroll behavior remain. Exact CI/preview and visual acceptance pending. No production/database/permission changes.
+
+---
+
 # CURRENT — CT28 independently scrollable dashboard lists (2026-12-04)
 
 Review-only: Assignments, Latest comments and Trending articles use independent keyboard-accessible scroll areas with fixed widget headers and 276px cards (~20px taller than the prior screenshot). Assignment column titles remain sticky; scrollbars are transparent at rest and appear during scrolling, fade after 850ms; wheel stays inside the widget. Limits: 15 assignments using authorized overview first page and batched detail calls (five at a time), 20 comments using authorized first page, ten trending articles using bounded public analytics resolution (up to 40 candidate paths). Existing sample gating retained; expanded fictional lists to exercise scrolling. Stories trending panel uses the same component. Other widget heights, data permissions, production and databases untouched. Exact CI/preview and visual acceptance pending.
