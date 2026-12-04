@@ -1153,6 +1153,8 @@ try{
        const usersCard=page.locator('[data-dashboard-counter="users"]');
        check('CT21 owner dashboard renders genuine verified-user count and monthly acquisition',await usersCard.locator('[data-counter-value]').innerText()!=='—'&&/new this month/.test(await usersCard.innerText()));
        const azure=page.getByRole('region',{name:'Azure usage',exact:true});
+       const monthlyGrid=azure.locator('[data-azure-monthly-grid]');
+       check('CT26 monthly usage renders 200 square-spaced dots with visible color',await monthlyGrid.locator('[data-azure-dot]').count()===200&&await monthlyGrid.evaluate(el=>{const cells=Array.from(el.children),a=cells[0].getBoundingClientRect(),b=cells[1].getBoundingClientRect(),c=cells[25].getBoundingClientRect(),dot=cells[0].firstElementChild;return a.width>0&&Math.abs(a.width-a.height)<1&&Math.abs((b.x-a.x)-(c.y-a.y))<1&&dot&&getComputedStyle(dot).backgroundColor!=='rgba(0, 0, 0, 0)';}));
        await azure.getByRole('button',{name:'Daily',exact:true}).click();
        check('CT21 Azure daily history renders fourteen genuine ledger points',await azure.getByRole('img',{name:/^Daily usage\./}).count()===1&&await azure.getByRole('img',{name:/^Daily usage\./}).evaluate(el=>el.getAttribute('aria-label').split('; ').length===14));
        await azure.getByRole('button',{name:'Monthly',exact:true}).click();

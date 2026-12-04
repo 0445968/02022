@@ -9,6 +9,6 @@ test('dashboard uses explicit dot colors, row stretch and accessible arrow',()=>
 });
 test('trending widget reused in Stories with owner team scope and missing engagement represented distinctly',()=>{
  const trending=read('components/editorial/dashboard/TrendingArticles.tsx'),stories=read('app/newsroom/(shell)/stories/page.tsx');
- assert.match(trending,/counts\(s.pageviews,null,null,null\)/);assert.match(trending,/counts\(s.views,s.bookmarks,s.favorites,s.comments\)/);
+ assert.match(trending,/counts\(s.pageviews,null,null,null,es\?s.categoryEs:s.categoryEn\)/);assert.match(trending,/counts\(s.views,s.bookmarks,s.favorites,s.comments,es\?s.categoryEs:s.category\)/);
  assert.match(stories,/showTrending=canSwitch&&mode==='team'/);assert.match(stories,/<TrendingArticles/);
 });

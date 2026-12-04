@@ -40,7 +40,7 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:1,signDisplay:'always'});
  const monthShare=acquisition&&acquisition.total>0?100*acquisition.newCount/acquisition.total:null;
  const artwork=custom??COUNTER_ARTWORK[id];
- return <div data-dashboard-counter={id} className="group relative flex min-h-[88px] min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-white p-2.5">
+ return <div data-dashboard-counter={id} className="group relative flex min-h-[88px] min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-white py-2.5 pl-4 pr-0">
   <div className="relative z-10 flex min-w-0 flex-1 flex-col items-start">
    <p data-counter-label className="text-xs font-semibold leading-snug text-foreground">{label}</p>
    <p data-counter-comparison className="mt-0.5 pr-5 text-[10px] leading-snug text-muted-foreground">{demo?<span data-review-sample>{t('Sample · +12.4%','Ejemplo · +12,4%')}</span>:monthShare!==null&&acquisition?<><span className="font-semibold text-emerald-700 tabular-nums">{new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(monthShare)}%</span> {t('new this month','nuevos este mes')} ({acquisition.newCount})</>:delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>

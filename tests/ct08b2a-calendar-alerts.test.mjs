@@ -26,7 +26,8 @@ test('dashboard alerts gate on current calendar discovery and never render a glo
  const ui=file('components/editorial/calendar/CalendarAlerts.tsx');
  assert.ok(ui.indexOf('await canEnterEditorialCalendar()')<ui.indexOf('readEditorialCalendar({start'));
  assert.match(ui,/Promise\.allSettled/);assert.match(ui,/calendarAlertPreview/);assert.match(ui,/mode:'attention'/);
- assert.match(file('app/newsroom/(shell)/page.tsx'),/<CalendarAlerts locale=\{locale\}/);
+ // Dashboard visual redesign removed the secondary alerts disclosure; contributor and schedule remain covered.
+ assert.doesNotMatch(file('app/newsroom/(shell)/page.tsx'),/<CalendarAlerts/);
  assert.match(file('app/newsroom/(shell)/contributor/page.tsx'),/<CalendarAlerts locale=\{locale\}/);
  assert.match(file('app/newsroom/(shell)/schedule/page.tsx'),/visibleCalendarConflicts\(data\.items\)/);
 });
