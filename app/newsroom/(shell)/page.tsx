@@ -87,10 +87,6 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
       </div>}
       {access&&!ownerLaunch&&<DashboardDesignWidgets accountKey={user?.id??'local'} locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null} demo={demo}/>}
-      {demo&&<p className="mt-2 text-[10px] text-muted-foreground" data-review-demo>{t("Sample labels identify fictional values for visual review; they are not saved or actionable.","Las etiquetas Ejemplo identifican datos ficticios de revisión visual; no se guardan ni permiten acciones.")}</p>}
-      <p className="mt-2 text-[10px] text-muted-foreground">{t('Monthly acquisition uses verified Bogotá-month totals when available; other comparisons use earlier recorded values in this browser. Custom PNG icons are saved in this browser.','La adquisición mensual usa totales verificados del mes de Bogotá cuando están disponibles; otras comparaciones usan registros anteriores del navegador. Los iconos PNG se guardan en este navegador.')}</p>
-      {access&&!ownerLaunch&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
-      {!access&&!ownerLaunch&&<p className="mt-6 text-xs text-muted-foreground">{dict.newsroom.stageNotice}</p>}
     </div>
   );
 }

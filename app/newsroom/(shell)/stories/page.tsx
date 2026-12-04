@@ -9,6 +9,9 @@ import { defaultLocale } from '@/lib/i18n/config';
 import { listStories } from '@/lib/services/stories';
 import { getCategories } from '@/lib/services/taxonomy';
 import { getAuthors } from '@/lib/services/staff';
+import {TrendingArticles} from '@/components/editorial/dashboard/TrendingArticles';
+import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
+import {dashboardReviewDemo} from '@/lib/permissions/dashboard-review-demo';
 import { StoriesDashboard } from '@/components/editorial/stories-dashboard';
 import type { StoryStatus, StoryLanguage, IslandScope, AccessLevel } from '@/lib/db/database.types';
 
@@ -78,6 +81,9 @@ export default async function StoriesPage(props: PageProps) {
     canEnterEditorialCalendar(),
   ]);
 
+  const showTrending=canSwitch&&mode==='team';
+  const trending=showTrending?await readNewsroomAnalytics():null;
+  const demo=dashboardReviewDemo(canSwitch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   let publicationQueue:StoryQueueDisplay=null;
   if(calendarAvailable){
     try{publicationQueue=storiesResult.items.length?await readStoryPublicationQueue(storiesResult.items.map(s=>s.id)):{asOf:new Date().toISOString(),items:[]};}
@@ -88,13 +94,14 @@ export default async function StoriesPage(props: PageProps) {
     <div className="w-full min-w-0 px-3 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="font-headline text-2xl font-bold text-deep">{dict.stories.title}</h1>
+          <h1 className="ct-widget-heading font-headline text-2xl font-bold">{dict.stories.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {storiesResult.total} {dict.common.results}
           </p>
         </div>
       </div>
 
+      <div className={showTrending?"grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(240px,300px)]":"min-w-0"}><div className="min-w-0">
       <StoriesDashboard
         dict={dict}
         workspaceMode={mode}
@@ -123,6 +130,7 @@ export default async function StoriesPage(props: PageProps) {
           accessLevel:accessLevel as AccessLevel|'all',storyType,
         }}
       />
+      </div>{showTrending&&<aside className="min-w-0 pt-3"><TrendingArticles locale={locale} articles={trending?.trending??null} demo={demo}/></aside>}</div>
     </div>
   );
 }

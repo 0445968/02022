@@ -1,3 +1,9 @@
+# CURRENT — CT25 dashboard polish and Stories trending column (2026-12-03)
+
+Review-only CT25: shared accessible chevron navigation, 40px topbar icon, Back to news, 14px creation/9px nav radii, near-black widget and nav section headings, same-row grid stretch, smaller reader avatar and dark-blue comment article link, assignment table without outer border or summary/footer, rounded themed storage bars, explicit CSS Azure dot colors (100 dots, 62 filled for sample) and title/translation settings arrow. Reusable TrendingArticles widget with category and four icon counts; verified real views only, unavailable real engagement shown as dash rather than false zero; illustrative review rows have sample counts and one header label, no per-row sample/public label. Owner team Stories receives responsive right-hand widget column; dashboard arrow links there. Dashboard footer notes removed; synthetic labels remain local. Existing owner analytics service and permissions unchanged. No production or DB changes. CI and browser acceptance pending.
+
+---
+
 # CURRENT — CT24 compact dashboard visual review (2026-12-03)
 
 CT24: compact Azure widget with internal monthly/daily toggle, small theme-token monochrome dots and no expanded budget details; Library and Pending review condensed, row stretch removed. Latest comments use supplied reader avatar for queue rows (RPC has no photo URL, no permission changes). Newsroom top bar uses BRAND_ICON and Navigate gets top spacing. Owner team visual fixtures gated by exact Vercel Preview branch; synthetic rows are visibly marked and have no record links or writes. Real nonempty rows retained; sample counter values never saved to history. No hosted SQL, flags, production merge, provider calls or release. Preview and CI verification pending; actual photo projection requires a separate authorized design if needed. Library storage snapshot history remains available under details. 

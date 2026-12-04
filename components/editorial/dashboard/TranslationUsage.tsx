@@ -1,4 +1,5 @@
 import {readTranslationBudget,readTranslationDailyUsage,translationUsageEnabled} from '@/lib/services/translation-budget';
+import {WidgetArrow} from './WidgetArrow';
 import {dashboardDemoUsage} from '@/lib/permissions/dashboard-review-demo';
 import {AzureUsageDots} from './AzureUsageDots';
 import {translationBudgetProgress} from '@/lib/permissions/translation-budget-contract';
@@ -12,12 +13,11 @@ export async function TranslationUsage({locale,compact=false,demo=false}:{locale
   const progress=usage?translationBudgetProgress(usage):null;
   const history=synthetic?data!.history:await readTranslationDailyUsage().catch(()=>null);
   return <section data-dashboard-compact="azure" className="min-w-0 rounded-xl border border-border/70 bg-surface p-3" aria-label={t('Azure usage','Uso de Azure')}>
-   <h2 className="sr-only">{t('Azure usage','Uso de Azure')}</h2>
-   {synthetic&&<p data-review-sample className="mb-1 text-[10px] text-muted-foreground">{t('Sample · Azure usage','Ejemplo · Uso de Azure')}</p>}
+   <div className="mb-2 flex min-h-7 items-center justify-between gap-2"><h2 className="ct-widget-heading text-sm font-semibold">{t('Azure usage','Uso de Azure')}</h2><div className="flex items-center gap-1">{synthetic&&<span data-review-sample className="text-[10px] text-muted-foreground">{t('Sample','Ejemplo')}</span>}<WidgetArrow href="/newsroom/translation-settings" label={t('Open translation settings','Abrir configuración de traducción')}/></div></div>
    <AzureUsageDots compact locale={locale} percentage={data?.percentage??progress!.percentage} remaining={data?.remaining??progress!.remaining} periodStart={data?.periodStart??usage!.periodStart} periodEnd={data?.periodEnd??usage!.periodEnd} reserved={data?.reserved??usage!.reservedCharacters} limit={data?.limit??usage!.monthlyLimit} history={history}/>
   </section>;
  }
- if(!enabled)return compact?<section className="rounded-xl border border-border/70 bg-surface p-3"><h2 className="text-sm font-semibold text-deep">{t('Azure usage','Uso de Azure')}</h2><p className="mt-2 text-xs text-muted-foreground">{t('Usage unavailable.','Uso no disponible.')}</p></section>:null;
+ if(!enabled)return compact?<section className="rounded-xl border border-border/70 bg-surface p-3"><div className="mb-2 flex min-h-7 items-center justify-between gap-2"><h2 className="ct-widget-heading text-sm font-semibold">{t('Azure usage','Uso de Azure')}</h2><WidgetArrow href="/newsroom/translation-settings" label={t('Open translation settings','Abrir configuración de traducción')}/></div><p className="mt-2 text-xs text-muted-foreground">{t('Usage unavailable.','Uso no disponible.')}</p></section>:null;
  if(!usage)return <section className="mt-3 rounded-lg border border-border bg-surface p-3"><h2 className={compact?"text-sm font-semibold text-deep":"font-headline text-lg font-semibold text-deep"}>{compact?t('Azure usage','Uso de Azure'):t('Translation usage','Uso de traducción')}</h2><p className="text-sm text-muted-foreground">{t('Usage could not be verified.','No se pudo verificar el uso.')}</p></section>;
  const history=await readTranslationDailyUsage();
  const {percentage,remaining,threshold}=translationBudgetProgress(usage);
