@@ -5,7 +5,7 @@ import {COUNTER_ARTWORK} from './counter-artwork';
 
 type Sample={day:string;value:number};
 const valid=(s:unknown):s is Sample=>!!s&&typeof s==='object'&&typeof (s as Sample).day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test((s as Sample).day)&&Number.isSafeInteger((s as Sample).value)&&(s as Sample).value>=0;
-export function DashboardCounter({id,scope,label,value,locale,icon,tone,customizable=false,acquisition=null}:{id:string;scope:string;label:string;value:number|null;locale:'en'|'es';icon:React.ReactNode;tone:string;customizable?:boolean;acquisition?:{newCount:number;total:number}|null}){
+export function DashboardCounter({id,scope,label,value,locale,icon,tone,customizable=false,acquisition=null,demo=false}:{id:string;scope:string;label:string;value:number|null;locale:'en'|'es';icon:React.ReactNode;tone:string;customizable?:boolean;demo?:boolean;acquisition?:{newCount:number;total:number}|null}){
  const es=locale==='es',t=(a:string,b:string)=>es?b:a;
  const iconKey='ct-counter-png-v1:'+scope.split(':')[0]+':'+id;
  const historyKey='ct-counter-history-v1:'+scope+':'+id;
@@ -13,6 +13,7 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
  const file=useRef<HTMLInputElement>(null),request=useRef(0),inputId=useId();
  useEffect(()=>{let alive=true;const timer=setTimeout(()=>{if(!alive)return;
   try{const stored=localStorage.getItem(iconKey);setCustom(stored?.startsWith('data:image/png;base64,')&&stored.length<=150000?stored:null);}catch{setCustom(null);}
+  if(demo){setBaseline(null);return;}
   try{const raw:unknown=JSON.parse(localStorage.getItem(historyKey)??'[]'),samples=Array.isArray(raw)?raw.filter(valid):[];
    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
    const today=['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value??'').join('-');
@@ -20,7 +21,7 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
    setBaseline(previous);
    if(value!==null&&Number.isSafeInteger(value)&&value>=0)localStorage.setItem(historyKey,JSON.stringify([...samples.filter(x=>x.day<today).slice(-90),{day:today,value}]));
   }catch{setBaseline(null);}
- },0);return()=>{alive=false;clearTimeout(timer);request.current++;};},[iconKey,historyKey,value]);
+ },0);return()=>{alive=false;clearTimeout(timer);request.current++;};},[iconKey,historyKey,value,demo]);
  async function upload(f:File|undefined){
   if(!f)return;const ticket=++request.current;setError('');
   try{if(f.type!=='image/png'||f.size>2*1024*1024)throw Error();
@@ -42,7 +43,7 @@ export function DashboardCounter({id,scope,label,value,locale,icon,tone,customiz
  return <div data-dashboard-counter={id} className="group relative flex min-h-[88px] min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-white p-2.5">
   <div className="relative z-10 flex min-w-0 flex-1 flex-col items-start">
    <p data-counter-label className="text-xs font-semibold leading-snug text-foreground">{label}</p>
-   <p data-counter-comparison className="mt-0.5 pr-5 text-[10px] leading-snug text-muted-foreground">{monthShare!==null&&acquisition?<><span className="font-semibold text-emerald-700 tabular-nums">{new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(monthShare)}%</span> {t('new this month','nuevos este mes')} ({acquisition.newCount})</>:delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>
+   <p data-counter-comparison className="mt-0.5 pr-5 text-[10px] leading-snug text-muted-foreground">{demo?<span data-review-sample>{t('Sample · +12.4%','Ejemplo · +12,4%')}</span>:monthShare!==null&&acquisition?<><span className="font-semibold text-emerald-700 tabular-nums">{new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(monthShare)}%</span> {t('new this month','nuevos este mes')} ({acquisition.newCount})</>:delta!==null&&baseline?<><span className="font-semibold tabular-nums">{fmt.format(delta)}%</span> {t('vs recorded','vs. registro')} {baseline.day}</>:baseline&&value!==null&&baseline.value===0?t('No percentage from zero baseline','Sin porcentaje desde cero'):t('Comparison unavailable','Comparación no disponible')}</p>
      <span data-counter-value className="mt-auto max-w-full pt-1.5 pr-8 text-2xl font-bold leading-none tabular-nums text-deep break-words [overflow-wrap:anywhere]">{value===null?'—':new Intl.NumberFormat(locale).format(value)}</span>
   </div>
   <div data-counter-artwork-frame className="pointer-events-none absolute -bottom-3 -right-3 flex h-[58px] w-[58px] items-center justify-center" aria-hidden>{artwork?<img data-counter-artwork={custom?'custom':'default'} src={artwork} alt="" width={80} height={80} className="h-full w-full object-contain"/>:<span className={'flex h-12 w-12 max-w-full items-center justify-center rounded-xl '+tone}>{icon}</span>}</div>

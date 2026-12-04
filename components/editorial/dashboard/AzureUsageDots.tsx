@@ -17,13 +17,28 @@ export function DailyDotChart({points,locale,unit,format}:{points:DailyUsagePoin
   <details className="mt-2 text-[10px] text-white/75"><summary className="cursor-pointer">{es?'Valores diarios':'Daily values'}</summary><ul className="mt-1 divide-y divide-white/10">{displayed.map(p=><li key={p.day} className="flex justify-between gap-2 py-1"><span>{p.day}</span><span>{p.value===null?'—':fmt(p.value)}</span></li>)}</ul></details>
  </div>;
 }
-export function AzureUsageDots({locale,percentage,remaining,periodStart,periodEnd,reserved,limit,history=null}:{locale:'en'|'es';percentage:number;remaining:number;periodStart:string;periodEnd:string;reserved:number;limit:number;history?:DailyUsagePoint[]|null}){
+export function AzureUsageDots({locale,percentage,remaining,periodStart,periodEnd,reserved,limit,history=null,compact=false}:{locale:'en'|'es';percentage:number;remaining:number;periodStart:string;periodEnd:string;reserved:number;limit:number;history?:DailyUsagePoint[]|null;compact?:boolean}){
  const [mode,setMode]=useState<'monthly'|'daily'>('monthly'),es=locale==='es',t=(a:string,b:string)=>es?b:a;
  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
  const short=new Intl.DateTimeFormat(locale,{timeZone:'UTC',month:'short',day:'numeric'});
  const filled=Math.min(100,Math.max(0,Math.round(percentage)));
  const currentDay=new Date().toISOString().slice(0,10);
  const points=history??(reserved===0?Array.from({length:31},(_,i)=>new Date(Date.parse(periodStart)+i*86400000).toISOString().slice(0,10)).filter(day=>day<periodEnd.slice(0,10)&&day<=currentDay).map(day=>({day,value:0})):[]);
+ if(compact){
+  const displayed=points.slice(-14),peak=Math.max(1,...displayed.map(p=>p.value??0));
+  return <div data-azure-compact className="min-w-0 space-y-2 text-foreground">
+   <div className="flex flex-wrap items-start justify-between gap-2">
+    <div><p className="text-3xl font-bold leading-none tabular-nums">{fmt.format(percentage)}<span className="ml-0.5 text-base">%</span></p><p className="mt-1 text-[10px] text-muted-foreground">{t('Monthly budget used','Presupuesto mensual usado')}</p></div>
+    <div className="flex flex-col items-end gap-1.5">
+     <div className="flex gap-0.5 rounded-md bg-surface-muted p-0.5" aria-label={t('Usage chart view','Vista de uso')}>{(['monthly','daily'] as const).map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)} className={'rounded px-1.5 py-0.5 text-[10px] font-medium focus-visible:ring-2 focus-visible:ring-ring '+(mode===v?'bg-surface text-foreground shadow-sm':'text-muted-foreground')}>{v==='monthly'?t('Monthly','Mensual'):t('Daily','Diario')}</button>)}</div>
+     <span className="rounded-full bg-surface-muted px-2 py-1 text-[10px] font-medium tabular-nums">{fmt.format(remaining)} {t('remaining','restantes')}</span>
+    </div>
+   </div>
+   {mode==='monthly'?<div className="grid grid-cols-[repeat(20,minmax(0,1fr))] justify-items-center gap-y-1.5 py-1" role="img" aria-label={fmt.format(reserved)+' / '+fmt.format(limit)+' '+t('reserved characters','caracteres reservados')}>{Array.from({length:100},(_,i)=><span key={i} aria-hidden className={'h-1.5 w-1.5 rounded-full '+(i<filled?'bg-foreground/65':'bg-foreground/15')}/>)}</div>:displayed.length?<div role="img" aria-label={t('Daily usage. ','Uso diario. ')+displayed.map(p=>p.day+': '+(p.value===null?t('unavailable','sin dato'):fmt.format(p.value))).join('; ')} className="grid gap-1" style={{gridTemplateColumns:'repeat('+displayed.length+',minmax(0,1fr))'}}>{displayed.map(p=><div key={p.day} title={p.day+' · '+(p.value===null?'—':fmt.format(p.value))} className="flex min-w-0 flex-col items-center gap-0.5">{Array.from({length:10},(_,i)=><span key={i} aria-hidden className={'h-1 w-1 rounded-full '+(p.value===null?'border border-foreground/20':p.value>0&&i>=10-Math.ceil(p.value/peak*10)?'bg-foreground/65':'bg-foreground/15')}/>)}<span aria-hidden className="text-[9px] text-muted-foreground">{p.day.slice(-2)}</span></div>)}</div>:<p className="py-2 text-xs text-muted-foreground">{t('Daily history unavailable.','Historial diario no disponible.')}</p>}
+   <div className="flex flex-wrap justify-between gap-1 border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground"><span>{short.format(new Date(periodStart))}</span><span>{t('Resets','Reinicio')} {short.format(new Date(periodEnd))} UTC</span></div>
+   <p className="sr-only">{t('Application character reservations, not Azure billed usage.','Reservas de caracteres de la aplicación, no facturación de Azure.')}</p>
+  </div>;
+ }
  return <div className="min-w-0 space-y-2">
   <div className="flex justify-end gap-1" aria-label={t('Usage chart view','Vista de uso')}>{(['monthly','daily'] as const).map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)} className={'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium '+(mode===v?'border-deep text-deep':'border-border text-muted-foreground hover:bg-surface-muted')}>{v==='monthly'?<LayoutGrid size={12}/>:<CalendarDays size={12}/>} {v==='monthly'?t('Monthly','Mensual'):t('Daily','Diario')}</button>)}</div>
   {mode==='monthly'?<div className="rounded-xl bg-[#410c1d] p-3 text-[#ffd0c9]">

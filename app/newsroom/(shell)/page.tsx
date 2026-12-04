@@ -13,6 +13,7 @@ import {statusLabel} from '@/types/editorial';
 import {Image as ImageIcon, Newspaper, ArrowUpRight, Plus} from 'lucide-react';
 import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
 import {readDashboardMetrics,readDashboardAcquisition} from '@/lib/services/dashboard-metrics';
+import {dashboardReviewDemo,DEMO_COUNTERS} from '@/lib/permissions/dashboard-review-demo';
 import {DashboardCounter} from '@/components/editorial/dashboard/DashboardCounter';
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
@@ -32,6 +33,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   if(access&&!access.viewStories)redirect('/newsroom/contributor');
   const owner=!!access&&!!onboarding?.roles.some(r=>r.key==='owner');
   const mode:OwnerDashboardMode=!ownerLaunch&&requested==='personal'?'personal':'team';
+  const demo=dashboardReviewDemo(owner&&!ownerLaunch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   const ownerData=owner?await readOwnerDashboard(mode):null;
   const sample=access&&!owner?await readDashboardStorySample():null;
   const [legacyCounts,legacyRecent]=await Promise.all([!access?getStoryCounts():Promise.resolve(null),ownerLaunch&&!access?listStories({page:1,perPage:6,sortBy:'updated_desc'}).catch(()=>null):Promise.resolve(null)]);
@@ -67,7 +69,8 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
         {stats.map((stat) => {
           const Icon = stat.icon;
           const tone = ({statStories:"bg-sky-50 text-sky-700",statDrafts:"bg-amber-50 text-amber-700",statInReview:"bg-violet-50 text-violet-700",statPublished:"bg-emerald-50 text-emerald-700",weeklyStories:'bg-sky-50 text-sky-700',activeAssignments:'bg-violet-50 text-violet-700',pendingComments:'bg-amber-50 text-amber-700',users:'bg-emerald-50 text-emerald-700',pendingArticles:'bg-indigo-50 text-indigo-700',activeAds:'bg-orange-50 text-orange-700',subscribers:'bg-rose-50 text-rose-700',siteVisitors:'bg-cyan-50 text-cyan-700'} as Record<string,string>)[stat.key];
-          return <DashboardCounter key={stat.key} id={stat.key} scope={(user?.id??'local')+':'+(ownerLaunch?'launch':owner?mode:'staff')} locale={locale} label={stat.label} value={stat.value??null} tone={tone??'bg-surface-muted text-deep'} icon={<Icon className="h-4 w-4" aria-hidden/>} customizable={owner||ownerLaunch} acquisition={acquisition&&stat.key==='users'&&stat.value===acquisition.usersTotal?{newCount:acquisition.usersNew,total:acquisition.usersTotal}:acquisition&&stat.key==='subscribers'&&stat.value===acquisition.subscribersTotal?{newCount:acquisition.subscribersNew,total:acquisition.subscribersTotal}:null}/>;
+          const sample=demo&&stat.value==null&&DEMO_COUNTERS[stat.key]!==undefined;
+          return <DashboardCounter key={stat.key} id={stat.key} scope={(user?.id??'local')+':'+(ownerLaunch?'launch':owner?mode:'staff')} locale={locale} label={stat.label} value={sample?DEMO_COUNTERS[stat.key]:stat.value??null} demo={sample} tone={tone??'bg-surface-muted text-deep'} icon={<Icon className="h-4 w-4" aria-hidden/>} customizable={owner||ownerLaunch} acquisition={acquisition&&stat.key==='users'&&stat.value===acquisition.usersTotal?{newCount:acquisition.usersNew,total:acquisition.usersTotal}:acquisition&&stat.key==='subscribers'&&stat.value===acquisition.subscribersTotal?{newCount:acquisition.subscribersNew,total:acquisition.subscribersTotal}:null}/>;
         })}
       </div>
 
@@ -83,7 +86,8 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
           {href:'/newsroom/page-editor',label:t('Edit front page','Editar portada'),icon:Newspaper,allowed:!access||access.nav.includes('pageEditor')},
         ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
       </div>}
-      {access&&!ownerLaunch&&<DashboardDesignWidgets accountKey={user?.id??'local'} locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null}/>}
+      {access&&!ownerLaunch&&<DashboardDesignWidgets accountKey={user?.id??'local'} locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null} demo={demo}/>}
+      {demo&&<p className="mt-2 text-[10px] text-muted-foreground" data-review-demo>{t("Sample labels identify fictional values for visual review; they are not saved or actionable.","Las etiquetas Ejemplo identifican datos ficticios de revisión visual; no se guardan ni permiten acciones.")}</p>}
       <p className="mt-2 text-[10px] text-muted-foreground">{t('Monthly acquisition uses verified Bogotá-month totals when available; other comparisons use earlier recorded values in this browser. Custom PNG icons are saved in this browser.','La adquisición mensual usa totales verificados del mes de Bogotá cuando están disponibles; otras comparaciones usan registros anteriores del navegador. Los iconos PNG se guardan en este navegador.')}</p>
       {access&&!ownerLaunch&&<p className="mt-2 text-xs text-muted-foreground">{t('— means unavailable, not zero. Weekly stories use the Bogotá calendar week. Users and newsletter totals are Owner team-only.','— indica no disponible, no cero. La semana corresponde a Bogotá. Los usuarios y suscriptores son exclusivos del propietario en modo equipo.')}</p>}
       {!access&&!ownerLaunch&&<p className="mt-6 text-xs text-muted-foreground">{dict.newsroom.stageNotice}</p>}

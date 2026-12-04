@@ -1,15 +1,29 @@
 import {readTranslationBudget,readTranslationDailyUsage,translationUsageEnabled} from '@/lib/services/translation-budget';
+import {dashboardDemoUsage} from '@/lib/permissions/dashboard-review-demo';
 import {AzureUsageDots} from './AzureUsageDots';
 import {translationBudgetProgress} from '@/lib/permissions/translation-budget-contract';
-export async function TranslationUsage({locale,compact=false}:{locale:'en'|'es';compact?:boolean}){
+export async function TranslationUsage({locale,compact=false,demo=false}:{locale:'en'|'es';compact?:boolean;demo?:boolean}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
- if(!translationUsageEnabled())return compact?<section className="rounded-xl border border-border/70 bg-white p-3"><h2 className="text-sm font-semibold text-deep">{t('Azure usage','Uso de Azure')}</h2><p className="mt-2 text-xs text-muted-foreground">{t('Usage unavailable.','Uso no disponible.')}</p></section>:null;
- const usage=await readTranslationBudget().catch(()=>null);if(!usage)return <section className="mt-3 rounded-lg border border-border bg-white p-3"><h2 className={compact?"text-sm font-semibold text-deep":"font-headline text-lg font-semibold text-deep"}>{compact?t('Azure usage','Uso de Azure'):t('Translation usage','Uso de traducción')}</h2><p className="text-sm text-muted-foreground">{t('Usage could not be verified.','No se pudo verificar el uso.')}</p></section>;
+ const enabled=translationUsageEnabled();
+ const usage=enabled?await readTranslationBudget().catch(()=>null):null;
+ if(compact&&(usage||(demo&&!usage))){
+  const synthetic=demo&&(!usage||usage.reservedCharacters===0);
+  const data=synthetic?dashboardDemoUsage(new Date()):null;
+  const progress=usage?translationBudgetProgress(usage):null;
+  const history=synthetic?data!.history:await readTranslationDailyUsage().catch(()=>null);
+  return <section data-dashboard-compact="azure" className="min-w-0 rounded-xl border border-border/70 bg-surface p-3" aria-label={t('Azure usage','Uso de Azure')}>
+   <h2 className="sr-only">{t('Azure usage','Uso de Azure')}</h2>
+   {synthetic&&<p data-review-sample className="mb-1 text-[10px] text-muted-foreground">{t('Sample · Azure usage','Ejemplo · Uso de Azure')}</p>}
+   <AzureUsageDots compact locale={locale} percentage={data?.percentage??progress!.percentage} remaining={data?.remaining??progress!.remaining} periodStart={data?.periodStart??usage!.periodStart} periodEnd={data?.periodEnd??usage!.periodEnd} reserved={data?.reserved??usage!.reservedCharacters} limit={data?.limit??usage!.monthlyLimit} history={history}/>
+  </section>;
+ }
+ if(!enabled)return compact?<section className="rounded-xl border border-border/70 bg-surface p-3"><h2 className="text-sm font-semibold text-deep">{t('Azure usage','Uso de Azure')}</h2><p className="mt-2 text-xs text-muted-foreground">{t('Usage unavailable.','Uso no disponible.')}</p></section>:null;
+ if(!usage)return <section className="mt-3 rounded-lg border border-border bg-surface p-3"><h2 className={compact?"text-sm font-semibold text-deep":"font-headline text-lg font-semibold text-deep"}>{compact?t('Azure usage','Uso de Azure'):t('Translation usage','Uso de traducción')}</h2><p className="text-sm text-muted-foreground">{t('Usage could not be verified.','No se pudo verificar el uso.')}</p></section>;
  const history=await readTranslationDailyUsage();
  const {percentage,remaining,threshold}=translationBudgetProgress(usage);
  const fmt=new Intl.NumberFormat(es?'es':'en-US');
  const period=new Intl.DateTimeFormat(es?'es':'en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(usage.periodStart));
- return <section className="mt-3 min-w-0 space-y-2 rounded-xl border border-border/70 bg-white p-3" aria-label={compact?t('Azure usage','Uso de Azure'):t('Translation usage','Uso de traducción')}>
+ return <section className="mt-3 min-w-0 space-y-2 rounded-xl border border-border/70 bg-surface p-3" aria-label={compact?t('Azure usage','Uso de Azure'):t('Translation usage','Uso de traducción')}>
   <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={compact?"text-sm font-semibold text-deep":"font-headline text-lg font-semibold text-deep"}>{compact?t('Azure usage','Uso de Azure'):t('Translation usage','Uso de traducción')} · {period}</h2><span className="text-xs font-semibold text-muted-foreground">{usage.enabled?t('Budget reservation enabled','Reserva de presupuesto habilitada'):t('Automatic translation disabled','Traducción automática deshabilitada')}</span></div>
   <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{fmt.format(usage.reservedCharacters)} / {fmt.format(usage.monthlyLimit)} {t('characters reserved','caracteres reservados')}</span><span>{fmt.format(remaining)} {t('remaining','restantes')}</span></div>
   <AzureUsageDots locale={locale} percentage={percentage} remaining={remaining} periodStart={usage.periodStart} periodEnd={usage.periodEnd} reserved={usage.reservedCharacters} limit={usage.monthlyLimit} history={history}/>
