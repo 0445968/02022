@@ -1137,8 +1137,8 @@ try{
        check('CT21-D extra padding above More navigation group',layout.morePadding>=12);
        check('CT21-B navigate at top and lower groups pinned above account',layout.groupTop-layout.navTop<=10&&layout.adminTop>=layout.navigateBottom&&Math.abs(layout.navListBottom-layout.moreBottom)<=12);
        check('CT21-B supplied chat image used on utility rail',layout.hasChat);
-       const team=page.getByRole('navigation',{name:'Dashboard mode'}).getByRole('link',{name:'Team',exact:true});
-       check('CT21 icon-only dashboard modes',await team.innerText()===''&&await team.getAttribute('aria-current')==='page');
+       check('CT23 dashboard has no visible header or mode switcher',await page.getByRole('navigation',{name:'Dashboard mode'}).count()===0&&await page.locator('#newsroom-main h1').evaluate(el=>el.classList.contains('sr-only')));
+       check('CT23 dashboard has no extra details disclosure',await page.getByText('More dashboard details',{exact:true}).count()===0);
        const settings=page.getByRole('button',{name:'Profile settings',exact:true});
        await settings.click();check('CT21 settings opens mini menu without navigation',await page.getByRole('link',{name:'Profile and preferences',exact:true}).isVisible()&&new URL(page.url()).pathname==='/newsroom');
        const pop=page.locator('[data-newsroom-utility-menu]');await pop.waitFor({state:'visible'});
@@ -1159,8 +1159,8 @@ try{
        const artwork=page.locator('[data-counter-artwork="default"]');
        await artwork.evaluateAll(els=>Promise.all(els.map(el=>el.decode())));
        check('CT21-D eight supplied counter illustrations load',await artwork.count()===8&&await artwork.evaluateAll(els=>els.every(el=>el.complete&&el.naturalWidth===80&&el.naturalHeight===80)));
-       const counterLayout=await page.locator('[data-dashboard-counter="weeklyStories"]').evaluate(el=>{const title=el.querySelector('[data-counter-label]').getBoundingClientRect(),comparison=el.querySelector('[data-counter-comparison]').getBoundingClientRect(),value=el.querySelector('[data-counter-value]').getBoundingClientRect(),image=el.querySelector('[data-counter-artwork]').getBoundingClientRect();return title.top<comparison.top&&comparison.top<value.top&&image.left>=value.right&&Math.abs(image.bottom-value.bottom)<16;});
-       check('CT21-D counter follows supplied title comparison value and right artwork layout',counterLayout);
+       const counterLayout=await page.locator('[data-dashboard-counter="weeklyStories"]').evaluate(el=>{const title=el.querySelector('[data-counter-label]').getBoundingClientRect(),comparison=el.querySelector('[data-counter-comparison]').getBoundingClientRect(),value=el.querySelector('[data-counter-value]').getBoundingClientRect(),image=el.querySelector('[data-counter-artwork]').getBoundingClientRect();const card=el.getBoundingClientRect(),style=getComputedStyle(el);return title.top<comparison.top&&comparison.top<value.top&&image.right>card.right&&image.bottom>card.bottom&&image.width<=60&&card.height<116&&style.overflow==='hidden'&&parseInt(getComputedStyle(el.querySelector('[data-counter-value]').parentElement).zIndex,10)>0;});
+       check('CT23 counter uses shorter card with foreground number and clipped lower-right artwork',counterLayout);
        const upload=page.getByRole('button',{name:/^Upload PNG for /}).first(),card=upload.locator('../..');
        const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#15975c';ctx.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});
        await card.locator('input[type=file]').setInputFiles({name:'test-counter.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
