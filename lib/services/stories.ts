@@ -808,6 +808,7 @@ const editorialProfiles=publicPage&&securePublicMediaEnabled()?await readPublicB
 // --------------------------------------------------
 
 export interface ListStoriesParams {
+  personal?:boolean;
   storyType?: StoryType|'all';
   accessLevel?: AccessLevel|'all';
   page?: number;
@@ -920,6 +921,12 @@ export async function listStories(
         }
       );
 
+  // Personal view narrows the existing RLS-authorized list to the verified actor.
+  if(params.personal){
+    const {data:{user},error}=await supabase.auth.getUser();
+    if(error||!user||!/^[0-9a-f-]{36}$/i.test(user.id))return {items:[],total:0,page,perPage,totalPages:0};
+    query=query.or('author_id.eq.'+user.id+',created_by.eq.'+user.id);
+  }
   // Search text, not PostgREST filter grammar. Preserve Unicode letters/numbers.
   
   if(term)query=query.or(`headline.ilike.%${term}%,summary.ilike.%${term}%,slug.ilike.%${term}%`);
