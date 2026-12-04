@@ -1212,3 +1212,7 @@ Review branch: My Stories filters RLS-scoped story list by signed-in author ID a
 
 ## CT31 — lower row and assignment alignment
 Review-only: compact assignment title is Assignments, fixed five-column colgroup aligns headers and content; removed table-row pseudo-element causing extra anonymous table cell; separate straight divider gradient and rounded cell hover. Library/Azure pair uses matching 276px lower row height. Azure donut has one remaining/configured-limit compact counter with exact accessible values, date/reset footer removed; configured limit is not changed. Calendar dates rounded squares and uploaded tropical WebP background at 20% opacity behind title/date, agenda remains opaque. Storage discussion: Vercel 10GB deployment allowance not Supabase object/database quota; no misleading combined allocation or new metrics introduced. Exact CI and visual verification pending. No production/DB/permission changes.
+
+
+## CT32 — dashboard row order
+Review-only: swapped the summary row (My Stories, Library/Azure pair, Calendar) above the activity row (Assignments, Latest comments, Trending articles). Counter grid stays above both. Existing sizes, responsive order, scroll behavior, data and permissions unchanged. Exact CI and visual acceptance pending.

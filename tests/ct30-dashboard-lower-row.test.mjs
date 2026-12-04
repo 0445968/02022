@@ -21,3 +21,11 @@ test('lower cards share height, calendar photo has low opacity and day corners a
  assert.match(azure,/compactNumber\(remaining\)\} \/ \{compactNumber\(limit\)/);
  assert.doesNotMatch(azure,/t\('Resets'/);
 });
+
+test('dashboard summary row precedes activity row',()=>{
+ const w=f('components/editorial/dashboard/DashboardDesignWidgets.tsx');
+ const grid=w.slice(w.indexOf('return <div data-dashboard-widget-grid'));
+ assert.ok(grid.indexOf('<MyStories')<grid.indexOf('<WorkAssignmentSummary'));
+ assert.ok(grid.indexOf('<DashboardCalendar')<grid.indexOf('<WorkAssignmentSummary'));
+ assert.ok(grid.indexOf('<WorkAssignmentSummary')<grid.indexOf('<TrendingArticles'));
+});
