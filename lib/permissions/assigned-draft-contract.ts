@@ -44,6 +44,7 @@ export function validateDraftBody(raw:unknown):Record<string,unknown>{
     else if(n.type==='paragraph')attributes(n.attrs,{textAlign:align});
     else if(n.type==='orderedList')attributes(n.attrs,{start:v=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=100000});
     else if(n.type==='codeBlock')attributes(n.attrs,{language:nullableText});
+    else if(n.type==='doc')attributes(n.attrs,{articleLayout:v=>v==='standard'||v==='focused'||v==='wide',articleAudioId:v=>typeof v==='string'&&DRAFT_UUID.test(v)});
     else attributes(n.attrs,{});
     if(n.marks!==undefined){
       if(n.type!=='text'||!Array.isArray(n.marks)||n.marks.length>12)throw Error('Invalid marks');

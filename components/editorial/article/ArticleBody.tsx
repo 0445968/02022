@@ -1,4 +1,5 @@
 import {safeArticleLink,safeImageUrl} from '@/lib/permissions/public-content-contract';
+import {articleOutline} from '@/lib/permissions/article-outline';
 import { Fragment } from 'react';
 
 interface ArticleBodyProps {
@@ -8,6 +9,7 @@ interface ArticleBodyProps {
 export function ArticleBody({
   body,
 }: ArticleBodyProps) {
+  const anchors=new Map(articleOutline(body).map(item=>[item.index,item.id]));
   return (
     <div className="article-body text-[1.1rem] font-normal [-webkit-text-stroke:0.1px_currentColor]">
   {renderNode(body)}
@@ -15,7 +17,8 @@ export function ArticleBody({
   );
 
   function renderNode(
-    node: Record<string, unknown>
+    node: Record<string, unknown>,
+    anchor?:string
   ): React.ReactNode {
     const type = node.type as string;
 
@@ -28,7 +31,7 @@ export function ArticleBody({
         return (content ?? []).map(
           (child, index) => (
             <Fragment key={index}>
-              {renderNode(child)}
+              {renderNode(child,anchors.get(index))}
             </Fragment>
           )
         );
@@ -65,11 +68,11 @@ export function ArticleBody({
         );
 
         if (level === 2) {
-          return <h2>{children}</h2>;
+          return <h2 id={anchor} className="scroll-mt-36">{children}</h2>;
         }
 
         if (level === 3) {
-          return <h3>{children}</h3>;
+          return <h3 id={anchor} className="scroll-mt-36">{children}</h3>;
         }
 
         return <h2>{children}</h2>;

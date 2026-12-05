@@ -1,4 +1,5 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 
 import {
   Archive,
@@ -243,7 +244,7 @@ export function MediaLibraryHeader({
           </p>
         </div>
 
-        <div
+        <NewsroomToolbarActions>        <div
           className="
             flex
             shrink-0
@@ -335,13 +336,14 @@ export function MediaLibraryHeader({
               aria-hidden
             />
           </button>
-        </div>
+        </div></NewsroomToolbarActions>
       </div>
 
       {/* ================================================= */}
       {/* NAVIGATION ROW */}
       {/* ================================================= */}
 
+      <NewsroomToolbarActions>
       <div
         className="
           flex
@@ -498,6 +500,7 @@ export function MediaLibraryHeader({
           )}
         </div>
       </div>
+      </NewsroomToolbarActions>
     </div>
   );
 }

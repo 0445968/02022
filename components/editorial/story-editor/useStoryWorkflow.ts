@@ -254,10 +254,10 @@ export function useStoryWorkflow({
   const handleInitialPublish =
     useCallback(
       async () => {
-        await changeStatus(
-          'published',
-          true
-        );
+        const published=await changeStatus('published',true);
+        // Remount from the server's published state. Never continue the
+        // draft autosave session after a successful initial publication.
+        if(published)window.location.reload();
       },
       [
         changeStatus,

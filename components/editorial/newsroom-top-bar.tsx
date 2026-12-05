@@ -1,128 +1,45 @@
+'use client';
+import {BRAND_NAME,BRAND_ICON} from '@/lib/brand';
 import Image from 'next/image';
 import Link from 'next/link';
-
-import {
-  ExternalLink,
-} from 'lucide-react';
-
-import {
-  SignOutButton,
-} from '@/components/editorial/sign-out-button';
-
-import type {
-  Dictionary,
-} from '@/lib/i18n/dictionaries';
-
-import type {
-  Locale,
-} from '@/types';
-
-interface NewsroomTopBarProps {
-  dict: Dictionary;
-  locale: Locale;
+import * as Popover from '@radix-ui/react-popover';
+import {useRouter} from 'next/navigation';
+import {useState,useRef,useEffect} from 'react';
+import {ExternalLink,Search,Bell,Plus,HelpCircle,Settings,Menu} from 'lucide-react';
+import {newsroomNavigation} from '@/components/editorial/newsroom-sidebar';
+import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
+import {normalizeNewsroomSearch,parseSearchGroups,type SearchGroup} from '@/lib/permissions/newsroom-search-contract';
+import type {Dictionary} from '@/lib/i18n/dictionaries';
+import type {Locale} from '@/types';
+import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
+function UtilityMenu({label,icon:Icon,children,badge}:{label:string;icon:typeof Bell;children:React.ReactNode;badge?:number|null}){
+ return <Popover.Root><Popover.Trigger asChild><button type="button" aria-label={label} title={label} className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-surface-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><Icon size={18}/>{badge!=null&&badge>0&&<span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-blue-600 px-1 text-[10px] font-semibold text-white">{badge>99?'99+':badge}</span>}</button></Popover.Trigger><Popover.Anchor asChild><span aria-hidden className="pointer-events-none absolute bottom-0 right-2 h-px w-px sm:right-4"/></Popover.Anchor><Popover.Portal><Popover.Content data-newsroom-utility-menu side="bottom" align="end" sideOffset={1} avoidCollisions={false} className="z-[80] max-h-[calc(100dvh-7rem)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-b-xl border border-border bg-white p-2 shadow-lg"><h2 className="flex items-center gap-2 px-2 py-1.5 text-xs font-semibold text-deep"><Menu size={13} aria-hidden/>{label}</h2>{children}</Popover.Content></Popover.Portal></Popover.Root>
 }
+export function NewsroomTopBar({dict,locale,scopedNav,showTeamNav=false,notificationCount:initialCount,globalSearch=false}:{dict:Dictionary;locale:Locale;scopedNav?:WorkspaceNavKey[];showTeamNav?:boolean;notificationCount?:number|null;globalSearch?:boolean}){
+ const es=locale==='es',siteHref='/'+locale,router=useRouter(),[query,setQuery]=useState(''),[open,setOpen]=useState(false),wrap=useRef<HTMLDivElement>(null),field=useRef<HTMLInputElement>(null);
+ const live=useNewsroomLiveStatus(),notificationCount=live?live.notificationCount:initialCount;
+ const [results,setResults]=useState<{query:string;groups:SearchGroup[]|null}|null>(null);
+ const normalized=normalizeNewsroomSearch(query),visibleResults=results?.query===normalized?results:null;
+ useEffect(()=>{if(!globalSearch||!open||!normalized)return;const c=new AbortController();const timer=window.setTimeout(async()=>{try{const r=await fetch('/api/newsroom/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:normalized}),signal:c.signal,cache:'no-store'});if(!r.ok)throw Error();const groups=parseSearchGroups(await r.json());if(!c.signal.aborted)setResults({query:normalized,groups});}catch{if(!c.signal.aborted)setResults({query:normalized,groups:null});}},250);return()=>{window.clearTimeout(timer);c.abort();};},[globalSearch,open,normalized]);
+ const items=newsroomNavigation(dict,locale,scopedNav,showTeamNav);
+ const term=query.trim().toLocaleLowerCase(locale),matches=term?items.filter(i=>i.label.toLocaleLowerCase(locale).includes(term)).slice(0,6):items.slice(0,5);
+ const canSearchStories=items.some(i=>i.key==='stories'),inbox=items.some(i=>i.key==='notifications');
+ useEffect(()=>{if(!open)return;function outside(e:PointerEvent){if(!wrap.current?.contains(e.target as Node))setOpen(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[open]);
+ useEffect(()=>{function shortcut(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();field.current?.focus();setOpen(true);}}document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);},[]);
+ const create=items.find(i=>i.key==='newStory'||i.key==='contributorNew');
+ function go(href:string){setOpen(false);setQuery('');router.push(href);}
+ return <header id="newsroom-top-bar" className="relative z-20 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-white px-2 py-2 sm:flex-nowrap sm:px-4 lg:h-16">
+  <div className="flex min-w-0 shrink-0 items-center gap-3"><Link href={siteHref} aria-label={BRAND_NAME} className="inline-flex items-center focus-visible:ring-2 focus-visible:ring-ring"><Image src={BRAND_ICON} unoptimized alt={BRAND_NAME} width={40} height={40} priority className="h-10 w-10 object-contain"/></Link><span className="hidden border-l border-border pl-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:inline">{dict.newsroom.title}</span></div>
+  <div ref={wrap} className="relative order-3 w-full min-w-0 sm:order-none sm:max-w-sm sm:flex-1" onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);field.current?.focus();}}}>
+   <form onSubmit={e=>{e.preventDefault();if(globalSearch&&visibleResults?.groups?.flatMap(g=>g.items)[0])go(visibleResults.groups.flatMap(g=>g.items)[0].href);else if(canSearchStories&&query.trim())go('/newsroom/stories?search='+encodeURIComponent(query.trim()));else if(matches[0])go(matches[0].href);}} className="relative"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden/><input ref={field} type="search" value={query} maxLength={120} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} aria-label={es?'Buscar en redacción':'Search newsroom'} placeholder={es?'Buscar en redacción':'Search newsroom'} className="h-9 w-full rounded-xl border border-border bg-surface-muted/50 pl-9 pr-14 text-xs focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"/><kbd aria-hidden className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-white px-1.5 py-0.5 text-[10px] text-muted-foreground sm:block">⌘/Ctrl K</kbd></form>
+   {open&&<div className="absolute left-0 right-0 top-full z-50 mt-1 min-w-[11rem] rounded-xl border border-border bg-white p-2 shadow-lg"><p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{es?'Ir a una página':'Go to a page'}</p>{matches.map(i=><button key={i.key} type="button" onClick={()=>go(i.href)} className="block w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{i.label}</button>)}{canSearchStories&&term&&<button type="button" onClick={()=>go('/newsroom/stories?search='+encodeURIComponent(query.trim()))} className="block w-full rounded-lg border-t border-border px-2 py-2 text-left text-sm font-semibold text-primary hover:bg-surface-muted">{es?'Buscar artículos':'Search stories'}: “{query.trim()}”</button>}{globalSearch&&normalized&&<div className="mt-1 max-h-[50vh] overflow-y-auto border-t border-border pt-1" aria-live="polite">{!visibleResults?<p className="px-2 py-1 text-xs text-muted-foreground">{es?'Buscando…':'Searching…'}</p>:visibleResults.groups===null?<p className="px-2 py-1 text-xs text-muted-foreground">{es?'Búsqueda no disponible':'Search unavailable'}</p>:visibleResults.groups.map(g=><section key={g.kind}><p className="px-2 py-1 text-[10px] font-semibold uppercase text-muted-foreground">{({stories:es?'Artículos':'Stories',media:es?'Biblioteca':'Library',assignments:es?'Asignaciones':'Assignments',comments:es?'Comentarios':'Comments'})[g.kind]}</p>{g.items.map(i=><button key={i.id} type="button" onClick={()=>go(i.href)} className="block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{i.title}</button>)}{g.unavailable?<p className="px-2 text-xs text-muted-foreground">{es?'No disponible':'Unavailable'}</p>:!g.items.length?<p className="px-2 text-xs text-muted-foreground">{es?'Sin coincidencias':'No matches'}</p>:null}{g.partial&&<p className="px-2 text-[10px] text-muted-foreground">{es?'Resultados parciales':'Partial results'}</p>}</section>)}</div>}{!matches.length&&(!canSearchStories||!term)&&<p className="px-2 py-1 text-xs text-muted-foreground">{es?'Sin páginas coincidentes':'No matching pages'}</p>}</div>}
+  </div>
+  <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+   {items.some(i=>i.key==='help')&&<UtilityMenu label={es?'Ayuda':'Help'} icon={HelpCircle}><Popover.Close asChild><Link href="/newsroom/help" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Centro de ayuda':'Help Center'}</Link></Popover.Close><p className="px-2 py-1 text-xs text-muted-foreground">{es?'Buscar en redacción: Ctrl/⌘ K':'Search newsroom: Ctrl/⌘ K'}</p></UtilityMenu>}
+   {items.some(i=>i.key==='profile')&&<UtilityMenu label={es?'Configuración de perfil':'Profile settings'} icon={Settings}><Popover.Close asChild><Link href="/newsroom/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Perfil y preferencias':'Profile and preferences'}</Link></Popover.Close><Popover.Close asChild><Link href="/account/security" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Seguridad y privacidad':'Security and privacy'}</Link></Popover.Close><Popover.Close asChild><Link href="/account/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Perfil privado':'Private profile'}</Link></Popover.Close></UtilityMenu>}
 
-export function NewsroomTopBar({
-  dict,
-  locale,
-}: NewsroomTopBarProps) {
-  const siteHref =
-    `/${locale}`;
-
-  return (
-    <header
-      className="
-        flex
-        h-14
-        items-center
-        justify-between
-        border-b
-        border-border
-        bg-white
-        px-4
-      "
-    >
-      <div className="flex items-center gap-3">
-        <Link
-          href={siteHref}
-          className="
-            inline-flex
-            items-center
-            transition-opacity
-            hover:opacity-80
-            focus-visible:outline-none
-            focus-visible:ring-2
-            focus-visible:ring-ring
-          "
-          aria-label="West Island Times"
-        >
-          <Image
-            src="/images/logo-10.png"
-            alt="West Island Times"
-            width={140}
-            height={36}
-            priority
-            className="
-              h-6
-              w-auto
-              object-contain
-            "
-          />
-        </Link>
-
-        <span
-          className="
-            hidden
-            border-l
-            border-border
-            pl-3
-            text-xs
-            font-semibold
-            uppercase
-            tracking-wide
-            text-muted-foreground
-            sm:inline
-          "
-        >
-          {
-            dict.newsroom
-              .title
-          }
-        </span>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <Link
-          href={siteHref}
-          className="
-            hidden
-            items-center
-            gap-1.5
-            text-xs
-            font-medium
-            text-muted-foreground
-            transition-colors
-            hover:text-primary
-            focus-visible:outline-none
-            focus-visible:underline
-            sm:inline-flex
-          "
-        >
-          {
-            dict.newsroom
-              .backToSite
-          }
-
-          <ExternalLink
-            className="h-3.5 w-3.5"
-            aria-hidden
-          />
-        </Link>
-
-        <SignOutButton
-          dict={dict}
-        />
-      </div>
-    </header>
-  );
+   {inbox&&<UtilityMenu label={es?'Notificaciones':'Notifications'} icon={Bell} badge={notificationCount}><p className="px-2 py-2 text-sm text-muted-foreground">{notificationCount==null?(es?'Recuento no disponible':'Unread count unavailable'):notificationCount===0?(es?'No hay notificaciones sin leer':'No unread notifications'):(es?'Sin leer: ':'Unread: ')+notificationCount}</p><Popover.Close asChild><Link href="/newsroom/notifications" className="block rounded-lg border-t border-border px-2 py-2 text-sm font-semibold text-primary hover:bg-surface-muted">{es?'Ver todas las notificaciones':'View all notifications'}</Link></Popover.Close></UtilityMenu>}
+   {create&&<Link href={create.href} aria-label={create.label} title={create.label} className="inline-flex items-center gap-1.5 rounded-[14px] bg-surface-subtle px-3 py-2 text-xs font-semibold text-foreground hover:bg-border focus-visible:ring-2 focus-visible:ring-ring sm:px-4"><Plus size={15} aria-hidden/><span className="hidden lg:inline">{create.label}</span></Link>}
+   <Link href={siteHref} aria-label={(es?'Volver a noticias':'Back to news')} title={(es?'Volver a noticias':'Back to news')} className="inline-flex items-center gap-1.5 rounded-xl p-2 text-xs font-medium text-muted-foreground hover:bg-surface-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><span className="hidden 2xl:inline">{(es?'Volver a noticias':'Back to news')}</span><ExternalLink size={16}/></Link></div>
+ </header>;
 }

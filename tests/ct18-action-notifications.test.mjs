@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import ts from 'typescript';
+const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const compile=s=>ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const uri=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const base=uri(compile(f('lib/permissions/assigned-draft-contract.ts')));
+const {parseActionCommand,parseActionReceipt,parseActionReceipts}=await import(uri(compile(f('lib/permissions/action-notification-contract.ts')).replace("'./assigned-draft-contract'","'"+base+"'")));
+const c={source:'polls',id:'c1800000-0000-4000-8000-000000000001',revision:2};
+test('receipt command cannot forge recipient or revision',()=>{assert.deepEqual(parseActionCommand(c),c);for(const extra of [{readerId:c.id},{source:'feedback'},{revision:0},{revision:1.5},{id:'bad'}])assert.throws(()=>parseActionCommand({...c,...extra}));});
+test('receipt projection rejects unrequested or duplicate identities',()=>{const r={...c,readAt:null};assert.deepEqual(parseActionReceipt(r),r);assert.deepEqual(parseActionReceipts([r],[c]),[r]);assert.throws(()=>parseActionReceipts([r,r],[c,c]));assert.throws(()=>parseActionReceipts([r],[{...c,source:'comments'}]));assert.throws(()=>parseActionReceipt({...r,readAt:'bad'}));});
+test('notification write is origin checked, gated and no-store',()=>{const route=f('app/api/newsroom/notifications/read/route.ts'),service=f('lib/services/action-notifications.ts');assert.match(route,/readDraftRequest\(request\)/);assert.match(route,/private, no-store/);assert.match(service,/CT_NEWSROOM_NOTIFICATION_RECEIPTS_ENABLED/);assert.match(service,/staff_mark_action_notification_read/);assert.doesNotMatch(service,/SERVICE_ROLE/);});

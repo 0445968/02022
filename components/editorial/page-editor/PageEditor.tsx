@@ -41,6 +41,7 @@ interface PageEditorProps {
   onRevertAll: () => void;
 
   onOpenHistory: () => void;
+  historyAvailable?:boolean;
 }
 
 export function PageEditor({
@@ -51,6 +52,7 @@ export function PageEditor({
   onPublishAll,
   onRevertAll,
   onOpenHistory,
+  historyAvailable=true,
 }: PageEditorProps) {
   const initialPageId =
     pages[0]?.id ??
@@ -137,6 +139,7 @@ export function PageEditor({
         onRevertAll={
           onRevertAll
         }
+        historyAvailable={historyAvailable}
         onOpenHistory={
           onOpenHistory
         }
@@ -157,7 +160,7 @@ export function PageEditor({
         }
       />
 
-      <main
+      <div
         className="
           min-w-0
         "
@@ -167,7 +170,7 @@ export function PageEditor({
             resolvedActivePageId
           )
         }
-      </main>
+      </div>
     </div>
   );
 }

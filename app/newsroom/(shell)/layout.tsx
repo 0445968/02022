@@ -1,3 +1,8 @@
+import {newsroomSearchEnabled} from '@/lib/services/newsroom-search';
+import {actionReceiptsEnabled} from '@/lib/services/action-notifications';
+import {directMessagesEnabled,readDirectInbox} from '@/lib/services/direct-messages';
+import {quickLinksEnabled,readQuickLinks} from '@/lib/services/quick-links';
+import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
 import {reviewInboxEnabled} from '@/lib/services/review-inbox';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth/session';
@@ -5,6 +10,7 @@ import { mayEnterNewsroom } from '@/lib/permissions/staff-route-gates';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import {getWorkspaceAccess,scopedNewsroomEnabled,readWorkspaceOnboarding} from '@/lib/services/newsroom-workspace';
+import {ownerLaunchNavigation} from '@/lib/permissions/workspace-policy';
 import { NewsroomShell } from '@/components/editorial/newsroom-shell';
 
 export const dynamic = 'force-dynamic';
@@ -41,14 +47,24 @@ export default async function NewsroomLayout({
   const onboarding=scoped?await readWorkspaceOnboarding():null;
   locale=onboarding?.profile?.locale??locale;
   const dict = getDictionary(locale);
-  const showTeamNav = scoped?.viewTeam??false;
+  const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
+  const showTeamNav = !ownerLaunch&&(scoped?.viewTeam??false);
+  const authorizedNav=scoped?[...scoped.nav,'notifications' as const,'help' as const,...(scoped.fullHomepage?['ads' as const]:[]),...(reviewInboxEnabled()?['reviewInbox' as const]:[])]:undefined;
+  const launchNav=ownerLaunch&&authorizedNav?ownerLaunchNavigation(authorizedNav):authorizedNav;
 
+  const [unread,quickLinks,messages]=await Promise.all([scoped&&!ownerLaunch?newsroomUnreadCounts():Promise.resolve(null),scoped&&!ownerLaunch&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&!ownerLaunch&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
   return (
     <NewsroomShell
+  ownerLaunch={ownerLaunch}
+  liveStatus={!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
+  globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}
+  notificationCount={unread?.total??null}
+  quickLinks={quickLinks}
+  conversations={messages?.conversations??null}
   dict={dict}
   locale={locale}
   user={user}
-  showTeamNav={showTeamNav} scopedNav={scoped&&reviewInboxEnabled()?[...scoped.nav,'reviewInbox']:scoped?.nav}
+  showTeamNav={showTeamNav} scopedNav={launchNav}
   staffName={onboarding?.profile?.displayName} staffRoles={onboarding?.roles.map(r=>locale==='es'?r.nameEs:r.nameEn).join(' · ')}
 >
   {children}

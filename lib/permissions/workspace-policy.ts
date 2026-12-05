@@ -10,7 +10,7 @@ export const WORKSPACE_CAPABILITIES=[
   'homepage.edit','homepage.publish','team.view'
 ] as const;
 export type WorkspaceCapability=typeof WORKSPACE_CAPABILITIES[number];
-export type WorkspaceNavKey='dashboard'|'contributor'|'stories'|'newStory'|'media'|'authors'|'pageEditor'|'team'|'profile'|'reviewInbox'|'comments'|'reports'|'schedule'|'polls';
+export type WorkspaceNavKey='dashboard'|'contributor'|'stories'|'newStory'|'contributorNew'|'media'|'authors'|'pageEditor'|'team'|'profile'|'reviewInbox'|'comments'|'reports'|'schedule'|'polls'|'workAssignments'|'notifications'|'ads'|'help';
 export type WorkspaceAccess={
   allowed:boolean;landing:'/newsroom'|'/newsroom/contributor';nav:WorkspaceNavKey[];
   viewStories:boolean;fullEditor:boolean;createStory:boolean;fullMedia:boolean;privateMedia:boolean;
@@ -42,4 +42,10 @@ export function buildWorkspaceAccess(grants:ReadonlySet<string>,options:{private
     if(onboarding)nav.push('profile');
   }
   return {allowed,landing:viewStories?'/newsroom':'/newsroom/contributor',nav,viewStories,fullEditor,createStory,fullMedia,privateMedia,manageBylines,fullHomepage,viewTeam,onboarding};
+}
+
+/** Launch presentation only: intersect with authorized navigation; never grant access. */
+export function ownerLaunchNavigation(nav:readonly WorkspaceNavKey[]):WorkspaceNavKey[]{
+ const essential=new Set<WorkspaceNavKey>(['dashboard','stories','newStory','media','authors','pageEditor','profile']);
+ return nav.filter(key=>essential.has(key));
 }

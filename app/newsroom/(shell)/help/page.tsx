@@ -1,0 +1,11 @@
+import {notFound,redirect} from 'next/navigation';
+import {getCurrentUser} from '@/lib/auth/session';
+import {getWorkspaceAccess,newsroomLocale,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
+export const dynamic='force-dynamic';
+export default async function HelpPage(){
+ if(!scopedNewsroomEnabled())notFound();
+ const user=await getCurrentUser();if(!user)redirect('/en/auth/sign-in');
+ const access=await getWorkspaceAccess();if(!access.allowed)notFound();
+ const es=(await newsroomLocale(user))==='es';
+ return <section className="m-4 rounded-2xl border border-border bg-white p-8"><h1 className="text-xl font-bold text-deep">{es?'Centro de ayuda':'Help Center'}</h1><p className="mt-2 text-sm text-muted-foreground">{es?'Próximamente':'Coming soon'}</p></section>;
+}

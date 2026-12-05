@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CalendarDays,
   Headphones,
   Menu,
   Search,
@@ -9,6 +10,9 @@ import {
 import Link from 'next/link';
 
 import {
+  useEffect,
+  useRef,
+  useCallback,
   useState,
 } from 'react';
 
@@ -53,12 +57,14 @@ interface HeaderProps {
   dict: Dictionary;
   locale: Locale;
   user: CurrentUser | null;
+  canOpenNewsroom?:boolean;
 }
 
 export function Header({
   dict,
   locale,
   user,
+  canOpenNewsroom,
 }: HeaderProps) {
   const [
     mobileOpen,
@@ -69,6 +75,13 @@ export function Header({
     searchOpen,
     setSearchOpen,
   ] = useState(false);
+
+  const searchTrigger=useRef<HTMLButtonElement>(null);
+  const closeSearch=useCallback(()=>{setSearchOpen(false);searchTrigger.current?.focus({preventScroll:true});},[]);
+  const [editionDate,setEditionDate]=useState<string>('');
+  useEffect(()=>{const update=()=>setEditionDate(new Intl.DateTimeFormat(locale==='es'?'es-CO':'en-US',{timeZone:'America/Bogota',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date()));const first=window.setTimeout(update,0),interval=window.setInterval(update,60_000);return()=>{window.clearTimeout(first);window.clearInterval(interval);};},[locale]);
+
+  useEffect(()=>{const mq=window.matchMedia('(min-width: 1024px)');const changed=()=>{if(mq.matches)setMobileOpen(false);};mq.addEventListener('change',changed);return()=>mq.removeEventListener('change',changed);},[]);
 
   function toggleSearch() {
     setSearchOpen(
@@ -108,13 +121,18 @@ export function Header({
             flex
             h-14
             items-center
-            gap-3
-            lg:h-[64px]
+            gap-1.5
+            sm:gap-3
+            lg:h-[76px]
             lg:justify-between
           "
         >
           {/* Mobile menu */}
           <button
+            id="public-mobile-menu-trigger"
+            aria-expanded={mobileOpen}
+            aria-haspopup="dialog"
+            aria-controls={mobileOpen?'public-mobile-navigation':undefined}
             type="button"
             onClick={
               openMobileMenu
@@ -151,7 +169,9 @@ export function Header({
           {/* Logo */}
           <div
             className="
-              shrink-0
+              min-w-0
+              flex-1
+              sm:flex-none
             "
           >
             <Masthead
@@ -162,27 +182,10 @@ export function Header({
             />
           </div>
 
-          {/* Centered desktop navigation */}
-          <div
-            className="
-              absolute
-              left-1/2
-              hidden
-              h-full
-              -translate-x-1/2
-              items-center
-              lg:flex
-            "
-          >
-            <DesktopNav
-              dict={
-                dict
-              }
-              locale={
-                locale
-              }
-              inline
-            />
+          {/* Reference-inspired edition/date utility block; Colombia publication time. */}
+          <div className="hidden min-w-0 flex-1 items-center gap-2 border-l border-border pl-4 text-foreground lg:flex">
+            <CalendarDays className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden/>
+            <div className="min-w-0"><p className="truncate text-xs font-semibold capitalize">{editionDate}</p><p className="text-[10px] text-muted-foreground">{locale==='es'?'Edición de Colombia':'Colombia edition'}</p></div>
           </div>
 
           {/* Right controls */}
@@ -200,6 +203,7 @@ export function Header({
           >
             {/* Search */}
             <button
+              ref={searchTrigger}
               type="button"
               onClick={
                 toggleSearch
@@ -210,8 +214,10 @@ export function Header({
                 w-9
                 items-center
                 justify-center
-                rounded-lg
+                gap-2
+                rounded-full
                 text-foreground
+                xl:w-auto xl:bg-surface-muted xl:px-4
                 transition-colors
                 hover:bg-surface-muted
                 hover:text-primary
@@ -227,7 +233,7 @@ export function Header({
               aria-expanded={
                 searchOpen
               }
-              aria-haspopup="dialog"
+              aria-controls={searchOpen?'public-search-panel':undefined}
             >
               <Search
                 className="
@@ -236,6 +242,7 @@ export function Header({
                 "
                 aria-hidden
               />
+              <span className="hidden text-xs font-medium text-muted-foreground xl:inline">{locale==='es'?'Buscar noticias':'Search news'}</span>
             </button>
 
             {/* Listen */}
@@ -294,6 +301,7 @@ export function Header({
             />
 
             <AccountButton
+              canOpenNewsroom={canOpenNewsroom}
               user={
                 user
               }
@@ -307,6 +315,8 @@ export function Header({
           </div>
         </div>
 
+        <div className="container-wide hidden border-t border-border lg:block"><div className="flex h-11 items-center gap-2"><DesktopNav dict={dict} locale={locale} inline/></div></div>
+
         {/* Search mega menu */}
         <SearchMegaMenu
           open={
@@ -315,15 +325,12 @@ export function Header({
           locale={
             locale
           }
-          onClose={() =>
-            setSearchOpen(
-              false
-            )
-          }
+          onClose={closeSearch}
         />
       </header>
 
       <MobileNav
+        canOpenNewsroom={canOpenNewsroom}
         open={
           mobileOpen
         }

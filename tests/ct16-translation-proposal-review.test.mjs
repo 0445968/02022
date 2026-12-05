@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {parseProposalComparison,parseProposalApply} from '../lib/permissions/translation-proposal-review-contract.ts';
+const sourceId='00000000-0000-4000-8000-000000000001',targetId='00000000-0000-4000-8000-000000000002',requestId='00000000-0000-4000-8000-000000000003';
+test('comparison accepts only supported changed text fields',()=>{const r={sourceId,targetId,requestId,sourceFingerprint:'a'.repeat(64),targetFingerprint:'b'.repeat(64),fields:[{field:'headline',current:'Actual',proposed:'Propuesta'}]};assert.deepEqual(parseProposalComparison(r,sourceId),r);assert.throws(()=>parseProposalComparison({...r,fields:[{field:'body',current:'a',proposed:'b'}]},sourceId));assert.throws(()=>parseProposalComparison({...r,fields:[r.fields[0],r.fields[0]]},sourceId));});
+test('explicit apply cannot supply arbitrary copy or body',()=>{const c={requestId,fields:['headline'],reason:'Reviewed proposed headline',confirmed:true};assert.deepEqual(parseProposalApply(c),c);for(const patch of [{fields:['body']},{fields:['headline','headline']},{confirmed:false},{copy:'arbitrary'}])assert.throws(()=>parseProposalApply({...c,...patch}));});
+
+test('only bounded specific body node IDs are accepted',()=>{const c={requestId,fields:['body:0.0','headline'],reason:'Review selected body replacement',confirmed:true};assert.deepEqual(parseProposalApply(c),c);for(const key of ['body:','body:0..1','body:-1','body:000','body:1000','body:__proto__'])assert.throws(()=>parseProposalApply({...c,fields:[key]}));});

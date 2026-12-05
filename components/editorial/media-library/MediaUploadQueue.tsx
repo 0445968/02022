@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import type {OptimizedImage} from '@/lib/services/image-optimizer';
 
 /* ========================================================= */
 /* TYPES */
@@ -28,6 +29,7 @@ export interface MediaUploadItem {
   id: string;
 
   file: File;
+  optimized?: OptimizedImage;
 
   previewUrl: string | null;
 
@@ -40,6 +42,7 @@ export interface MediaUploadItem {
 
 interface MediaUploadQueueProps {
   items: MediaUploadItem[];
+  retryDisabled?:boolean;
 
   onRemove: (
     id: string
@@ -153,6 +156,7 @@ function getStatusLabel(
 
 export function MediaUploadQueue({
   items,
+  retryDisabled=false,
   onRemove,
   onRetry,
   onClearCompleted,
@@ -258,6 +262,7 @@ export function MediaUploadQueue({
             item
           ) => (
             <UploadQueueItem
+              retryDisabled={retryDisabled}
               key={
                 item.id
               }
@@ -284,10 +289,12 @@ export function MediaUploadQueue({
 
 function UploadQueueItem({
   item,
+  retryDisabled,
   onRemove,
   onRetry,
 }: {
   item: MediaUploadItem;
+  retryDisabled:boolean;
 
   onRemove: (
     id: string
@@ -419,8 +426,9 @@ function UploadQueueItem({
                     item.id
                   )
                 }
+                disabled={retryDisabled}
                 aria-label={`Retry ${item.file.name}`}
-                title="Retry"
+                title={retryDisabled?'Finish processing or reviewing the current batch first':'Retry'}
                 className="
                   inline-flex
                   h-8

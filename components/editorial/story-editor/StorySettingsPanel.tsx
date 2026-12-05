@@ -1,4 +1,5 @@
 'use client';
+import {STORY_TYPES,isStoryType} from '@/lib/permissions/story-types';
 
 import { useState } from 'react';
 
@@ -72,6 +73,7 @@ function getLocalDateValue(
 /* ========================================================= */
 
 export function StorySettingsPanel({
+  storyType,setStoryType,
   dict,
   locale,
   language,
@@ -96,6 +98,7 @@ export function StorySettingsPanel({
   originallyPublishedAt,
   scheduledAt,
   reviewedPublication=false,
+  ownerLaunch=false,
   versions,
   userIsEditor,
   categories,
@@ -411,7 +414,7 @@ export function StorySettingsPanel({
           )}
         </Field>
 
-        {reviewedPublication?<Field label={dict.story.scheduledDate}>
+        {ownerLaunch&&!reviewedPublication?<Field label={dict.story.scheduledDate}><p className="text-xs text-muted-foreground">{locale==='es'?'La publicación es inmediata. La programación avanzada se habilitará más adelante.':'Publish directly when ready. Advanced scheduling will be enabled later.'}</p></Field>:reviewedPublication?<Field label={dict.story.scheduledDate}>
           <p className="text-sm text-muted-foreground">{locale==='es'?'La programación se gestiona desde la revisión editorial de una versión aprobada.':'Scheduling is managed from editorial review of an approved version.'}</p>
         </Field>:(
         <Field
@@ -629,6 +632,7 @@ export function StorySettingsPanel({
 
       {/* =================================================== */}
       {/* LANGUAGE */}
+      {storyType!==undefined&&<Section title={locale==='es'?'Tipo de artículo':'Story type'}><label className="block"><span className="sr-only">{locale==='es'?'Tipo de artículo':'Story type'}</span><select className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm" value={storyType} onChange={e=>{if(isStoryType(e.target.value))setStoryType(e.target.value);}}>{STORY_TYPES.map(([key,en,es])=><option key={key} value={key}>{locale==='es'?es:en}</option>)}</select></label></Section>}
       {/* =================================================== */}
 
       <Section
@@ -1206,7 +1210,7 @@ export function StorySettingsPanel({
             focus-visible:ring-ring
           "
         >
-          {accessOptions.map(
+          {accessOptions.filter(option=>!ownerLaunch||option==='public'||option===accessLevel).map(
             (option) => (
               <option
                 key={option}

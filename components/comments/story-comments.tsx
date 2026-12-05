@@ -1,4 +1,5 @@
 'use client';
+import {DEFAULT_READER_AVATAR} from '@/lib/public-reader-avatar';
 
 import {
   useRef,
@@ -120,11 +121,6 @@ function CommentEntry({
       ?.displayName ||
     labels.anonymous;
 
-  const initial =
-    authorName
-      .charAt(0)
-      .toUpperCase();
-
   const wasEdited =
     comment.updatedAt !==
     comment.createdAt;
@@ -155,45 +151,7 @@ function CommentEntry({
         <div className="flex gap-3 sm:gap-4">
           {/* Avatar */}
           <div className="shrink-0">
-            {comment.author
-              ?.avatarUrl ? (
-              <img
-                src={
-                  comment.author
-                    .avatarUrl
-                }
-                alt=""
-                className="
-                  h-10
-                  w-10
-                  rounded-full
-                  object-cover
-                  sm:h-11
-                  sm:w-11
-                "
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="
-                  flex
-                  h-10
-                  w-10
-                  items-center
-                  justify-center
-                  rounded-full
-                  bg-deep
-                  font-interface
-                  text-xs
-                  font-bold
-                  text-white
-                  sm:h-11
-                  sm:w-11
-                "
-              >
-                {initial}
-              </span>
-            )}
+            <img src={comment.author?.avatarUrl||DEFAULT_READER_AVATAR} alt="" className="h-10 w-10 rounded-full object-cover sm:h-11 sm:w-11"/>
           </div>
 
           {/* Comment content */}

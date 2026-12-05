@@ -1,3 +1,8 @@
+import {articleAudioEnabled,readAudioInventory} from '@/lib/services/article-audio';
+import {resolveStaffPermissionOnServer} from '@/lib/permissions/server';
+import {storyTranslationsEnabled,readStoryTranslation} from '@/lib/services/story-translations';
+import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
+import {canEnterPolls} from '@/lib/services/polls';
 import {reviewedPublicationEnabled} from '@/lib/services/reviewed-publication';
 import {canAccessStoryReview} from '@/lib/services/story-review';
 import {canManageStoryAssignments} from '@/lib/services/story-assignments';
@@ -13,12 +18,14 @@ import { canEditStory } from '@/lib/permissions/stories';
 import { StoryEditor } from '@/components/editorial/story-editor';
 
 interface PageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default async function EditStoryPage({ params }: PageProps) {
+export default async function EditStoryPage(props: PageProps) {
+  const params = await props.params;
   await requireWorkspacePage('fullEditor');
   const scoped=scopedNewsroomEnabled();
+  const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   if(scoped&&!(await mayMountFullStoryEditor(params.id)))notFound();
   const user = await getCurrentUser();
   const locale = await newsroomLocale(user);
@@ -48,12 +55,18 @@ export default async function EditStoryPage({ params }: PageProps) {
     getStoryVersions(params.id),
   ]);
 
+  const audioOptions=!ownerLaunch&&articleAudioEnabled()&&(await resolveStaffPermissionOnServer('media.view_all')).allowed?await readAudioInventory().then(r=>r.items.filter(a=>a.state==='approved'&&(!a.expiresAt||Date.parse(a.expiresAt)>Date.now())&&(!a.embargoUntil||Date.parse(a.embargoUntil)<=Date.now()))).catch(()=>undefined):undefined;
   return (
     <StoryEditor
+      key={story.id+':'+story.status}
+      ownerLaunch={ownerLaunch}
+      audioOptions={audioOptions}
       dict={dict}
+      translationHref={!ownerLaunch&&storyTranslationsEnabled()&&await readStoryTranslation(params.id).catch(()=>null)?'/newsroom/stories/'+params.id+'/translation':undefined}
+      pollPlacementHref={!ownerLaunch&&pollPlacementsEnabled()&&story.status==='published'&&story.accessLevel==='public'&&await canEnterPolls()?'/newsroom/polls?kind=article&target='+params.id:undefined}
       reviewedPublication={reviewedPublicationEnabled()}
-      reviewHref={await canAccessStoryReview(params.id,story.status==='published'?'revision':'draft')?'/newsroom/stories/'+params.id+'/review?kind='+(story.status==='published'?'revision':'draft'):undefined}
-      assignmentHref={await canManageStoryAssignments(params.id)?'/newsroom/stories/'+params.id+'/assignments':undefined}
+      reviewHref={!ownerLaunch&&(await canAccessStoryReview(params.id,story.status==='published'?'revision':'draft'))?'/newsroom/stories/'+params.id+'/review?kind='+(story.status==='published'?'revision':'draft'):undefined}
+      assignmentHref={!ownerLaunch&&(await canManageStoryAssignments(params.id))?'/newsroom/stories/'+params.id+'/assignments':undefined}
       locale={locale}
       story={story!}
       user={{

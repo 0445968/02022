@@ -13,6 +13,8 @@ import {
 
 import {
   X,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 
 import {
@@ -73,8 +75,12 @@ export function StoryEditor({
   editors,
   versions,
   assignmentHref,
+  pollPlacementHref,
+  translationHref,
   reviewHref,
   reviewedPublication=false,
+  ownerLaunch=false,
+  audioOptions,
 }: StoryEditorProps) {
   const router =
     useRouter();
@@ -114,6 +120,7 @@ export function StoryEditor({
     mobileSettingsOpen,
     setMobileSettingsOpen,
   ] = useState(false);
+  const [desktopSettingsOpen,setDesktopSettingsOpen]=useState(true);
 
   const [
     workflowError,
@@ -226,6 +233,7 @@ export function StoryEditor({
         setHeadline:
           editor.setHeadline,
 
+        setStoryType:editor.setStoryType,
         setShortTitle:
           editor.setShortTitle,
 
@@ -271,6 +279,7 @@ export function StoryEditor({
       }),
       [
         editor.setHeadline,
+        editor.setStoryType,
         editor.setShortTitle,
         editor.setSubheadline,
         editor.setSummary,
@@ -445,7 +454,9 @@ export function StoryEditor({
   /* ======================================================= */
 
   const settingsProps = {
+    ownerLaunch,
     reviewedPublication,
+    storyType:editor.storyType,setStoryType:editor.setStoryType,
     dict,
 
     locale,
@@ -624,6 +635,10 @@ export function StoryEditor({
   /* INITIAL REVISION LOADING */
   /* ======================================================= */
 
+  // Never expose editable live-copy state after a failed revision read.
+  if(revision.revisionLoadError){
+    return <div role="alert" className="mx-auto max-w-xl space-y-3 p-6 text-center"><p className="text-sm font-semibold text-deep">{locale==='es'?'No se pudieron cargar los cambios sin publicar.':'Unpublished changes could not be loaded.'}</p><p className="text-xs text-muted-foreground">{locale==='es'?'Para proteger el borrador guardado, vuelve a cargar el editor antes de editar.':'To protect the saved draft, reload the editor before editing.'}</p><button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white" onClick={()=>window.location.reload()}>{locale==='es'?'Recargar editor':'Reload editor'}</button></div>;
+  }
   if (
     !revision
       .revisionLoaded
@@ -670,6 +685,8 @@ export function StoryEditor({
 
       <StoryEditorHeader
         assignmentHref={assignmentHref}
+        pollPlacementHref={pollPlacementHref}
+        translationHref={translationHref}
         reviewEnabled={Boolean(reviewHref)}
         reviewedPublication={reviewedPublication}
         onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
@@ -769,6 +786,7 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          audioOptions={audioOptions}
           dict={dict}
           language={
             editor.language
@@ -814,21 +832,14 @@ export function StoryEditor({
         {/* DESKTOP SETTINGS */}
         {/* ================================================= */}
 
-        <aside
-          className="
-            hidden
-            w-80
-            shrink-0
-            overflow-y-auto
-            border-l
-            border-border
-            bg-surface-muted
-            lg:block
-          "
-        >
-          <StorySettingsPanel
-            {...settingsProps}
-          />
+        <aside aria-label={locale==='es'?'Ajustes del artículo':'Article settings'} className={'hidden min-h-0 shrink-0 flex-col border-l border-border bg-surface-muted lg:flex '+(desktopSettingsOpen?'w-80 xl:w-[22rem]':'w-11')}>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-white p-2">
+            {desktopSettingsOpen&&<span className="min-w-0 truncate px-1 text-xs font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</span>}
+            <button type="button" aria-label={desktopSettingsOpen?(locale==='es'?'Ocultar ajustes del artículo':'Hide article settings'):(locale==='es'?'Mostrar ajustes del artículo':'Show article settings')} aria-expanded={desktopSettingsOpen} aria-controls="story-desktop-settings" onClick={()=>setDesktopSettingsOpen(v=>!v)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{desktopSettingsOpen?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</button>
+          </div>
+          <div id="story-desktop-settings" className={desktopSettingsOpen?'min-h-0 flex-1 overflow-y-auto overscroll-contain':'hidden'}>
+            <StorySettingsPanel {...settingsProps}/>
+          </div>
         </aside>
       </div>
 
@@ -845,11 +856,11 @@ export function StoryEditor({
         }
         className="
           fixed
-          bottom-4
-          right-4
+          bottom-14
+          right-3
           z-30
           inline-flex
-          h-12
+          h-10
           items-center
           rounded-lg
           bg-deep

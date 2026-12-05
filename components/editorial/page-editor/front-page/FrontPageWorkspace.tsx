@@ -108,10 +108,10 @@ export function FrontPageWorkspace({
       <div
         className="
           min-w-0
-          px-4
-          pb-10
-          pt-6
-          sm:px-6
+          px-3
+          pb-6
+          pt-3
+          sm:px-4
         "
       >
         {activeTab ===
@@ -179,8 +179,8 @@ function FrontPageWorkspaceNav({
           items-center
           gap-1
           overflow-x-auto
-          px-4
-          sm:px-6
+          px-3
+          sm:px-4
         "
       >
         <WorkspaceTabButton
@@ -317,13 +317,14 @@ function WorkspaceTabButton({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={
         onClick
       }
       className={`
         relative
         flex
-        min-h-[58px]
+        min-h-[46px]
         shrink-0
         items-center
         gap-3

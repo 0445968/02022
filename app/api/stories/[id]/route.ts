@@ -1,3 +1,4 @@
+import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import { NextResponse } from 'next/server';
 import {reviewedPublicationEnabled} from '@/lib/services/reviewed-publication';
 
@@ -29,14 +30,13 @@ import type {
 
 export async function PUT(
   request: Request,
-  {
-    params,
-  }: {
-    params: {
+  props: {
+    params: Promise<{
       id: string;
-    };
+    }>;
   }
 ) {
+  const params = await props.params;
   const user =
     await getCurrentUser();
 
@@ -90,6 +90,7 @@ export async function PUT(
 
   let body: {
     headline?: string;
+    storyType?: StoryType;
 
     shortTitle?:
       | string
@@ -200,6 +201,14 @@ export async function PUT(
         status: 400,
       }
     );
+  }
+
+  if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid request'},{status:400});
+  if(body.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(body.storyType)))return NextResponse.json({error:'Invalid or unavailable story type'},{status:422});
+  if(process.env.CT_OWNER_LAUNCH_MODE==='true'){
+    if(body.accessLevel!==undefined&&body.accessLevel!=='public')return NextResponse.json({error:'Only public stories are supported in the initial release.'},{status:422});
+    if(story.status==='published'&&!(body.workflowOnly===true&&(body.status==='archived'||body.status==='draft')))return NextResponse.json({error:'Save changes as an unpublished revision first.'},{status:409});
+    if(body.status==='published')body.scheduledAt=null;
   }
 
   if(reviewedPublicationEnabled()&&(body.status==='published'||body.status==='scheduled'||(story.status==='published'&&!(body.workflowOnly===true&&body.status==='archived')))){
@@ -360,6 +369,7 @@ export async function PUT(
         headline:
           body.headline,
 
+        storyType:body.storyType,
         shortTitle:
           body.shortTitle,
 
