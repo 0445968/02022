@@ -1,6 +1,6 @@
 export type DailyUsagePoint={day:string;value:number|null};
-export function parseDailyUsage(raw:unknown):DailyUsagePoint[]|null{
- if(!Array.isArray(raw)||raw.length>31)return null;
+export function parseDailyUsage(raw:unknown,maxDays=31):DailyUsagePoint[]|null{
+ if(!Array.isArray(raw)||raw.length>maxDays||!Number.isInteger(maxDays)||maxDays<1||maxDays>124)return null;
  let last='';
  const result:DailyUsagePoint[]=[];
  for(const item of raw){

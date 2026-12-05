@@ -28,3 +28,16 @@ export async function readTranslationDailyUsage(){
  const {data,error}=await db.rpc('staff_read_translation_daily_usage');if(error)return null;const {parseDailyUsage}=await import('@/lib/permissions/dashboard-history-contract');return parseDailyUsage(data);
  }catch{return null;}
 }
+
+// Optional staged history projection. Existing owner-only 14-day endpoint is the safe fallback.
+export async function readTranslationDashboardHistory(){
+ if(!translationUsageEnabled())return null;
+ try{
+  const db=createClient() as unknown as SupabaseClient;
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError||!user||user.is_anonymous||!user.email_confirmed_at)return null;
+  const {data,error}=await db.rpc('staff_read_translation_dashboard_history');
+  if(!error){const {parseDailyUsage}=await import('@/lib/permissions/dashboard-history-contract');const parsed=parseDailyUsage(data,124);if(parsed)return parsed;}
+ }catch{}
+ return readTranslationDailyUsage();
+}

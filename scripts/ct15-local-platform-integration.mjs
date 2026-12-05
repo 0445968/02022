@@ -1156,6 +1156,9 @@ try{
        check('CT30 Azure budget donut uses rounded navy progress',await azure.locator('[data-azure-donut]').isVisible()&&await azure.locator('[data-azure-donut-progress]').evaluate(el=>el.getAttribute('stroke-linecap')==='round'));
        await azure.getByRole('button',{name:'Weekly',exact:true}).click();
        check('CT30 Azure weekly chart uses authorized ledger history',await azure.getByRole('img',{name:/^Usage history\./}).count()===1);
+       await azure.getByRole('button',{name:'Previous week',exact:true}).click();
+       check('CT33 prior week navigation enables return arrow',await azure.getByRole('button',{name:'Next week',exact:true}).isEnabled());
+       await azure.getByRole('button',{name:'Next week',exact:true}).click();
        await azure.getByRole('button',{name:'Monthly',exact:true}).click();
        check('CT30 Azure monthly chart uses authorized ledger history',await azure.getByRole('img',{name:/^Usage history\./}).count()===1);
        await azure.getByRole('button',{name:'Budget',exact:true}).click();
@@ -1163,7 +1166,7 @@ try{
        const artwork=page.locator('[data-counter-artwork="default"]');
        await artwork.evaluateAll(els=>Promise.all(els.map(el=>el.decode())));
        check('CT21-D eight supplied counter illustrations load',await artwork.count()===8&&await artwork.evaluateAll(els=>els.every(el=>el.complete&&el.naturalWidth===80&&el.naturalHeight===80)));
-       const counterLayout=await page.locator('[data-dashboard-counter="weeklyStories"]').evaluate(el=>{const title=el.querySelector('[data-counter-label]').getBoundingClientRect(),comparison=el.querySelector('[data-counter-comparison]').getBoundingClientRect(),value=el.querySelector('[data-counter-value]').getBoundingClientRect(),image=el.querySelector('[data-counter-artwork]').getBoundingClientRect();const card=el.getBoundingClientRect(),style=getComputedStyle(el);return title.top<comparison.top&&comparison.top<value.top&&image.right>card.right&&image.bottom>card.bottom&&image.width<=60&&card.height<116&&style.overflow==='hidden'&&parseInt(getComputedStyle(el.querySelector('[data-counter-value]').parentElement).zIndex,10)>0;});
+       const counterLayout=await page.locator('[data-dashboard-counter="weeklyStories"]').evaluate(el=>{const title=el.querySelector('[data-counter-label]').getBoundingClientRect(),comparison=el.querySelector('[data-counter-comparison]').getBoundingClientRect(),value=el.querySelector('[data-counter-value]').getBoundingClientRect(),image=el.querySelector('[data-counter-artwork]').getBoundingClientRect();const card=el.getBoundingClientRect(),style=getComputedStyle(el);return title.top<comparison.top&&comparison.top<value.top&&Math.abs(image.right-card.right-2)<=2&&Math.abs(image.bottom-card.bottom-2)<=2&&image.width<=60&&card.height<116&&style.overflow==='hidden'&&parseInt(getComputedStyle(el.querySelector('[data-counter-value]').parentElement).zIndex,10)>0;});
        check('CT23 counter uses shorter card with foreground number and clipped lower-right artwork',counterLayout);
        const upload=page.getByRole('button',{name:/^Upload PNG for /}).first(),card=upload.locator('../..');
        const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#15975c';ctx.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});

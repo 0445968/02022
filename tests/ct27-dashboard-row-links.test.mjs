@@ -5,7 +5,7 @@ const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('real comment, trending, authored stories and assignment rows link to existing authorized destinations',()=>{
  const w=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),t=f('components/editorial/dashboard/TrendingArticles.tsx'),a=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),c=f('app/globals.css');
  assert.match(w,/data-widget-row-link href=\{'\/newsroom\/comments\?/);
- assert.match(f('components/editorial/dashboard/MyStories.tsx'),/data-widget-row-link className="ct-widget-row block/);
+ assert.match(f('components/editorial/dashboard/MyStories.tsx'),/data-widget-row-link className="block min-w-0 flex-1/);
  assert.match(t,/data-widget-row-link href=\{'\/newsroom\/stories\//);
  assert.match(a,/ct-widget-table-link-row/);assert.match(c,/\.ct-widget-table-link::after\s*\{[^}]*inset: 0/);
  assert.match(c,/\.ct-widget-row:hover/);

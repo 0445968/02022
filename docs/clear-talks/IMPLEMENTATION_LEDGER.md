@@ -1216,3 +1216,7 @@ Review-only: compact assignment title is Assignments, fixed five-column colgroup
 
 ## CT32 — dashboard row order
 Review-only: swapped the summary row (My Stories, Library/Azure pair, Calendar) above the activity row (Assignments, Latest comments, Trending articles). Counter grid stays above both. Existing sizes, responsive order, scroll behavior, data and permissions unchanged. Exact CI and visual acceptance pending.
+
+
+## CT33 — story actions and compact Azure history
+Review-only: My Stories three-dot popover is portal-mounted outside scroll clipping, existing exact full-editor gate for Edit, Preview and currently live article/copy link; synthetic rows disabled. Azure weekly/monthly history chart is 78px tall, dates and count + characters only, previous/next navigation for up to three previous periods. Demo historical periods are populated without persistence. Live fallback is existing authorized 14-day ledger; missing days/periods remain unavailable. Optional owner-gated read-only historical SQL staged, not applied to any hosted DB; when installed it supplies up to four civil months. Counter artwork moved to -3px bottom/right, existing size retained. Exact CI and browser verification pending. No production, hosted DB, permission or font changes.
