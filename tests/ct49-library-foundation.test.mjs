@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('compact media header preserves all sections, view modes and a single primary upload',()=>{const s=f('components/editorial/media-library/MediaLibraryHeader.tsx');assert.equal((s.match(/onClick=\{onUpload\}/g)||[]).length,1);assert.match(s,/aria-pressed=\{active\}/);for(const key of ['library','recent','mine','favorites','unused','archived','trash','grid','compact','list'])assert.ok(s.includes("value: '"+key+"'"));});
+test('dependency repair is isolated while tracked audit remains enforced',()=>{const s=f('.github/workflows/ct15-framework-rehearsal.yml');assert.match(s,/ct49-dependency-repair/);assert.match(s,/npm audit fix --package-lock-only --ignore-scripts --strict-peer-deps/);assert.match(s,/npm audit --audit-level=high\n/);assert.match(s,/persist-credentials: false/);});

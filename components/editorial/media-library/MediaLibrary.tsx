@@ -1566,6 +1566,7 @@ export function MediaLibrary({
         {/* ================================================= */}
 
         <MediaLibraryHeader
+          locale={locale}
           total={
             total
           }

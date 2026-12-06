@@ -23,6 +23,23 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
+      - name: Prepare auditable dependency repair in isolated directory
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/ct15-framework"
+          candidate="$RUNNER_TEMP/ct49-dependency-repair"
+          mkdir -p "$evidence" "$candidate"
+          cp package.json package-lock.json "$candidate/"
+          (
+            cd "$candidate"
+            npm audit --json > "$evidence/current-lock-audit.json" || true
+            npm audit fix --package-lock-only --ignore-scripts --strict-peer-deps > "$evidence/dependency-repair.log" 2>&1 || true
+            cp package.json "$evidence/candidate-package.json"
+            cp package-lock.json "$evidence/candidate-package-lock.json"
+            npm ci --ignore-scripts --strict-peer-deps > "$evidence/dependency-repair-install.log" 2>&1
+            npm audit --audit-level=high --json > "$evidence/candidate-audit.json"
+          )
+          diff -u package-lock.json "$candidate/package-lock.json" > "$evidence/candidate-lock.patch" || test "$?" -eq 1
       - name: Prepare and verify Next 16.4.6 candidate
         run: |
           export CT15_EVIDENCE_DIR="$RUNNER_TEMP/ct15-framework"

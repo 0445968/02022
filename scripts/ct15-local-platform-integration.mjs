@@ -1172,7 +1172,8 @@ try{
        const usersCard=page.locator('[data-dashboard-counter="users"]');
        check('CT21 owner dashboard renders genuine verified-user count and monthly acquisition',await usersCard.locator('[data-counter-value]').innerText()!=='—'&&/new this month/.test(await usersCard.innerText()));
        const azure=page.getByRole('region',{name:'Azure usage',exact:true});
-       check('CT30 Azure budget donut uses rounded navy progress',await azure.locator('[data-azure-donut]').isVisible()&&await azure.locator('[data-azure-donut-progress]').evaluate(el=>el.getAttribute('stroke-linecap')==='round'));
+       const donut=azure.locator('[data-azure-donut]');await donut.waitFor({state:'visible'});const budget=await donut.evaluate(el=>{const label=el.getAttribute('aria-label')??'',arc=el.querySelector('[data-azure-donut-progress]');return {percent:Number(label.split('%')[0]),arc:!!arc,rounded:arc?.getAttribute('stroke-linecap')==='round'};});
+       check('CT30 Azure budget donut correctly represents zero or positive usage',Number.isFinite(budget.percent)&&budget.percent>=0&&(budget.percent===0?!budget.arc||budget.rounded:budget.arc&&budget.rounded));
        await azure.getByRole('button',{name:'Weekly',exact:true}).click();
        check('CT30 Azure weekly chart uses authorized ledger history',await azure.getByRole('img',{name:/^Usage history\./}).count()===1);
        await azure.getByRole('button',{name:'Previous week',exact:true}).click();

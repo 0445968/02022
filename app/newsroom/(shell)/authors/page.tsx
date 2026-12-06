@@ -67,7 +67,7 @@ import {
           <h1
             className="
               font-headline
-              text-2xl
+              text-xl
               font-bold
               text-deep
             "
@@ -75,15 +75,7 @@ import {
             {dict.newsroom.authors}
           </h1>
   
-          <p
-            className="
-              mt-1
-              text-sm
-              text-muted-foreground
-            "
-          >
-            {locale==='es'?'Administre las firmas, biografías, cargos y fotos de perfil.':'Manage author bylines, biographies, titles, and profile photos.'}
-          </p>
+
         </div>
   
         <AuthorManager

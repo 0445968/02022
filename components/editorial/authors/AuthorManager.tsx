@@ -418,6 +418,7 @@ export function AuthorManager({
                           author.id
                         }
                         type="button"
+                        aria-pressed={selected}
                         onClick={() =>
                           handleSelectAuthor(
                             author.id
@@ -427,10 +428,10 @@ export function AuthorManager({
                           flex
                           w-full
                           items-center
-                          gap-3
+                          gap-2
                           rounded-lg
-                          px-3
-                          py-2.5
+                          px-2.5
+                          py-2
                           text-left
                           transition-colors
                           ${
