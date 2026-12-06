@@ -9,11 +9,12 @@ import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
 import type {WorkspaceNavKey} from '@/lib/permissions/workspace-policy';
 import type {DirectConversation} from '@/lib/permissions/direct-messages';
-import type {QuickLinks} from '@/lib/permissions/quick-links';
+import type {QuickLinks,QuickLinkCommand} from '@/lib/permissions/quick-links';
+import {EMPTY_PREVIEW_BOOKMARKS,readPreviewBookmarks,changePreviewBookmark} from '@/lib/permissions/preview-bookmarks';
 import {QuickLinkAdd} from '@/components/editorial/quick-links/QuickLinkAdd';
 import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {cn} from '@/lib/utils';
-type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;conversations?:DirectConversation[]|null};
+type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;previewBookmarks?:boolean;conversations?:DirectConversation[]|null};
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
@@ -47,11 +48,20 @@ function avatarUrl(value:string|null|undefined){
  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
-export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,conversations:initialConversations}:Props){
+export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,previewBookmarks=false,conversations:initialConversations}:Props){
  const live=useNewsroomLiveStatus(),conversations=live?live.conversations:initialConversations;
  const pathname=usePathname(),es=locale==='es';
  const [linkOverride,setLinkOverride]=useState<{base:QuickLinks;value:QuickLinks}|null>(null);
- const quickLinks=linkOverride&&linkOverride.base===initialLinks?linkOverride.value:initialLinks;
+ const bookmarkKey='ct-review-bookmarks-v1:'+user.id;
+ const [localBookmarks,setLocalBookmarks]=useState<{key:string;value:QuickLinks}|null>(null);
+ useEffect(()=>{if(!previewBookmarks)return;const timer=setTimeout(()=>{try{setLocalBookmarks({key:bookmarkKey,value:readPreviewBookmarks(localStorage.getItem(bookmarkKey))});}catch{setLocalBookmarks({key:bookmarkKey,value:EMPTY_PREVIEW_BOOKMARKS});}},0);return()=>clearTimeout(timer);},[previewBookmarks,bookmarkKey]);
+ const quickLinks=previewBookmarks?(localBookmarks?.key===bookmarkKey?localBookmarks.value:EMPTY_PREVIEW_BOOKMARKS):linkOverride&&linkOverride.base===initialLinks?linkOverride.value:initialLinks;
+ async function savePreviewBookmark(command:QuickLinkCommand){
+  if(!previewBookmarks)throw Error('Preview bookmarks unavailable');
+  const next=changePreviewBookmark(readPreviewBookmarks(localStorage.getItem(bookmarkKey)),command);
+  localStorage.setItem(bookmarkKey,JSON.stringify(next));
+  setLocalBookmarks({key:bookmarkKey,value:next});return next;
+ }
  const navRef=useRef<HTMLElement>(null),menuRef=useRef<HTMLDivElement>(null),menuButton=useRef<HTMLButtonElement>(null);
  const [collapsed,setCollapsed]=useState(false),[menuOpen,setMenuOpen]=useState(false),[avatarFailed,setAvatarFailed]=useState(false);
  const pref='ct-newsroom-sidebar-v1:'+user.id;
@@ -66,7 +76,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
  const photo=avatarUrl(user.profile?.image);
  const initials=name.trim().split(/\s+/).slice(0,2).map(p=>Array.from(p)[0]??'').join('').toUpperCase();
  function toggle(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem(pref,next?'1':'0');}catch{}}
- return <>{!ownerLaunch&&<aside className="ct-newsroom-utility hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Accesos rápidos':'Quick access'}>
+ return <>{!ownerLaunch&&<aside className="ct-newsroom-utility hidden w-14 shrink-0 flex-col items-center border-r border-border bg-surface-muted py-3 lg:flex" aria-label={es?'Barra de accesos rápidos':'Quick Access Rail'}>
   {conversations!=null?<div className="flex max-h-[35%] w-full shrink-0 flex-col items-center gap-2 overflow-hidden pb-2">
    <Link href="/newsroom/messages" title={es?'Mensajes':'Messages'} aria-label={es?'Mensajes':'Messages'} className="inline-flex h-9 w-9 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-ring"><Image src={CHAT_ICON} alt="" width={26} height={26} unoptimized/></Link>
    {conversations.slice(0,3).map(c=><Link key={c.id} href={'/newsroom/messages?id='+c.id} title={c.name} aria-label={c.name+' · '+c.unread+(es?' no leídos':' unread')} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-white text-xs font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{c.name.slice(0,2).toUpperCase()}{c.unread>0&&<span className="absolute -right-1 -top-1 rounded-full bg-blue-600 px-1 text-[9px] text-white">{c.unread>99?'99+':c.unread}</span>}</Link>)}
@@ -74,15 +84,15 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
   <div className="flex min-h-12 flex-1 items-center"><button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-full border border-border bg-white p-2 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring"><ChevronRight size={16} aria-hidden className={collapsed?undefined:"rotate-180"}/></button></div>
   {quickLinks?<div className="group/links flex min-h-0 w-full shrink-0 flex-col items-center gap-2 py-2">
    {quickLinks.items.slice(0,3).map(i=><a key={i.id} href={i.url} target="_blank" rel="noopener noreferrer" title={i.name} aria-label={i.name} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-ring">{i.logo?<Image src={i.logo} unoptimized alt="" width={28} height={28} className="object-contain"/>:i.name.slice(0,1).toUpperCase()}</a>)}
-   {quickLinks.items.length>3&&<Link href="/newsroom/settings/quick-links" title={es?'Todos los accesos rápidos':'All quick links'} aria-label={es?'Todos los accesos rápidos':'All quick links'} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-xs font-semibold text-deep">+{quickLinks.items.length-3}</Link>}
-   <QuickLinkAdd initial={quickLinks} locale={locale} onSaved={value=>{if(initialLinks)setLinkOverride({base:initialLinks,value});}}/>
+   {!previewBookmarks&&quickLinks.items.length>3&&<Link href="/newsroom/settings/quick-links" title={es?'Todos los accesos rápidos':'All quick links'} aria-label={es?'Todos los accesos rápidos':'All quick links'} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-xs font-semibold text-deep">+{quickLinks.items.length-3}</Link>}
+   <QuickLinkAdd initial={quickLinks} locale={locale} previewSave={previewBookmarks?savePreviewBookmark:undefined} onSaved={value=>{if(initialLinks)setLinkOverride({base:initialLinks,value});}}/>
   </div>:<span className="p-2 text-muted-foreground" title={es?'Accesos personalizados aún no disponibles':'Custom links not yet available'}><Link2 size={18}/></span>}
  </aside>}<aside className={cn('ct-newsroom-nav relative flex min-h-0 w-full min-w-0 shrink-0 flex-col border-b border-border bg-surface-muted lg:h-full lg:border-b-0 lg:border-r',collapsed?'lg:w-[4.5rem]':ownerLaunch?'lg:w-[14rem] xl:w-[15rem]':'lg:w-[10.4rem] xl:w-[12.35rem]')}>
   <div className={cn('hidden shrink-0 items-center gap-2 px-3 pb-2 pt-5 lg:flex',collapsed?'justify-center':'justify-between')}>
    {!collapsed&&<span className="pl-2 text-left ct-widget-heading text-xs font-semibold">{es?'Navegar':'Navigate'}</span>}
    {ownerLaunch&&<button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="newsroom-sidebar-nav" title={collapsed?(es?'Expandir':'Expand'):(es?'Contraer':'Collapse')} aria-label={collapsed?(es?'Expandir barra lateral':'Expand sidebar'):(es?'Contraer barra lateral':'Collapse sidebar')} className="rounded-full border border-border bg-white p-1.5 text-muted-foreground hover:text-deep focus-visible:ring-2 focus-visible:ring-ring"><ChevronRight size={16} aria-hidden className={collapsed?undefined:"rotate-180"}/></button>}
   </div>
-  <nav id="newsroom-sidebar-nav" ref={navRef} className="min-h-0 min-w-0 flex-1 overflow-x-auto py-1.5 lg:overflow-y-auto lg:overscroll-contain" aria-label={es?'Redacción':'Newsroom'}>
+  <nav id="newsroom-sidebar-nav" ref={navRef} className="min-h-0 min-w-0 flex-1 overflow-x-auto py-1.5 lg:overflow-y-auto lg:overscroll-contain" aria-label={es?'Barra de navegación':'Navigation Sidebar'}>
    <div className="flex min-w-max gap-2 px-2 lg:flex lg:min-h-full lg:min-w-0 lg:flex-col lg:gap-2">{groups.map((group,index)=>{
     const visible=group.keys.flatMap(key=>items.filter(i=>i.key===key));if(!visible.length)return null;
     return <div key={group.label} data-nav-group={index===0?'navigate':index===1?'admin':'more'} className={cn('shrink-0',index===1&&'lg:mt-auto',index===2&&'lg:pt-3',index===2&&!groups[1].keys.some(key=>items.some(item=>item.key===key))&&'lg:mt-auto')}>
@@ -100,7 +110,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
     <p className="truncate px-2 py-1 text-xs font-semibold text-muted-foreground">{name}</p>
     {all.some(i=>i.key==='profile')&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Perfil de redacción':'Newsroom profile'}</Link>}
     {conversations!=null&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/messages" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Mensajes':'Messages'}</Link>}
-    {quickLinks&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/settings/quick-links" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Accesos rápidos':'Quick link settings'}</Link>}
+    {quickLinks&&!previewBookmarks&&<Link onClick={()=>setMenuOpen(false)} href="/newsroom/settings/quick-links" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Accesos rápidos':'Quick link settings'}</Link>}
     <Link onClick={()=>setMenuOpen(false)} href="/account/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Cambiar a perfil privado':'Switch to private profile'}</Link>
     <Link onClick={()=>setMenuOpen(false)} href="/account/security" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{es?'Seguridad y privacidad':'Security and privacy'}</Link>
     <div className="border-t border-border pt-2"><SignOutButton dict={dict} locale={locale}/></div>

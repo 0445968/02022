@@ -1224,3 +1224,7 @@ Review-only: My Stories three-dot popover is portal-mounted outside scroll clipp
 
 ## CT34 — sidebar width and summary row height
 Review branch: expanded standard main sidebar width reduced exactly 35% (16rem→10.4rem and 19rem→12.35rem at desktop breakpoints). Icon rail, collapsed sidebar, mobile navigation and separate owner-launch layout unchanged. All four summary-row desktop heights reduced from 276px to 273px, including stacked mobile fixed-height counterparts. Activity row unchanged. Source regression assertion added; exact CI and visual acceptance pending. No production, database or permissions changes.
+
+
+## CT35 — shell menus, search focus and preview bookmarks
+Review-only: Radix menus anchor individually to their actual triggers with viewport collision handling, search focus uses neutral single keyboard outline. Names: Quick Access Rail and Navigation Sidebar. Bookmark button visible; existing authorized quick links API remains preferred. Review owner-only browser-local fallback (exact preview branch gate) supports create/edit/delete, PNG logo, personal HTTPS links; stored per user and origin, no shared scope or database writes. Missing CT_NEWSROOM_QUICK_LINKS_ENABLED confirmed in Vercel metadata; hosted backend activation deferred. Source regression tests added, browser verification pending. No production changes.

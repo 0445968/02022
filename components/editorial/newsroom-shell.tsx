@@ -36,6 +36,7 @@ interface NewsroomShellProps {
   liveStatus?:boolean;
   globalSearch?:boolean;
   quickLinks?:QuickLinks|null;
+  previewBookmarks?:boolean;
   conversations?:DirectConversation[]|null;
   staffName?:string;
   staffRoles?:string;
@@ -46,7 +47,7 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  ownerLaunch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,conversations,liveStatus=false,globalSearch=false,
+  ownerLaunch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,previewBookmarks=false,conversations,liveStatus=false,globalSearch=false,
 }: NewsroomShellProps) {
   return (
     <NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="ct-newsroom-shell flex min-w-0 flex-col overflow-hidden bg-surface-subtle">
@@ -63,7 +64,7 @@ export function NewsroomShell({
           dict={dict}
           user={user}
           ownerLaunch={ownerLaunch}
-          showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles} quickLinks={quickLinks} conversations={conversations}
+          showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles} quickLinks={quickLinks} previewBookmarks={previewBookmarks} conversations={conversations}
         />
 
         <div className="ct-newsroom-content flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

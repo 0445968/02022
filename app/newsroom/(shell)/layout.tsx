@@ -1,6 +1,7 @@
 import {newsroomSearchEnabled} from '@/lib/services/newsroom-search';
 import {actionReceiptsEnabled} from '@/lib/services/action-notifications';
 import {directMessagesEnabled,readDirectInbox} from '@/lib/services/direct-messages';
+import {dashboardReviewDemo} from '@/lib/permissions/dashboard-review-demo';
 import {quickLinksEnabled,readQuickLinks} from '@/lib/services/quick-links';
 import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
 import {reviewInboxEnabled} from '@/lib/services/review-inbox';
@@ -53,13 +54,14 @@ export default async function NewsroomLayout({
   const launchNav=ownerLaunch&&authorizedNav?ownerLaunchNavigation(authorizedNav):authorizedNav;
 
   const [unread,quickLinks,messages]=await Promise.all([scoped&&!ownerLaunch?newsroomUnreadCounts():Promise.resolve(null),scoped&&!ownerLaunch&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&!ownerLaunch&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
+  const previewBookmarks=!!scoped&&!ownerLaunch&&!quickLinks&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   return (
     <NewsroomShell
   ownerLaunch={ownerLaunch}
   liveStatus={!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
   globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}
   notificationCount={unread?.total??null}
-  quickLinks={quickLinks}
+  quickLinks={quickLinks} previewBookmarks={previewBookmarks}
   conversations={messages?.conversations??null}
   dict={dict}
   locale={locale}

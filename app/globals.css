@@ -371,3 +371,7 @@ svg .ct-azure-dot-missing { fill: none; stroke: var(--ct-newsroom-dot-muted, #d8
 [data-dashboard-split] > section { height: 100%; min-height: 0; overflow: auto; }
 @media(max-width: 420px) { [data-dashboard-split] { height: auto; } [data-dashboard-split] > section { height: 273px; } }
 @media(max-width: 420px) { [data-dashboard-split] { grid-template-columns: minmax(0,1fr); } .ct-dashboard-lower-card { height: auto; min-height: 250px; } [data-my-stories] { height: 273px; } }
+
+/* CT35: neutral pointer focus, single accessible keyboard focus ring. */
+#newsroom-top-bar .ct-newsroom-search-input:focus { outline: none; box-shadow: none; border-color: hsl(var(--color-border-strong)); }
+#newsroom-top-bar .ct-newsroom-search-input:focus-visible { outline: 1px solid hsl(var(--color-border-strong)); outline-offset: 1px; box-shadow: none; }
