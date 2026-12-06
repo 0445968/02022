@@ -1,7 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
-import {Plus,X,Bookmark} from 'lucide-react';
+import {Plus,X,Bookmark} from '@/components/icons/solar-icons';
 import {QuickLinkEditor} from './QuickLinkEditor';
 import type {QuickLinks,QuickLinkCommand} from '@/lib/permissions/quick-links';
 export function QuickLinkAdd({initial,locale,onSaved,previewSave}:{initial:QuickLinks;locale:'en'|'es';onSaved:(data:QuickLinks)=>void;previewSave?:(command:QuickLinkCommand)=>Promise<QuickLinks>}){

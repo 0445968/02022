@@ -28,7 +28,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import {
   Image as ImageIcon,
   X,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import type {
   Dictionary,

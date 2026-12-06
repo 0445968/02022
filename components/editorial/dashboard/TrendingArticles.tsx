@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {Eye,Bookmark,Heart,MessageSquare,ImageOff,ArrowUp,ArrowDown,Minus} from 'lucide-react';
+import {Eye,Bookmark,Heart,MessageSquare,ImageOff,ArrowUp,ArrowDown,Minus} from '@/components/icons/solar-icons';
 import type {TrendingArticle} from '@/lib/services/newsroom-analytics';
 import type {Locale} from '@/types';
 import {WidgetScrollArea} from './WidgetScrollArea';

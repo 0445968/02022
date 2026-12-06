@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useState} from 'react';
-import {ChevronLeft,ChevronRight,CalendarDays} from 'lucide-react';
+import {ChevronLeft,ChevronRight,CalendarDays} from '@/components/icons/solar-icons';
 import {calendarMonth,monthCells,shiftMonth} from '@/lib/permissions/calendar-view';
 import {WidgetArrow} from './WidgetArrow';
 import type {Locale} from '@/types';

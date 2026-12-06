@@ -5,7 +5,7 @@ import {
   Loader2,
   Search,
   X,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import Link from 'next/link';
 import {BRAND_NAME} from '@/lib/brand';

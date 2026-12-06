@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {Clock3,CheckCircle2,EyeOff,Trash2} from 'lucide-react';
+import {Clock3,CheckCircle2,EyeOff,Trash2} from '@/components/icons/solar-icons';
 import {WidgetScrollArea} from './WidgetScrollArea';
 import {WidgetArrow} from './WidgetArrow';
 import {TrendingArticles} from './TrendingArticles';

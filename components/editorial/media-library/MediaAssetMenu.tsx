@@ -9,7 +9,7 @@ import {
   MoreHorizontal,
   RotateCcw,
   Trash2,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   useEffect,

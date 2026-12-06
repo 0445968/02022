@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
-import { Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import { signUpSchema, type SignUpValues } from '@/lib/validation/schemas';
 import { makeLocalizedResolver } from '@/lib/validation/resolver';

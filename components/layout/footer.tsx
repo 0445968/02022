@@ -103,7 +103,7 @@ export function Footer({ dict, locale }: FooterProps) {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 sm:flex-row sm:items-center">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} {BRAND_NAME}. {dict.footer.rights}
+            © {new Date().getFullYear()} {BRAND_NAME}. {dict.footer.rights} · <a href="/credits/solar-icons.txt" className="hover:underline">{locale==='es'?'Iconos: 480 Design':'Icons: 480 Design'}</a>
           </p>
           <p className="text-xs text-muted-foreground">
             San Andrés · Old Providence · Saint Catalina

@@ -5,7 +5,7 @@ import {
   FileText,
   FileVideo,
   Image as ImageIcon,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import { cn } from '@/lib/utils';
 

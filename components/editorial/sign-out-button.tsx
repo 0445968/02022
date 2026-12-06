@@ -3,7 +3,7 @@
 import {useRef,useState} from 'react';
 import {localizedPath} from '@/lib/i18n/config';
 import type {Locale} from '@/types';
-import { LogOut } from 'lucide-react';
+import { LogOut } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 

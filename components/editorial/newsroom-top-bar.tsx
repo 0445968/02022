@@ -5,7 +5,7 @@ import Link from 'next/link';
 import * as Popover from '@radix-ui/react-popover';
 import {useRouter} from 'next/navigation';
 import {useState,useRef,useEffect} from 'react';
-import {ExternalLink,Search,Bell,Plus,HelpCircle,Settings,Menu} from 'lucide-react';
+import {ExternalLink,Search,Bell,Plus,HelpCircle,Settings,Menu} from '@/components/icons/solar-icons';
 import {newsroomNavigation} from '@/components/editorial/newsroom-sidebar';
 import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {normalizeNewsroomSearch,parseSearchGroups,type SearchGroup} from '@/lib/permissions/newsroom-search-contract';

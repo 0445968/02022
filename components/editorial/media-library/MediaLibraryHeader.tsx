@@ -14,7 +14,7 @@ import {
   Trash2,
   Upload,
   UserRound,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import { cn } from '@/lib/utils';
 

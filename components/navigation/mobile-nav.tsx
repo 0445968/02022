@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { X } from 'lucide-react';
+import { X } from '@/components/icons/solar-icons';
 import * as Dialog from '@radix-ui/react-dialog';
 import {usePathname} from 'next/navigation';
 import { getMobileNav } from '@/lib/navigation/nav-config';

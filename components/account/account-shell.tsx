@@ -18,7 +18,7 @@ import {
   User,
   ArrowLeft,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   usePathname,

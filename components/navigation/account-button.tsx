@@ -2,7 +2,7 @@
 
 import {useEffect,useId,useRef,useState} from 'react';
 import Link from 'next/link';
-import { LogIn, LogOut, User, LayoutDashboard } from 'lucide-react';
+import { LogIn, LogOut, User, LayoutDashboard } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import { localizedPath } from '@/lib/i18n/config';
 import { isStaff } from '@/lib/permissions';

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,ChevronDown,ChevronRight,HelpCircle,Link2} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,Megaphone,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,ChevronDown,ChevronRight,HelpCircle,Link2} from '@/components/icons/solar-icons';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
@@ -33,7 +33,7 @@ const NAV=[
  {key:'reviewInbox',icon:ClipboardCheck,href:'/newsroom/reviews'},
  {key:'profile',icon:User,href:'/newsroom/profile'},
  {key:'notifications',icon:Bell,href:'/newsroom/notifications'},
- {key:'ads',icon:Newspaper,href:'/newsroom/ads'},
+ {key:'ads',icon:Megaphone,href:'/newsroom/ads'},
  {key:'help',icon:HelpCircle,href:'/newsroom/help'},
 ] as const;
 export function newsroomNavigation(dict:Dictionary,locale:Locale,scopedNav?:WorkspaceNavKey[],showTeamNav=false){

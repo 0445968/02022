@@ -19,7 +19,7 @@ import {
   ArrowRight,
   Lock,
   Mail,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   createClient,

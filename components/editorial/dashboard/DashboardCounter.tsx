@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useId,useRef,useState} from 'react';
-import {Upload,RotateCcw} from 'lucide-react';
+import {Upload,RotateCcw} from '@/components/icons/solar-icons';
 import {COUNTER_ARTWORK} from './counter-artwork';
 
 type Sample={day:string;value:number};

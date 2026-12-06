@@ -1,6 +1,6 @@
 'use client';
 import {useId,useState} from 'react';
-import {ChevronLeft,ChevronRight} from 'lucide-react';
+import {ChevronLeft,ChevronRight} from '@/components/icons/solar-icons';
 import {usagePeriod,MAX_HISTORY_OFFSET} from '@/lib/permissions/azure-history-period';
 import type {DailyUsagePoint} from '@/lib/permissions/dashboard-history-contract';
 type Props={locale:'en'|'es';percentage:number;remaining:number;periodStart:string;periodEnd:string;reserved:number;limit:number;history:DailyUsagePoint[]|null};

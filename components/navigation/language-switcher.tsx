@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe } from 'lucide-react';
+import { Globe } from '@/components/icons/solar-icons';
 import { useSyncExternalStore } from 'react';
 const subscribe=()=>()=>{};
 const clientReady=()=>true;

@@ -5,7 +5,7 @@ import {
   Headphones,
   Menu,
   Search,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import Link from 'next/link';
 

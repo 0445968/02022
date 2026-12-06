@@ -17,7 +17,7 @@ import {
   Volume2,
   VolumeX,
   X,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import type { Locale } from '@/types';
 

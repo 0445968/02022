@@ -1,3 +1,9 @@
+# CURRENT — CT36 Solar icon system (2026-12-05)
+
+Review-only: 82 named Solar Linear glyph adapters from 480 Design via Iconify, vendored SVG geometry, CC BY 4.0 attribution in public credits and footer. Ads uses Solar megaphone; Page Editor uses Solar notebook. Applied to 34 primary component files including newsroom navigation/topbar/dashboard/Stories, public header/nav, article controls, account shell, media library header/card/menu/search, page editor topbar and auth forms. Custom uploaded artwork/logos unchanged; remaining secondary modules, specialized editor formatting and generic UI primitives retain existing icons pending wider migration. No dependency or lockfile changes, no remote icon fetch at runtime. Exact CI and visual acceptance pending; no production, database or permission changes.
+
+---
+
 # CURRENT — CT35 shell menus, search focus and preview bookmarks (2026-12-05)
 
 Review-only: Radix menus anchor individually to their actual triggers with viewport collision handling, search focus uses neutral single keyboard outline. Names: Quick Access Rail and Navigation Sidebar. Bookmark button visible; existing authorized quick links API remains preferred. Review owner-only browser-local fallback (exact preview branch gate) supports create/edit/delete, PNG logo, personal HTTPS links; stored per user and origin, no shared scope or database writes. Missing CT_NEWSROOM_QUICK_LINKS_ENABLED confirmed in Vercel metadata; hosted backend activation deferred. Source regression tests added, browser verification pending. No production changes.

@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Send,
   ExternalLink,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 import {
   useState,
   useEffect,

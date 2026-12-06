@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {MoreHorizontal,Pencil,Eye,ExternalLink,Copy} from 'lucide-react';
+import {MoreHorizontal,Pencil,Eye,ExternalLink,Copy} from '@/components/icons/solar-icons';
 export function MyStoryActions({locale,editHref,previewHref,liveHref}:{locale:'en'|'es';editHref:string|null;previewHref:string|null;liveHref:string|null}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);

@@ -5,7 +5,7 @@ import {STORY_TYPES,storyTypeLabel,type StoryType} from '@/lib/permissions/story
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Search, ChevronLeft, ChevronRight, ImageOff, ExternalLink, Pencil, Share2, Eye, Settings2, ChevronUp, ChevronDown, SlidersHorizontal, X, Users, UserRound } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ImageOff, ExternalLink, Pencil, Share2, Eye, Settings2, ChevronUp, ChevronDown, SlidersHorizontal, X, Users, UserRound } from '@/components/icons/solar-icons';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Dictionary } from '@/lib/i18n/dictionaries';

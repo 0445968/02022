@@ -17,7 +17,7 @@ import {
   MoreHorizontal,
   Share2,
   X,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   FaFacebookF,

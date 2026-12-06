@@ -3,7 +3,7 @@ import {usePathname} from 'next/navigation';
 import {localizedPath} from '@/lib/i18n/config';
 import {
   ChevronDown,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import Link from 'next/link';
 

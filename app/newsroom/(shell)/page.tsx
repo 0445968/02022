@@ -1,5 +1,5 @@
 import {readDashboardStorySample,readOwnerDashboard,type OwnerDashboardMode} from '@/lib/services/newsroom-dashboard';
-import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Megaphone, Mail, ChartNoAxesCombined } from 'lucide-react';
+import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Megaphone, Mail, ChartNoAxesCombined } from '@/components/icons/solar-icons';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import type {StaffOnboardingState} from '@/lib/permissions/staff-onboarding-types';
@@ -10,7 +10,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import { getStoryCounts, listStories } from '@/lib/services/stories';
 import {statusLabel} from '@/types/editorial';
-import {Image as ImageIcon, Newspaper, ArrowUpRight, Plus} from 'lucide-react';
+import {Image as ImageIcon, Newspaper, ArrowUpRight, Plus} from '@/components/icons/solar-icons';
 import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
 import {readDashboardMetrics,readDashboardAcquisition} from '@/lib/services/dashboard-metrics';
 import {dashboardReviewDemo,DEMO_COUNTERS} from '@/lib/permissions/dashboard-review-demo';

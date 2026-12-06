@@ -13,7 +13,7 @@ import {
   Save,
   Send,
   X,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import type {
   Dictionary,
