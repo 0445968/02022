@@ -39,3 +39,5 @@ All flags default false in .env.example. Set only after corresponding verified m
 - Record screenshots and role/viewport/expected/actual for dashboard first, then page-by-page. No real identities/passwords or tokens in chat or evidence.
 
 Outstanding: exact CI, generated migration adoption, hosted recovery approval, branch configuration, real signed-in tests, direct locale toggle, shared/personal quick-link ordering, true analytics provider, registered-only audio, historical preview, full editorial lifecycle, Library image optimizer (CT18-L1). Ads/help remain intentionally Coming soon.
+
+CT41 updates the still-staged CT18 quick links candidate with larger stored logos and atomic scoped ordering; verify no prior installation before using the initial candidate, otherwise prepare a non-destructive ALTER/CREATE OR REPLACE upgrade. Hosted adoption still pending.
