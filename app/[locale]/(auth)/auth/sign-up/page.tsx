@@ -22,7 +22,7 @@ export default async function SignUpPage(props: PageProps) {
       </div>
 
       <div className="border border-border bg-white p-6 sm:p-8">
-        <SignUpForm dict={dict} locale={locale} />
+        <SignUpForm dict={dict} locale={locale} avatarV2={process.env.CT_READER_AVATAR_V2_ENABLED==='true'} />
       </div>
 
       <div className="text-center">

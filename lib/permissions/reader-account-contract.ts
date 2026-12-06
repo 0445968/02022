@@ -1,6 +1,7 @@
 import {DRAFT_UUID,isDraftTimestamp} from './assigned-draft-contract';
+import {isReaderAvatarPreset,safeReaderAvatarPresetPath,type ReaderAvatarPreset} from './reader-avatar-presets.ts';
 export type ReaderLocale='en'|'es';
-export type AvatarChoice='keep'|'initials'|'ocean'|'sun'|'island';
+export type AvatarChoice='keep'|'initials'|'ocean'|'sun'|'island'|ReaderAvatarPreset;
 export type PrivacyKind='export'|'delete';
 export type PrivacyStatus='pending'|'reviewing'|'cancelled'|'fulfilled'|'declined';
 export type PrivacyReceipt={id:string;kind:PrivacyKind;status:PrivacyStatus;createdAt:string;updatedAt:string};
@@ -16,8 +17,8 @@ const kind=(v:unknown)=>v==='export'||v==='delete';
 const statuses=['pending','reviewing','cancelled','fulfilled','declined'];
 const name=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>=1&&Array.from(v.trim()).length<=80&&!/[\x00-\x1f\x7f]/.test(v);
 const locale=(v:unknown):v is ReaderLocale=>v==='en'||v==='es';
-const avatar=(v:unknown):v is AvatarChoice=>typeof v==='string'&&['keep','initials','ocean','sun','island'].includes(v);
-export function safeAvatar(v:unknown){return typeof v==='string'&&/^\/avatars\/reader-(ocean|sun|island)\.svg$/.test(v)?v:null;}
+const avatar=(v:unknown):v is AvatarChoice=>typeof v==='string'&&(['keep','initials','ocean','sun','island'].includes(v)||isReaderAvatarPreset(v));
+export function safeAvatar(v:unknown){return safeReaderAvatarPresetPath(v)??(typeof v==='string'&&(/^\/avatars\/reader-(ocean|sun|island)\.svg$/.test(v)||/^\/api\/reader-avatar\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v))?v:null);}
 export function parseAccountCommand(v:unknown):AccountCommand{
  const x=obj(v);
  if(x.action==='profile'&&exact(x,['action','expectedUpdatedAt','displayName','locale','avatar'])&&isDraftTimestamp(x.expectedUpdatedAt)&&name(x.displayName)&&locale(x.locale)&&avatar(x.avatar))return {action:'profile',expectedUpdatedAt:x.expectedUpdatedAt,displayName:x.displayName.trim(),locale:x.locale,avatar:x.avatar};
