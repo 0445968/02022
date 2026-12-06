@@ -1,5 +1,6 @@
 'use client';
 import {MediaReferenceReview} from './MediaReferenceReview';
+import * as Dialog from '@radix-ui/react-dialog';
 
 import {
   useEffect,
@@ -43,6 +44,7 @@ import type {
 
 interface MediaInspectorProps {
   asset: MediaAsset | null;
+  locale?:'en'|'es';
 
   open: boolean;
 
@@ -370,6 +372,7 @@ function buildUpdatePayload(
 
 export function MediaInspector({
   asset,
+  locale='en',
   open,
   onClose,
   onUpdated,
@@ -758,44 +761,16 @@ export function MediaInspector({
   /* RENDER */
   /* ======================================================= */
 
+  function requestClose(){
+    if(saving||actionLoading)return;
+    if(dirty&&!window.confirm(locale==='es'?'¿Descartar los cambios de metadatos sin guardar?':'Discard unsaved metadata changes?'))return;
+    onClose();
+  }
   return (
-    <div
-      className="
-        fixed
-        inset-0
-        z-50
-        flex
-        justify-end
-        bg-black/30
-        backdrop-blur-[1px]
-      "
-      onMouseDown={() => {
-        if (
-          !saving &&
-          !actionLoading
-        ) {
-          onClose();
-        }
-      }}
-    >
-      <aside
-        className="
-          flex
-          h-full
-          w-full
-          max-w-3xl
-          flex-col
-          border-l
-          border-border
-          bg-background
-          shadow-2xl
-        "
-        onMouseDown={(
-          event
-        ) =>
-          event.stopPropagation()
-        }
-      >
+    <Dialog.Root open={open} onOpenChange={value=>{if(!value)requestClose();}}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/30"/>
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-[61] flex h-full w-full max-w-3xl flex-col overflow-hidden border-l border-border bg-background shadow-2xl focus:outline-none" onEscapeKeyDown={event=>{if(saving||actionLoading)event.preventDefault();}} onInteractOutside={event=>{if(saving||actionLoading)event.preventDefault();}}>
         {/* ================================================= */}
         {/* HEADER */}
         {/* ================================================= */}
@@ -830,7 +805,7 @@ export function MediaInspector({
               Media asset
             </p>
 
-            <h2
+            <Dialog.Title
               className="
                 mt-1
                 truncate
@@ -842,7 +817,7 @@ export function MediaInspector({
             >
               {asset.title ||
                 asset.fileName}
-            </h2>
+            </Dialog.Title>
 
             <p
               className="
@@ -861,7 +836,7 @@ export function MediaInspector({
           <button
             type="button"
             onClick={
-              onClose
+              requestClose
             }
             disabled={
               saving ||
@@ -869,7 +844,7 @@ export function MediaInspector({
                 actionLoading
               )
             }
-            aria-label="Close media inspector"
+            aria-label={locale==='es'?'Cerrar inspector':'Close media inspector'}
             className="
               inline-flex
               h-9
@@ -904,14 +879,17 @@ export function MediaInspector({
 
         <div
           className="
+            min-h-0
             flex-1
             overflow-y-auto
+            overscroll-contain
           "
         >
           <div
             className="
-              space-y-5
-              p-5
+              space-y-3
+              p-3
+              sm:p-4
             "
           >
             {/* ============================================= */}
@@ -1374,8 +1352,9 @@ export function MediaInspector({
             </button>
           </div>
         </div>
-      </aside>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

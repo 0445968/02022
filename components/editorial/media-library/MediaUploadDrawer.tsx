@@ -1549,7 +1549,7 @@ export function MediaUploadDrawer({
                     text-muted-foreground
                   "
                 >
-                  These values are applied to every queued file. Individual metadata can be edited later in the asset inspector.
+                  These defaults apply to non-image uploads and are offered during image review. Review extracted image metadata before adding images to the upload queue.
                 </p>
               </div>
 

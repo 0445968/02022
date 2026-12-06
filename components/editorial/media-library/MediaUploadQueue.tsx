@@ -223,7 +223,7 @@ export function MediaUploadQueue({
             {items.length}{' '}
             {items.length === 1
               ? 'file'
-              : 'files'}
+              : 'files'} · {completedCount} uploaded · {items.filter(item=>item.status==='error').length} failed
           </p>
         </div>
 
@@ -407,6 +407,7 @@ function UploadQueueItem({
                 )}
               </span>
             </div>
+            {item.optimized&&<div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground"><span>{formatFileSize(item.optimized.originalBytes)} → {formatFileSize(item.file.size)}</span><span>{item.optimized.width} × {item.optimized.height}</span><span>{item.optimized.metadataStatus==='extracted'?'Metadata extracted':item.optimized.metadataStatus==='partial'?'Metadata partial':'No embedded metadata'}</span></div>}
           </div>
 
           <div
@@ -531,6 +532,7 @@ function UploadQueueItem({
           {item.status ===
             'uploading' && (
             <div
+              role="progressbar" aria-label={'Uploading '+item.file.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,Math.round(item.progress)))}
               className="
                 mt-2
                 h-1.5

@@ -1783,6 +1783,7 @@ export function MediaLibrary({
         {/* ================================================= */}
 
         <MediaInspector
+          locale={locale}
           asset={
             selectedAsset
           }

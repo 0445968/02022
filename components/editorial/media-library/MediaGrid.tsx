@@ -118,10 +118,10 @@ export function MediaGrid({
     return (
       <div
         className="
-          mt-6
+          mt-3
           flex
           flex-col
-          gap-2
+          gap-1.5
         "
       >
         {items.map(
@@ -150,10 +150,10 @@ export function MediaGrid({
     return (
       <div
         className="
-          mt-6
+          mt-3
           grid
-          grid-cols-3
-          gap-3
+          grid-cols-2
+          gap-2
           sm:grid-cols-4
           md:grid-cols-6
           xl:grid-cols-8
@@ -182,10 +182,10 @@ export function MediaGrid({
   return (
     <div
       className="
-        mt-6
+        mt-3
         grid
         grid-cols-2
-        gap-4
+        gap-3
         sm:grid-cols-3
         md:grid-cols-4
         xl:grid-cols-5

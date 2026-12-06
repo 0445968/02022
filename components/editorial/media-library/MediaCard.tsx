@@ -470,8 +470,9 @@ export function MediaCard({
             right-2
             top-2
             z-30
-            opacity-0
+            opacity-100
             transition
+            md:opacity-0
             group-hover:opacity-100
             focus-within:opacity-100
           "
@@ -520,7 +521,7 @@ export function MediaCard({
           <div
             className="
               relative
-              aspect-square
+              aspect-[4/3]
               overflow-hidden
               bg-surface-subtle
             "
@@ -613,7 +614,7 @@ export function MediaCard({
           className={
             compact
               ? 'p-2'
-              : 'p-3'
+              : 'p-2.5'
           }
         >
           <div
@@ -642,7 +643,7 @@ export function MediaCard({
                   asset.fileName}
               </p>
 
-              {!compact && (
+              {!compact && asset.title && asset.title!==asset.fileName && (
                 <p
                   className="
                     mt-1
@@ -707,7 +708,7 @@ export function MediaCard({
           {!compact && (
             <div
               className="
-                mt-3
+                mt-2
                 flex
                 items-center
                 justify-between
@@ -779,12 +780,12 @@ function ListMediaCard({
           flex
           min-w-0
           items-center
-          gap-3
+          gap-2
           overflow-visible
-          rounded-xl
+          rounded-lg
           border
           bg-white
-          p-3
+          p-2
           transition
         `,
         selected
@@ -836,8 +837,8 @@ function ListMediaCard({
       >
         <div
           className="
-            h-14
-            w-14
+            h-12
+            w-12
             shrink-0
             overflow-hidden
             rounded-lg

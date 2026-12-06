@@ -209,6 +209,7 @@ export function AuthorProfileForm({
       onSubmit={
         handleSubmit
       }
+      aria-busy={saving}
       className="
         space-y-4
       "
@@ -243,10 +244,10 @@ export function AuthorProfileForm({
 
         <div
           className="
-            mt-4
+            mt-2
             flex
             flex-col
-            gap-4
+            gap-3
             sm:flex-row
             sm:items-center
           "
@@ -254,8 +255,8 @@ export function AuthorProfileForm({
           <div
             className="
               flex
-              h-20
-              w-20
+              h-16
+              w-16
               shrink-0
               items-center
               justify-center
@@ -734,7 +735,7 @@ export function AuthorProfileForm({
         </button>
 
         {saved && (
-          <span
+          <span role="status" aria-live="polite"
             className="
               font-interface
               text-sm

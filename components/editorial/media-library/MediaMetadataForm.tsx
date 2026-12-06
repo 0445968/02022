@@ -1,4 +1,5 @@
 'use client';
+import {useState} from 'react';
 
 import type {
   IslandScope,
@@ -1695,72 +1696,12 @@ export function MediaMetadataForm({
 /* UI HELPERS */
 /* ========================================================= */
 
-function FormSection({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-
-  description?: string;
-
-  children:
-    React.ReactNode;
-}) {
-  return (
-    <section
-      className="
-        overflow-hidden
-        rounded-xl
-        border
-        border-border
-        bg-white
-      "
-    >
-      <div
-        className="
-          border-b
-          border-border
-          px-4
-          py-3
-        "
-      >
-        <h3
-          className="
-            text-sm
-            font-bold
-            text-foreground
-          "
-        >
-          {title}
-        </h3>
-
-        {description && (
-          <p
-            className="
-              mt-1
-              text-xs
-              leading-5
-              text-muted-foreground
-            "
-          >
-            {
-              description
-            }
-          </p>
-        )}
-      </div>
-
-      <div
-        className="
-          space-y-4
-          p-4
-        "
-      >
-        {children}
-      </div>
-    </section>
-  );
+function FormSection({title,description,children}:{title:string;description?:string;children:React.ReactNode}){
+ const [expanded,setExpanded]=useState(true);
+ return <section className="overflow-hidden rounded-xl border border-border bg-white">
+  <h3><button type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-semibold text-deep hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><span>{title}</span><span aria-hidden className={'text-muted-foreground transition-transform '+(expanded?'rotate-90':'')}>›</span></button></h3>
+  <div hidden={!expanded} className="space-y-3 border-t border-border p-3">{description&&<p className="text-xs leading-5 text-muted-foreground">{description}</p>}{children}</div>
+ </section>;
 }
 
 function FormField({
