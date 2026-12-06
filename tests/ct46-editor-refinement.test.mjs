@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('editor keeps revision isolation and warns on unsaved browser exits',()=>{const e=f('components/editorial/story-editor.tsx');assert.match(e,/beforeunload/);assert.match(e,/autosave.saveState==='saved'/);assert.match(e,/\/api\/stories\/\$\{story.id\}\/revision/);assert.match(e,/Dialog.Content/);assert.match(e,/onCloseAutoFocus/);assert.match(e,/StorySettingsPanel/);});
+test('responsive action bar keeps status and icon actions accessible',()=>{const h=f('components/editorial/story-editor/StoryEditorHeader.tsx');assert.match(h,/aria-live="polite"/);assert.match(h,/aria-label=\{dict.story.preview\}/);assert.match(h,/aria-label=\{dict.story.save\}/);assert.match(h,/!reviewedPublication && userIsEditor/);});

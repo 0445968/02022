@@ -52,5 +52,7 @@ test('CT05a scoped per-story denies are checked before rich editor and preview',
  assert.match(s,/keys.every\(key=>grants.has\(key\)\)/);
  const e=file('app/newsroom/(shell)/stories/[id]/edit/page.tsx');
  assert.ok(e.indexOf('await mayMountFullStoryEditor(params.id)')<e.indexOf('await getStoryForEditing('));
- assert.match(file('components/editorial/stories-dashboard.tsx'),/\{canCreate&&<><p/);
+ assert.doesNotMatch(file('components/editorial/stories-dashboard.tsx'),/NewStoryLink|\/newsroom\/stories\/new/);
+ assert.match(file('app/newsroom/(shell)/layout.tsx'),/canCreateStory=\{scoped\?scoped\.createStory:await mayCreateStory\(user\)\}/);
+ assert.match(file('app/api/stories/create/route.ts'),/await mayCreateStory\(user\)/);
 });

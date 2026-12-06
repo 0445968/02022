@@ -54,7 +54,9 @@ test('CT20 story list keeps advanced filters discoverable and preserves query an
  assert.match(stories,/aria-controls="story-advanced-filters"/);
  assert.match(stories,/advancedCount>0/);
  assert.match(stories,/new URLSearchParams\(intendedParams.current\)/);
- assert.match(stories,/timer.current=null;intendedParams.current=workspaceMode==='personal'\?'mode=personal':''/);
+ assert.match(stories,/timer.current=null;intendedParams.current=new URLSearchParams/);
+ assert.match(stories,/workspaceMode==='personal'\)\?\{mode:'personal'\}/);
+ assert.match(stories,/view==='cards'\?\{view:'cards'\}/);
  assert.match(stories,/updateFilter\('search','',true\)/);
  assert.match(stories,/onDragStart/);
  assert.match(stories,/<mark/);

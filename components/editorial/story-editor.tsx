@@ -16,6 +16,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
 } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
 
 import {
   MediaPicker,
@@ -222,6 +223,14 @@ export function StoryEditor({
           ? `/api/stories/${story.id}/revision`
           : undefined,
     });
+
+  // A browser reload or tab close should not silently discard unsaved work.
+  useEffect(()=>{
+    if(autosave.saveState==='saved')return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return()=>window.removeEventListener('beforeunload',warn);
+  },[autosave.saveState]);
 
   /* ======================================================= */
   /* STABLE REVISION ADAPTERS */
@@ -676,6 +685,7 @@ export function StoryEditor({
       className="
         flex
         h-full
+        min-w-0
         flex-col
       "
     >
@@ -848,6 +858,9 @@ export function StoryEditor({
       {/* =================================================== */}
 
       <button
+        id="story-mobile-settings-trigger"
+        aria-haspopup="dialog"
+        aria-expanded={mobileSettingsOpen}
         type="button"
         onClick={() =>
           setMobileSettingsOpen(
@@ -886,108 +899,18 @@ export function StoryEditor({
       {/* MOBILE SETTINGS DRAWER */}
       {/* =================================================== */}
 
-      {mobileSettingsOpen && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-50
-            lg:hidden
-          "
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            type="button"
-            onClick={() =>
-              setMobileSettingsOpen(
-                false
-              )
-            }
-            className="
-              absolute
-              inset-0
-              bg-deep/60
-            "
-            aria-label={
-              dict.nav.close
-            }
-          />
-
-          <div
-            className="
-              absolute
-              right-0
-              top-0
-              h-full
-              w-[90%]
-              max-w-md
-              overflow-y-auto
-              bg-surface-muted
-              shadow-xl
-            "
-          >
-            <div
-              className="
-                flex
-                items-center
-                justify-between
-                border-b
-                border-border
-                bg-white
-                px-4
-                py-3
-              "
-            >
-              <span
-                className="
-                  font-semibold
-                  text-deep
-                "
-              >
-                {locale === 'es'
-                  ? 'Ajustes'
-                  : 'Settings'}
-              </span>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setMobileSettingsOpen(
-                    false
-                  )
-                }
-                className="
-                  inline-flex
-                  h-8
-                  w-8
-                  items-center
-                  justify-center
-                  rounded-lg
-                  text-foreground
-                  transition-colors
-                  hover:bg-surface-muted
-                "
-                aria-label={
-                  dict.nav.close
-                }
-              >
-                <X
-                  className="
-                    h-5
-                    w-5
-                  "
-                  aria-hidden
-                />
-              </button>
-            </div>
-
-            <StorySettingsPanel
-              {...settingsProps}
-            />
-          </div>
-        </div>
-      )}
+      <Dialog.Root open={mobileSettingsOpen} onOpenChange={setMobileSettingsOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[70] bg-deep/50 lg:hidden"/>
+          <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();document.getElementById('story-mobile-settings-trigger')?.focus();}} className="fixed inset-y-0 right-0 z-[71] flex w-[90%] max-w-md flex-col overflow-hidden border-l border-border bg-surface-muted shadow-xl focus:outline-none lg:hidden">
+            <header className="flex shrink-0 items-center justify-between border-b border-border bg-white px-4 py-3">
+              <Dialog.Title className="text-sm font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</Dialog.Title>
+              <Dialog.Close asChild><button type="button" aria-label={dict.nav.close} className="rounded-md p-2 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><X size={18}/></button></Dialog.Close>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><StorySettingsPanel {...settingsProps}/></div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* =================================================== */}
       {/* FEATURED IMAGE PICKER */}

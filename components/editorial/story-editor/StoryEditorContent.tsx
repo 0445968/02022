@@ -93,8 +93,10 @@ export function StoryEditorContent({
   return (
     <div
       className="
+        min-w-0
         flex-1
         overflow-y-auto
+        overscroll-contain
         bg-white
       "
     >

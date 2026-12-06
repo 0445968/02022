@@ -68,9 +68,11 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     check('CT20 authors status filter is interactive',await authorStatus.inputValue()==='former');
     await authorStatus.selectOption('all');
     await page.goto(appOrigin+'/newsroom/stories/new',{waitUntil:'load'});
-    await page.locator('#headline').fill('CT19 browser draft');
-    await page.locator('#language').selectOption('es');
-    const [created]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/stories/create'&&r.request().method()==='POST'),page.locator('form button[type=submit]').click()]);
+    const newStory=page.getByRole('dialog').filter({has:page.locator('#headline')});
+    await newStory.waitFor({state:'visible'});
+    await newStory.locator('#headline').fill('CT19 browser draft');
+    await newStory.locator('#language').selectOption('es');
+    const [created]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/stories/create'&&r.request().method()==='POST'),newStory.getByRole('button',{name:'Create Story',exact:true}).click()]);
     check('CT19 owner creates draft in actual browser form',created.ok());
     const story=await created.json();assert.match(story.id,/^[a-f0-9-]{36}$/);
     await page.waitForURL(url=>url.pathname==='/newsroom/stories/'+story.id+'/edit');

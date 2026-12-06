@@ -217,9 +217,11 @@ export function StoryEditorHeader({
       <div
         className="
           flex
+          min-w-0
+          flex-wrap
           items-center
           justify-between
-          gap-3
+          gap-2
           border-b
           border-border
           bg-white
@@ -231,6 +233,7 @@ export function StoryEditorHeader({
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
+            aria-label={dict.story.backToStories}
             onClick={
               onBackToStories
             }
@@ -307,14 +310,12 @@ export function StoryEditorHeader({
         </div>
 
         {/* Right side */}
-        <div className="flex shrink-0 items-center gap-2">
-          <span
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span role="status" aria-live="polite"
             className={cn(
               `
-                hidden
-                text-xs
+                text-[11px]
                 font-medium
-                xl:inline
               `,
               saveStateColor[
                 saveState
@@ -335,6 +336,7 @@ export function StoryEditorHeader({
           {/* Preview */}
           <button
             type="button"
+            aria-label={dict.story.preview}
             onClick={
               onPreview
             }
@@ -374,6 +376,7 @@ export function StoryEditorHeader({
           {/* Manual save */}
           <button
             type="button"
+            aria-label={dict.story.save}
             onClick={
               onSave
             }
@@ -423,6 +426,7 @@ export function StoryEditorHeader({
               'draft' && (
               <button
                 type="button"
+                aria-label={dict.story.submitReview}
                 onClick={
                   onSubmitReview
                 }
@@ -568,6 +572,7 @@ export function StoryEditorHeader({
               'in_review' && (
               <button
                 type="button"
+                aria-label={dict.story.returnToDraft}
                 onClick={
                   onReturnToDraft
                 }
