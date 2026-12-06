@@ -1,3 +1,9 @@
+# CURRENT — CT43 compact full-bleed bookmarks (2026-12-06)
+
+CT43: restore Quick Access Rail bookmark, overflow and management controls to previous 32×32px footprint, preserving 4px radius and full-bleed object-cover artwork with no tile padding/border. CT41 upload allowance, optimization, drag/drop ordering, list previews and CT42 Activity Inbox icon unchanged. Source regression updated; hosted build and browser acceptance pending. No production/database changes.
+
+---
+
 # CURRENT — CT42 activity inbox artwork (2026-12-06)
 
 CT42: replace only Activity Inbox artwork in Quick Access Rail with supplied time-management.png, optimized to 56px for 28px display; original Messages icon and existing navigation/visibility rules unchanged. No production or database changes. Preview and browser verification pending.
