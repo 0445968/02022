@@ -14,7 +14,7 @@ test('calendar uses Bogotá civil month and accessible day selection',()=>{
 
 test('lower cards share height, calendar photo has low opacity and day corners are rounded',()=>{
  const css=f('app/globals.css'),c=f('components/editorial/dashboard/DashboardCalendarView.tsx'),azure=f('components/editorial/dashboard/AzureUsageChart.tsx');
- assert.match(css,/\[data-dashboard-split\] \{ height: 276px/);
+ assert.match(css,/\[data-dashboard-split\] \{ height: 273px/);
  assert.match(css,/\[data-dashboard-split\] > section \{ height: 100%/);
  assert.match(css,/calendar-tropical\.webp[^}]*opacity: 0\.2/);
  assert.match(c,/ct-calendar-day[^"']*rounded-\[7px\]/);
@@ -28,4 +28,14 @@ test('dashboard summary row precedes activity row',()=>{
  assert.ok(grid.indexOf('<MyStories')<grid.indexOf('<WorkAssignmentSummary'));
  assert.ok(grid.indexOf('<DashboardCalendar')<grid.indexOf('<WorkAssignmentSummary'));
  assert.ok(grid.indexOf('<WorkAssignmentSummary')<grid.indexOf('<TrendingArticles'));
+});
+
+test('CT34 review sidebar is 35 percent narrower and lower-row cards remain aligned',()=>{
+ const sidebar=f('components/editorial/newsroom-sidebar.tsx'),css=f('app/globals.css');
+ assert.ok(sidebar.includes('lg:w-[10.4rem] xl:w-[12.35rem]'));
+ assert.ok(sidebar.includes('lg:w-[4.5rem]'));
+ assert.ok(sidebar.includes('ct-newsroom-utility hidden w-14'));
+ assert.match(css,/\.ct-dashboard-lower-card \{ height: 273px/);
+ assert.match(css,/\[data-dashboard-split\] \{ height: 273px/);
+ assert.match(css,/\[data-dashboard-split\] > section \{ height: 100%/);
 });

@@ -1,3 +1,9 @@
+# CURRENT — CT34 sidebar width and summary row height (2026-12-05)
+
+Review branch: expanded standard main sidebar width reduced exactly 35% (16rem→10.4rem and 19rem→12.35rem at desktop breakpoints). Icon rail, collapsed sidebar, mobile navigation and separate owner-launch layout unchanged. All four summary-row desktop heights reduced from 276px to 273px, including stacked mobile fixed-height counterparts. Activity row unchanged. Source regression assertion added; exact CI and visual acceptance pending. No production, database or permissions changes.
+
+---
+
 # CURRENT — CT33 story actions and compact Azure history (2026-12-05)
 
 Review-only: My Stories three-dot popover is portal-mounted outside scroll clipping, existing exact full-editor gate for Edit, Preview and currently live article/copy link; synthetic rows disabled. Azure weekly/monthly history chart is 78px tall, dates and count + characters only, previous/next navigation for up to three previous periods. Demo historical periods are populated without persistence. Live fallback is existing authorized 14-day ledger; missing days/periods remain unavailable. Optional owner-gated read-only historical SQL staged, not applied to any hosted DB; when installed it supplies up to four civil months. Counter artwork moved to -3px bottom/right, existing size retained. Exact CI and browser verification pending. No production, hosted DB, permission or font changes.

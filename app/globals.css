@@ -361,13 +361,13 @@ svg .ct-azure-dot-missing { fill: none; stroke: var(--ct-newsroom-dot-muted, #d8
 /* CT30: three equal dashboard slots, with two independent half-width cards in the middle slot. */
 [data-dashboard-split] > section { min-width: 0; padding-inline: 0.75rem; }
 [data-dashboard-split] > section h2 { font-size: 12px; line-height: 1.25; }
-.ct-dashboard-lower-card { height: 276px; min-height: 0; }
+.ct-dashboard-lower-card { height: 273px; min-height: 0; }
 [data-dashboard-widget-grid] > [data-dashboard-calendar] { padding: 0; }
 .ct-calendar-layout { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.4fr); height: 100%; }
 .ct-calendar-sidebar { position: relative; isolation: isolate; overflow: hidden; background: hsl(var(--color-surface-muted)); border-right: 1px solid hsl(var(--color-border)); }
 .ct-calendar-sidebar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('/newsroom-assets/calendar-tropical.webp') center center / cover no-repeat; opacity: 0.2; }
 .ct-calendar-agenda { position: relative; z-index: 1; }
-[data-dashboard-split] { height: 276px; min-height: 0; align-self: start; }
+[data-dashboard-split] { height: 273px; min-height: 0; align-self: start; }
 [data-dashboard-split] > section { height: 100%; min-height: 0; overflow: auto; }
-@media(max-width: 420px) { [data-dashboard-split] { height: auto; } [data-dashboard-split] > section { height: 276px; } }
-@media(max-width: 420px) { [data-dashboard-split] { grid-template-columns: minmax(0,1fr); } .ct-dashboard-lower-card { height: auto; min-height: 250px; } [data-my-stories] { height: 276px; } }
+@media(max-width: 420px) { [data-dashboard-split] { height: auto; } [data-dashboard-split] > section { height: 273px; } }
+@media(max-width: 420px) { [data-dashboard-split] { grid-template-columns: minmax(0,1fr); } .ct-dashboard-lower-card { height: auto; min-height: 250px; } [data-my-stories] { height: 273px; } }
