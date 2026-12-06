@@ -23,6 +23,7 @@ import type {DirectConversation} from '@/lib/permissions/direct-messages';
 import type {QuickLinks} from '@/lib/permissions/quick-links';
 
 import {NewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
+import {NewStoryPromptProvider} from '@/components/editorial/NewStoryPrompt';
 
 interface NewsroomShellProps {
   dict: Dictionary;
@@ -40,6 +41,8 @@ interface NewsroomShellProps {
   conversations?:DirectConversation[]|null;
   staffName?:string;
   staffRoles?:string;
+  canCreateStory?:boolean;
+  storyTypesEnabled?:boolean;
 }
 
 export function NewsroomShell({
@@ -47,10 +50,10 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  ownerLaunch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,previewBookmarks=false,conversations,liveStatus=false,globalSearch=false,
+  ownerLaunch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,previewBookmarks=false,conversations,liveStatus=false,globalSearch=false,canCreateStory=false,storyTypesEnabled=false,
 }: NewsroomShellProps) {
   return (
-    <NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="ct-newsroom-shell flex min-w-0 flex-col overflow-hidden bg-surface-subtle">
+    <NewStoryPromptProvider dict={dict} locale={locale} authorId={user.id} enabled={canCreateStory} storyTypesEnabled={storyTypesEnabled}><NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="ct-newsroom-shell flex min-w-0 flex-col overflow-hidden bg-surface-subtle">
       <DocumentLanguage locale={locale}/>
       <a href="#newsroom-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:p-3 focus:text-deep focus:ring-2 focus:ring-primary">{locale==='es'?'Ir al contenido':'Skip to content'}</a>
       <NewsroomTopBar
@@ -78,6 +81,6 @@ export function NewsroomShell({
           </main>
         </div>
       </div>
-    </div></NewsroomLiveStatus>
+    </div></NewsroomLiveStatus></NewStoryPromptProvider>
   );
 }

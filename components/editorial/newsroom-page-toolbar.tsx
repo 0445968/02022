@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import Link from 'next/link';
+import {NewStoryLink} from '@/components/editorial/NewStoryPrompt';
 import {usePathname} from 'next/navigation';
 import {ChevronRight,Plus,ArrowLeft} from 'lucide-react';
 import {newsroomNavigation} from '@/components/editorial/newsroom-sidebar';
@@ -19,7 +20,7 @@ export function NewsroomPageToolbar({dict,locale,scopedNav,showTeamNav}:{dict:Di
  return <div role="region" aria-label={es?'Barra de herramientas de página':'Page toolbar'} className="z-10 min-w-0 border-b border-border bg-white/95 px-3 py-2 backdrop-blur lg:sticky lg:top-0 sm:px-4">
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
    <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground"><Link href={nav.find(i=>i.key==='dashboard'||i.key==='contributor')?.href??'/newsroom'} className="hover:text-primary focus-visible:underline">{dict.newsroom.title}</Link><ChevronRight size={13} aria-hidden/><span className="truncate font-semibold text-deep">{label}</span>{parent&&<Link href={parent} title={es?'Volver':'Back'} aria-label={es?'Volver':'Back'} className="rounded-lg p-1.5 hover:bg-surface-muted"><ArrowLeft size={15}/></Link>}</div>
-   {pathname==='/newsroom/stories'&&nav.some(i=>i.key==='newStory')&&<Link href="/newsroom/stories/new" className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring"><Plus size={15}/>{dict.stories.newStory}</Link>}
+   {pathname==='/newsroom/stories'&&nav.some(i=>i.key==='newStory')&&<NewStoryLink href="/newsroom/stories/new" className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring"><Plus size={15}/>{dict.stories.newStory}</NewStoryLink>}
   </div>
   <div id={SLOT} className="min-w-0 empty:hidden"/>
  </div>;

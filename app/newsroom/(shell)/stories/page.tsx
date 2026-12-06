@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import {TrendingUp} from 'lucide-react';
 import {staffOnboardingEnabled,readStaffOnboarding} from '@/lib/services/staff-onboarding';
 import {isStoryType,storyTypesEnabled} from '@/lib/permissions/story-types';
 import {canEnterEditorialCalendar,readStoryPublicationQueue} from '@/lib/services/editorial-calendar';
@@ -18,6 +20,7 @@ import type { StoryStatus, StoryLanguage, IslandScope, AccessLevel } from '@/lib
 interface PageProps {
   searchParams: Promise<{
     page?: string;
+    view?: string;
     mode?: string;
     search?: string;
     status?: string;
@@ -45,6 +48,18 @@ export default async function StoriesPage(props: PageProps) {
   const onboarding=access&&staffOnboardingEnabled()?await readStaffOnboarding().catch(()=>null):null;
   const canSwitch=!!onboarding?.roles.some(r=>r.key==='owner')&&process.env.CT_OWNER_LAUNCH_MODE!=='true';
   const mode=canSwitch&&searchParams.mode==='personal'?'personal':'team';
+  const showTrending=canSwitch&&mode==='team';
+  const trendingView=showTrending&&searchParams.view==='trending';
+  const listParams=new URLSearchParams();for(const key of ['page','mode','search','status','language','author','category','island','sort','access','storyType'] as const){const value=searchParams[key];if(typeof value==='string'&&value)listParams.set(key,value);}
+  const listHref='/newsroom/stories'+(listParams.size?'?'+listParams.toString():'');
+  const trendingParams=new URLSearchParams(listParams);trendingParams.set('view','trending');const trendingHref='/newsroom/stories?'+trendingParams.toString();
+  const es=locale==='es';
+  const views=showTrending?<nav aria-label={es?'Vistas de artículos':'Story views'} className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-white p-1"><Link prefetch={false} scroll={false} href={listHref} aria-current={!trendingView?'page':undefined} className={'rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(!trendingView?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}>{es?'Artículos':'Stories'}</Link><Link prefetch={false} scroll={false} href={trendingHref} aria-current={trendingView?'page':undefined} className={'inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(trendingView?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}><TrendingUp size={15} aria-hidden/>{es?'Populares':'Trending'}</Link></nav>:null;
+  if(trendingView){
+    const trending=await readNewsroomAnalytics();
+    const demo=dashboardReviewDemo(canSwitch,false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
+    return <div className="w-full min-w-0 px-3 py-4 sm:px-5"><header className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"><div><h1 className="ct-widget-heading font-headline text-2xl font-bold">{dict.stories.title}</h1><p className="mt-1 text-sm text-muted-foreground">{es?'Artículos públicos más leídos en los últimos 30 días.':'Most-read public articles over the last 30 days.'}</p></div>{views}</header><TrendingArticles locale={locale} articles={trending?.trending??null} demo={demo} expanded/></div>;
+  }
 
   const page = Math.min(10000,Math.max(1,parseInt(searchParams.page ?? '1',10)||1));
   const sorts=['updated_desc','updated_asc','published_desc','headline_asc'] as const;
@@ -81,9 +96,6 @@ export default async function StoriesPage(props: PageProps) {
     canEnterEditorialCalendar(),
   ]);
 
-  const showTrending=canSwitch&&mode==='team';
-  const trending=showTrending?await readNewsroomAnalytics():null;
-  const demo=dashboardReviewDemo(canSwitch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   let publicationQueue:StoryQueueDisplay=null;
   if(calendarAvailable){
     try{publicationQueue=storiesResult.items.length?await readStoryPublicationQueue(storiesResult.items.map(s=>s.id)):{asOf:new Date().toISOString(),items:[]};}
@@ -98,10 +110,10 @@ export default async function StoriesPage(props: PageProps) {
           <p className="mt-1 text-sm text-muted-foreground">
             {storiesResult.total} {dict.common.results}
           </p>
-        </div>
+        </div>{views}
       </div>
 
-      <div className={showTrending?"grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(240px,300px)]":"min-w-0"}><div className="min-w-0">
+      <div className="min-w-0">
       <StoriesDashboard
         dict={dict}
         workspaceMode={mode}
@@ -130,7 +142,7 @@ export default async function StoriesPage(props: PageProps) {
           accessLevel:accessLevel as AccessLevel|'all',storyType,
         }}
       />
-      </div>{showTrending&&<aside className="min-w-0 pt-3"><TrendingArticles locale={locale} articles={trending?.trending??null} demo={demo}/></aside>}</div>
+      </div>
     </div>
   );
 }

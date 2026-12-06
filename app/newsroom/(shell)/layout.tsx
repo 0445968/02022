@@ -13,6 +13,8 @@ import { defaultLocale } from '@/lib/i18n/config';
 import {getWorkspaceAccess,scopedNewsroomEnabled,readWorkspaceOnboarding} from '@/lib/services/newsroom-workspace';
 import {ownerLaunchNavigation} from '@/lib/permissions/workspace-policy';
 import { NewsroomShell } from '@/components/editorial/newsroom-shell';
+import {storyTypesEnabled} from '@/lib/permissions/story-types';
+import {mayCreateStory} from '@/lib/permissions/editorial-route-gates';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +60,7 @@ export default async function NewsroomLayout({
   return (
     <NewsroomShell
   ownerLaunch={ownerLaunch}
+  canCreateStory={scoped?scoped.createStory:await mayCreateStory(user)} storyTypesEnabled={storyTypesEnabled()}
   liveStatus={!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
   globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}
   notificationCount={unread?.total??null}

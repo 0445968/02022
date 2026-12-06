@@ -7,6 +7,7 @@ import {useRouter} from 'next/navigation';
 import {useState,useRef,useEffect} from 'react';
 import {ExternalLink,Search,Bell,Plus,HelpCircle,Settings,Menu} from '@/components/icons/solar-icons';
 import {newsroomNavigation} from '@/components/editorial/newsroom-sidebar';
+import {NewStoryLink,useNewStoryPrompt} from '@/components/editorial/NewStoryPrompt';
 import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {normalizeNewsroomSearch,parseSearchGroups,type SearchGroup} from '@/lib/permissions/newsroom-search-contract';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
@@ -27,7 +28,9 @@ export function NewsroomTopBar({dict,locale,scopedNav,showTeamNav=false,notifica
  useEffect(()=>{if(!open)return;function outside(e:PointerEvent){if(!wrap.current?.contains(e.target as Node))setOpen(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[open]);
  useEffect(()=>{function shortcut(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();field.current?.focus();setOpen(true);}}document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);},[]);
  const create=items.find(i=>i.key==='newStory'||i.key==='contributorNew');
- function go(href:string){setOpen(false);setQuery('');router.push(href);}
+ const newStoryPrompt=useNewStoryPrompt();
+ const CreateLink=create?.key==='newStory'?NewStoryLink:Link;
+ function go(href:string){setOpen(false);setQuery('');if(href==='/newsroom/stories/new'&&newStoryPrompt?.())return;router.push(href);}
  return <header id="newsroom-top-bar" className="relative z-20 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-white px-2 py-2 sm:flex-nowrap sm:px-4 lg:h-16">
   <div className="flex min-w-0 shrink-0 items-center gap-3"><Link href={siteHref} aria-label={BRAND_NAME} className="inline-flex h-10 w-10 shrink-0 items-center justify-center focus-visible:ring-2 focus-visible:ring-ring"><Image data-newsroom-brand-icon src={BRAND_ICON} unoptimized alt={BRAND_NAME} width={32} height={32} priority className="h-8 w-8 object-contain"/></Link><span className="hidden border-l border-border pl-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:inline">{dict.newsroom.title}</span></div>
   <div ref={wrap} className="relative order-3 w-full min-w-0 sm:order-none sm:max-w-sm sm:flex-1" onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);field.current?.focus();}}}>
@@ -39,7 +42,7 @@ export function NewsroomTopBar({dict,locale,scopedNav,showTeamNav=false,notifica
    {items.some(i=>i.key==='profile')&&<UtilityMenu label={es?'Configuración de perfil':'Profile settings'} icon={Settings}><Popover.Close asChild><Link href="/newsroom/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Perfil y preferencias':'Profile and preferences'}</Link></Popover.Close><Popover.Close asChild><Link href="/account/security" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Seguridad y privacidad':'Security and privacy'}</Link></Popover.Close><Popover.Close asChild><Link href="/account/profile" className="block rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">{es?'Perfil privado':'Private profile'}</Link></Popover.Close></UtilityMenu>}
 
    {inbox&&<UtilityMenu label={es?'Notificaciones':'Notifications'} icon={Bell} badge={notificationCount}><p className="px-2 py-2 text-sm text-muted-foreground">{notificationCount==null?(es?'Recuento no disponible':'Unread count unavailable'):notificationCount===0?(es?'No hay notificaciones sin leer':'No unread notifications'):(es?'Sin leer: ':'Unread: ')+notificationCount}</p><Popover.Close asChild><Link href="/newsroom/notifications" className="block rounded-lg border-t border-border px-2 py-2 text-sm font-semibold text-primary hover:bg-surface-muted">{es?'Ver todas las notificaciones':'View all notifications'}</Link></Popover.Close></UtilityMenu>}
-   {create&&<Link href={create.href} aria-label={create.label} title={create.label} className="inline-flex items-center gap-1.5 rounded-[14px] bg-surface-subtle px-3 py-2 text-xs font-semibold text-foreground hover:bg-border focus-visible:ring-2 focus-visible:ring-ring sm:px-4"><Plus size={15} aria-hidden/><span className="hidden lg:inline">{create.label}</span></Link>}
+   {create&&<CreateLink href={create.href} aria-label={create.label} title={create.label} className="inline-flex items-center gap-1.5 rounded-[14px] bg-surface-subtle px-3 py-2 text-xs font-semibold text-foreground hover:bg-border focus-visible:ring-2 focus-visible:ring-ring sm:px-4"><Plus size={15} aria-hidden/><span className="hidden lg:inline">{create.label}</span></CreateLink>}
    <Link href={siteHref} aria-label={(es?'Volver a noticias':'Back to news')} title={(es?'Volver a noticias':'Back to news')} className="inline-flex items-center gap-1.5 rounded-xl p-2 text-xs font-medium text-muted-foreground hover:bg-surface-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"><span className="hidden 2xl:inline">{(es?'Volver a noticias':'Back to news')}</span><ExternalLink size={16}/></Link></div>
  </header>;
 }

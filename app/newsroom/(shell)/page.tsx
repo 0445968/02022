@@ -1,3 +1,4 @@
+import {NewStoryLink} from '@/components/editorial/NewStoryPrompt';
 import {readDashboardStorySample,readOwnerDashboard,type OwnerDashboardMode} from '@/lib/services/newsroom-dashboard';
 import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Megaphone, Mail, ChartNoAxesCombined } from '@/components/icons/solar-icons';
 import Link from 'next/link';
@@ -85,7 +86,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
           {href:'/newsroom/stories?status=draft',label:t('Continue drafts','Continuar borradores'),icon:FileEdit,allowed:!access||access.viewStories},
           {href:'/newsroom/media',label:t('Media library','Biblioteca multimedia'),icon:ImageIcon,allowed:!access||access.nav.includes('media')},
           {href:'/newsroom/page-editor',label:t('Edit front page','Editar portada'),icon:Newspaper,allowed:!access||access.nav.includes('pageEditor')},
-        ].filter(item=>item.allowed).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></Link>)}</div></section>
+        ].filter(item=>item.allowed).map(({href,label,icon:Icon})=>{const ActionLink=href==='/newsroom/stories/new'?NewStoryLink:Link;return <ActionLink key={href} href={href} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-deep hover:border-primary/40 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><Icon size={16} className="shrink-0 text-primary" aria-hidden/><span className="flex-1">{label}</span><ArrowUpRight size={13} className="text-muted-foreground" aria-hidden/></ActionLink>;})}</div></section>
       </div>}
       {access&&!ownerLaunch&&<DashboardDesignWidgets accountKey={user?.id??'local'} locale={locale} mode={owner?mode:undefined} owner={owner} access={access} library={metrics?.library??null} trending={analytics?.trending??null} demo={demo} calendarMonth={params.calendarMonth}/>}
     </div>
