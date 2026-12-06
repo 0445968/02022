@@ -70,7 +70,7 @@ test('reader profile language has a stable bilingual accessible name and public 
 test('responsive newsroom keeps one scoped navigation and keyboard focusable main, and story status uses current locale',()=>{
  const shell=f('components/editorial/newsroom-shell.tsx'),sidebar=f('components/editorial/newsroom-sidebar.tsx'),stories=f('components/editorial/stories-dashboard.tsx');
  assert.match(shell,/flex-col overflow-hidden lg:flex-row/);assert.match(shell,/id="newsroom-main"\s+tabIndex=\{-1\}/);
- assert.match(sidebar,/lg:w-\[16rem\]/);assert.match(sidebar,/hidden w-14 shrink-0/);assert.equal((shell.match(/href="#newsroom-main"/g)||[]).length,1);assert.match(sidebar,/lg:w-\[4\.5rem\]/);assert.match(sidebar,/lg:h-full/);assert.match(sidebar,/overflow-x-auto/);assert.match(sidebar,/lg:min-w-0/);
+ assert.match(sidebar,/lg:w-\[10\.4rem\]/);assert.match(sidebar,/xl:w-\[12\.35rem\]/);assert.match(sidebar,/hidden w-14 shrink-0/);assert.equal((shell.match(/href="#newsroom-main"/g)||[]).length,1);assert.match(sidebar,/lg:w-\[4\.5rem\]/);assert.match(sidebar,/lg:h-full/);assert.match(sidebar,/overflow-x-auto/);assert.match(sidebar,/lg:min-w-0/);
  assert.match(stories,/statusLabel\(status, locale\)/);assert.match(stories,/islandLabel\(i, locale\)/);assert.match(stories,/aria-label=\{label\}/);
 });
 

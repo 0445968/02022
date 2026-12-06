@@ -14,6 +14,7 @@ import {EMPTY_PREVIEW_BOOKMARKS,readPreviewBookmarks,changePreviewBookmark} from
 import {QuickLinkAdd} from '@/components/editorial/quick-links/QuickLinkAdd';
 import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {cn} from '@/lib/utils';
+import {newsroomProfileLabel} from '@/lib/permissions/newsroom-profile-label';
 type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;previewBookmarks?:boolean;conversations?:DirectConversation[]|null};
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
@@ -71,8 +72,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
  const all=newsroomNavigation(dict,locale,scopedNav,showTeamNav),items=all.filter(i=>i.key!=='newStory').map(i=>i.key==='profile'?{...i,label:es?'Configuración':'Settings'}:i);
  const groups=[{label:es?'Navegar':'Navigate',keys:['dashboard','contributor','contributorNew','stories','media','workAssignments','authors','comments','polls','schedule','reviewInbox','team','notifications']},{label:es?'Administrar':'Admin',keys:['ads','pageEditor','profile']},{label:es?'Más':'More',keys:['reports','help']}];
  const activeHref=items.filter(i=>pathname===i.href||(i.href!=='/newsroom'&&pathname.startsWith(i.href+'/'))).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
- const name=scopedNav?(staffName||(es?'Integrante del equipo':'Staff member')):(user.profile?.name??user.email??(es?'Mi cuenta':'My account'));
- const role=scopedNav?staffRoles:user.profile?.editorialTitle;
+ const {name,greeting,role}=newsroomProfileLabel({locale,staffName,staffRoles,profile:user.profile});
  const photo=avatarUrl(user.profile?.image);
  const initials=name.trim().split(/\s+/).slice(0,2).map(p=>Array.from(p)[0]??'').join('').toUpperCase();
  function toggle(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem(pref,next?'1':'0');}catch{}}
@@ -103,7 +103,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
   <div ref={menuRef} data-sidebar-profile className="relative mt-auto shrink-0 px-2 pb-2 pt-2 lg:px-3 lg:pb-3">
    <button ref={menuButton} type="button" aria-label={es?'Menú de cuenta':'Account menu'} aria-expanded={menuOpen} aria-controls="newsroom-account-menu" onClick={()=>setMenuOpen(v=>!v)} className={cn('flex w-full min-w-0 items-center gap-2 rounded-[8px] border border-border bg-white px-2.5 py-2 text-left shadow-sm hover:border-primary/30 focus-visible:ring-2 focus-visible:ring-ring',collapsed&&'lg:justify-center lg:px-0')}>
     <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xs font-bold text-primary">{photo&&!avatarFailed?<Image src={photo} alt="" width={32} height={32} unoptimized onError={()=>setAvatarFailed(true)} className="h-full w-full object-cover"/>:initials||<User size={16}/>}</span>
-    <span className={cn('min-w-0 flex-1',collapsed&&'lg:hidden')}><span className="block truncate text-xs font-semibold text-deep">{name}</span>{user.email&&<span className="block truncate text-[10px] text-muted-foreground">{user.email}</span>}{role&&<span className="sr-only">{role}</span>}</span>
+    <span className={cn('min-w-0 flex-1',collapsed&&'lg:hidden')}><span data-sidebar-greeting className="block truncate text-xs font-semibold text-deep" title={greeting}>{greeting}</span><span data-sidebar-role className="block truncate text-[10px] text-muted-foreground" title={role}>{role}</span></span>
     <ChevronDown size={14} aria-hidden className={cn('shrink-0 text-muted-foreground transition-transform',menuOpen&&'rotate-180',collapsed&&'lg:hidden')}/>
    </button>
    {menuOpen&&<div id="newsroom-account-menu" className={cn('absolute left-2 top-full z-50 mt-1 w-60 max-w-[calc(100vw-1rem)] space-y-1 rounded-2xl border border-border bg-white p-2 shadow-lg lg:bottom-full lg:top-auto lg:mb-2 lg:mt-0',collapsed&&'lg:left-full lg:bottom-1 lg:ml-2')}>

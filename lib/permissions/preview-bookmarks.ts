@@ -1,4 +1,4 @@
-import {parseQuickLinks,parseQuickLinkCommand,type QuickLinks,type QuickLinkCommand} from './quick-links';
+import {parseQuickLinks,parseQuickLinkCommand,type QuickLinks,type QuickLinkCommand} from './quick-links.ts';
 export const EMPTY_PREVIEW_BOOKMARKS:QuickLinks={canManageShared:false,items:[]};
 export function readPreviewBookmarks(raw:string|null):QuickLinks{
  if(!raw)return EMPTY_PREVIEW_BOOKMARKS;

@@ -1,3 +1,9 @@
+# CURRENT — CT37 sidebar greeting and CT36 regression repairs (2026-12-05)
+
+Review-only: profile card greets the first token of the private staff display name (fallback internal account name), localized Hi/Hola; replaces email with server-provided localized assigned role labels, with legacy author/editor or generic staff fallback. Full account menu name, avatar, collapse behavior and permissions unchanged. CT36 CI exposed missing Solar List export, stale 16rem sidebar assertion and native Node ESM extensionless bookmark imports; corrected with existing Solar three-line glyph alias, CT34 width assertions and explicit .ts imports. Added CT37 label and source regressions. Exact successor CI and authenticated visual verification pending. No hosted database, production, font or permission changes.
+
+---
+
 # CURRENT — CT36 Solar icon system (2026-12-05)
 
 Review-only: 82 named Solar Linear glyph adapters from 480 Design via Iconify, vendored SVG geometry, CC BY 4.0 attribution in public credits and footer. Ads uses Solar megaphone; Page Editor uses Solar notebook. Applied to 34 primary component files including newsroom navigation/topbar/dashboard/Stories, public header/nav, article controls, account shell, media library header/card/menu/search, page editor topbar and auth forms. Custom uploaded artwork/logos unchanged; remaining secondary modules, specialized editor formatting and generic UI primitives retain existing icons pending wider migration. No dependency or lockfile changes, no remote icon fetch at runtime. Exact CI and visual acceptance pending; no production, database or permission changes.

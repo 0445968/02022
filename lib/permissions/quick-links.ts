@@ -1,4 +1,4 @@
-import {DRAFT_UUID} from './assigned-draft-contract';
+import {DRAFT_UUID} from './assigned-draft-contract.ts';
 export type QuickLink={id:string;name:string;url:string;logo:string|null;scope:'personal'|'shared';revision:number};
 export type QuickLinks={canManageShared:boolean;items:QuickLink[]};
 export type QuickLinkCommand=QuickLink&{action:'create'|'update'|'delete'};
