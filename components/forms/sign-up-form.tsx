@@ -19,9 +19,10 @@ interface SignUpFormProps {
   dict: Dictionary;
   locale: Locale;
   avatarV2?: boolean;
+  customAvatar?: boolean;
 }
 
-export function SignUpForm({ dict, locale, avatarV2=false }: SignUpFormProps) {
+export function SignUpForm({ dict, locale, avatarV2=false, customAvatar=false }: SignUpFormProps) {
   const [avatar,setAvatar]=useState<AvatarChoice>('initials');
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -181,7 +182,7 @@ export function SignUpForm({ dict, locale, avatarV2=false }: SignUpFormProps) {
         )}
       </div>
 
-      {avatarV2&&<><ReaderAvatarPicker value={avatar} onChange={setAvatar} locale={locale} disabled={isSubmitting}/><p className="text-xs text-muted-foreground">{locale==='es'?'Puedes subir una foto desde tu perfil después de verificar tu cuenta. Las fotos requieren aprobación.':'You can upload your own picture from your profile after verifying your account. Custom pictures require approval.'}</p></>}
+      {avatarV2&&<><ReaderAvatarPicker value={avatar} onChange={setAvatar} locale={locale} disabled={isSubmitting}/>{customAvatar&&<p className="text-xs text-muted-foreground">{locale==='es'?'Puedes subir una foto desde tu perfil después de verificar tu cuenta. Las fotos requieren aprobación.':'You can upload your own picture from your profile after verifying your account. Custom pictures require approval.'}</p>}</>}
       <button
         type="submit"
         disabled={isSubmitting}

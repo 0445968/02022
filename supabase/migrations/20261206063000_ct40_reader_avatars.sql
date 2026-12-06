@@ -53,9 +53,9 @@ begin
  select jsonb_build_object('id',r.id,'status',r.status,'createdAt',r.created_at,'reviewedAt',r.reviewed_at) into result from newsroom_private.reader_avatar_requests r where account_id=(select auth.uid()) order by created_at desc,id desc limit 1;
  return coalesce(result,'null'::jsonb);
 end;$fn$;
--- Validate the PNG container at the database boundary as well as the API.
--- Fixed 256px square, max 300KB. Browser canvas removes original metadata;
--- this check does not rely on a claimed filename or MIME type.
+-- Accept a canonical, fixed 256px RGB/RGBA PNG container, max 300KB.
+-- API verifies CRC, bounded inflate and strips metadata; SQL rejects ancillary
+-- chunks and extra trailing bytes even if a caller bypasses the API.
 create function newsroom_private.reader_avatar_submit(p_payload text)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
 declare actor uuid:=(select auth.uid()); image_bytes bytea; new_id uuid;
@@ -63,7 +63,8 @@ begin
  if not newsroom_private.reader_account_allowed() then raise exception 'Account unavailable' using errcode='42501';end if;
  if p_payload is null or length(p_payload)>400000 or p_payload !~ '^[A-Za-z0-9+/]+={0,2}$' then raise exception 'Invalid picture' using errcode='22023';end if;
  image_bytes:=decode(p_payload,'base64');
- if octet_length(image_bytes) not between 64 and 300000 or substring(image_bytes from 1 for 24)<>decode('89504e470d0a1a0a0000000d494844520000010000000100','hex') then raise exception 'Invalid PNG' using errcode='22023';end if;
+ if octet_length(image_bytes) not between 64 and 300000 then raise exception 'Invalid PNG' using errcode='22023';end if;
+ if substring(image_bytes from 1 for 33) not in (decode('89504e470d0a1a0a0000000d4948445200000100000001000802000000d3103f31','hex'),decode('89504e470d0a1a0a0000000d49484452000001000000010008060000005c72a866','hex')) or substring(image_bytes from 38 for 4)<>decode('49444154','hex') or substring(image_bytes from octet_length(image_bytes)-11 for 12)<>decode('0000000049454e44ae426082','hex') or octet_length(image_bytes)-57<>(get_byte(image_bytes,33)::bigint*16777216+get_byte(image_bytes,34)*65536+get_byte(image_bytes,35)*256+get_byte(image_bytes,36)) then raise exception 'Invalid PNG container' using errcode='22023';end if;
  perform 1 from public.profiles where id=actor for update;
  if (select count(*) from newsroom_private.reader_avatar_requests where account_id=actor and created_at>clock_timestamp()-interval '24 hours')>=3 then raise exception 'Upload limit' using errcode='40001';end if;
  update newsroom_private.reader_avatar_requests set status='superseded',payload=null where account_id=actor and status='pending';
