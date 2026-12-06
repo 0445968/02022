@@ -503,6 +503,7 @@ export function RichTextEditor({
 
         {editable&&<StoryEditorToolbar
           allowMedia={allowMedia}
+          locale={locale}
           editor={ed}
           dict={dict}
           onSetLink={setLink}

@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
+import {MoreHorizontal} from 'lucide-react';
 import {
   useState,
 } from 'react';
@@ -12,7 +15,6 @@ import {
   RotateCcw,
   Save,
   Send,
-  X,
 } from '@/components/icons/solar-icons';
 
 import type {
@@ -135,6 +137,7 @@ export function StoryEditorHeader({
     revertDialogOpen,
     setRevertDialogOpen,
   ] = useState(false);
+  const [archiveDialogOpen,setArchiveDialogOpen]=useState(false);
 
   const saveStateLabel:
     Record<
@@ -329,9 +332,12 @@ export function StoryEditorHeader({
             }
           </span>
 
-          {translationHref&&<Link href={translationHref} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-2 text-xs font-semibold hover:bg-surface-muted">{locale==='es'?'Traducciones':'Translations'}</Link>}
-          {pollPlacementHref&&<Link href={pollPlacementHref} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-2 text-xs font-semibold hover:bg-surface-muted">{locale==='es'?'Encuestas':'Polls'}</Link>}
-          {assignmentHref&&<Link href={assignmentHref} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-2 text-xs font-semibold hover:bg-surface-muted">{locale==='es'?'Asignaciones':'Assignments'}</Link>}
+          {(translationHref||pollPlacementHref||assignmentHref)&&<DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild><button type="button" aria-label={locale==='es'?'Más herramientas':'More tools'} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-white text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal size={18}/></button></DropdownMenu.Trigger>
+            <DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={6} collisionPadding={8} className="z-[100] min-w-[160px] rounded-lg border border-border bg-white p-1 shadow-lg">
+            {[[translationHref,locale==='es'?'Traducciones':'Translations'],[pollPlacementHref,locale==='es'?'Encuestas':'Polls'],[assignmentHref,locale==='es'?'Asignaciones':'Assignments']].map(([href,label])=>href&&<DropdownMenu.Item key={href} asChild><Link href={href} target="_blank" rel="noopener noreferrer" className="block cursor-pointer rounded-md px-3 py-2 text-xs outline-none hover:bg-surface-muted focus:bg-surface-muted">{label}</Link></DropdownMenu.Item>)}
+            </DropdownMenu.Content></DropdownMenu.Portal>
+          </DropdownMenu.Root>}
           {reviewEnabled&&onOpenReview&&(!isPublishedStory||hasPendingRevision||saveState==='unsaved')&&<button type="button" onClick={onOpenReview} disabled={isSaving} className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-2 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50">{locale==='es'?'Revisión y comentarios':'Review & feedback'}</button>}
           {/* Preview */}
           <button
@@ -677,7 +683,7 @@ export function StoryEditorHeader({
               <button
                 type="button"
                 onClick={
-                  onArchive
+                  ()=>setArchiveDialogOpen(true)
                 }
                 disabled={
                   isSaving
@@ -721,209 +727,12 @@ export function StoryEditorHeader({
         </div>
       </div>
 
-      {/* Revert confirmation dialog */}
-      {revertDialogOpen && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-[100]
-            flex
-            items-center
-            justify-center
-            p-4
-          "
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="revert-changes-title"
-        >
-          <button
-            type="button"
-            className="
-              absolute
-              inset-0
-              bg-deep/55
-            "
-            aria-label={
-              locale === 'es'
-                ? 'Cerrar'
-                : 'Close'
-            }
-            onClick={() =>
-              setRevertDialogOpen(
-                false
-              )
-            }
-          />
-
-          <div
-            className="
-              relative
-              z-10
-              w-full
-              max-w-md
-              rounded-xl
-              border
-              border-border
-              bg-white
-              shadow-2xl
-            "
-          >
-            <div
-              className="
-                flex
-                items-start
-                justify-between
-                gap-4
-                border-b
-                border-border
-                px-5
-                py-4
-              "
-            >
-              <div>
-                <h2
-                  id="revert-changes-title"
-                  className="
-                    text-base
-                    font-semibold
-                    text-foreground
-                  "
-                >
-                  {
-                    revertTitle
-                  }
-                </h2>
-
-                <p
-                  className="
-                    mt-1.5
-                    text-sm
-                    leading-6
-                    text-muted-foreground
-                  "
-                >
-                  {
-                    revertDescription
-                  }
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setRevertDialogOpen(
-                    false
-                  )
-                }
-                className="
-                  inline-flex
-                  h-8
-                  w-8
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-lg
-                  text-muted-foreground
-                  transition-colors
-                  hover:bg-surface-muted
-                  hover:text-foreground
-                  focus-visible:outline-none
-                  focus-visible:ring-2
-                  focus-visible:ring-ring
-                "
-                aria-label={
-                  locale === 'es'
-                    ? 'Cerrar'
-                    : 'Close'
-                }
-              >
-                <X
-                  className="h-4 w-4"
-                  aria-hidden
-                />
-              </button>
-            </div>
-
-            <div
-              className="
-                flex
-                items-center
-                justify-end
-                gap-2
-                px-5
-                py-4
-              "
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setRevertDialogOpen(
-                    false
-                  )
-                }
-                className="
-                  inline-flex
-                  h-9
-                  items-center
-                  justify-center
-                  rounded-lg
-                  border
-                  border-border
-                  bg-white
-                  px-4
-                  text-sm
-                  font-semibold
-                  text-foreground
-                  transition-colors
-                  hover:bg-surface-muted
-                  focus-visible:outline-none
-                  focus-visible:ring-2
-                  focus-visible:ring-ring
-                "
-              >
-                {locale === 'es'
-                  ? 'Cancelar'
-                  : 'Cancel'}
-              </button>
-
-              <button
-                type="button"
-                onClick={
-                  confirmRevert
-                }
-                className="
-                  inline-flex
-                  h-9
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-lg
-                  bg-breaking
-                  px-4
-                  text-sm
-                  font-semibold
-                  text-white
-                  transition-colors
-                  hover:bg-breaking/90
-                  focus-visible:outline-none
-                  focus-visible:ring-2
-                  focus-visible:ring-breaking/30
-                "
-              >
-                <RotateCcw
-                  className="h-4 w-4"
-                  aria-hidden
-                />
-
-                {
-                  revertChangesLabel
-                }
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmStoryAction open={revertDialogOpen} onOpenChange={setRevertDialogOpen} locale={locale} title={revertTitle} description={revertDescription} action={revertChangesLabel} onConfirm={confirmRevert} disabled={isSaving}/>
+      <ConfirmStoryAction open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen} locale={locale} title={locale==='es'?'¿Archivar artículo?':'Archive story?'} description={locale==='es'?'El artículo se archivará y dejará de estar disponible al público.':'The story will be archived and will no longer be publicly available.'} action={dict.story.archive} onConfirm={()=>{setArchiveDialogOpen(false);onArchive();}} disabled={isSaving}/>
     </>
   );
+}
+function ConfirmStoryAction({open,onOpenChange,locale,title,description,action,onConfirm,disabled}:{open:boolean;onOpenChange:(value:boolean)=>void;locale:'en'|'es';title:string;description:string;action:string;onConfirm:()=>void;disabled:boolean}){
+ const es=locale==='es';
+ return <AlertDialog.Root open={open} onOpenChange={onOpenChange}><AlertDialog.Portal><AlertDialog.Overlay className="fixed inset-0 z-[110] bg-deep/55"/><AlertDialog.Content className="fixed left-1/2 top-1/2 z-[111] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-xl border border-border bg-white p-5 shadow-xl"><AlertDialog.Title className="text-base font-semibold text-deep">{title}</AlertDialog.Title><AlertDialog.Description className="text-sm leading-relaxed text-muted-foreground">{description}</AlertDialog.Description><div className="flex flex-wrap justify-end gap-2"><AlertDialog.Cancel asChild><button type="button" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{es?'Cancelar':'Cancel'}</button></AlertDialog.Cancel><AlertDialog.Action asChild><button type="button" disabled={disabled} onClick={onConfirm} className="rounded-lg bg-breaking px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">{action}</button></AlertDialog.Action></div></AlertDialog.Content></AlertDialog.Portal></AlertDialog.Root>;
 }

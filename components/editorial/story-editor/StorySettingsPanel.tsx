@@ -1767,6 +1767,7 @@ export function StorySettingsPanel({
         }
       >
         <StoryVersionHistory
+          locale={locale}
           dict={dict}
           versions={versions}
           canRestore={
