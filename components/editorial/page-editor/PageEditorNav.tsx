@@ -47,6 +47,7 @@ export function PageEditorNav({
           min-w-0
           gap-1
           overflow-x-auto
+          py-1.5
         "
       >
         {pages.map(
@@ -74,17 +75,17 @@ export function PageEditorNav({
                   flex
                   shrink-0
                   items-center
-                  gap-3
-                  border-b-2
+                  gap-2
+                  rounded-md
                   px-3
-                  py-1.5
+                  py-2
                   text-left
                   transition-colors
 
                   ${
                     active
-                      ? 'border-primary text-deep'
-                      : 'border-transparent text-muted-foreground hover:text-deep'
+                      ? 'bg-deep text-white'
+                      : 'text-muted-foreground hover:bg-surface-muted hover:text-deep'
                   }
                 `}
               >
@@ -137,11 +138,7 @@ export function PageEditorNav({
                   </div>
 
                   <p
-                    className="
-                      mt-0.5
-                      text-[10px]
-                      text-muted-foreground
-                    "
+                    className={'mt-0.5 text-[10px] '+(active?'text-white/80':'text-muted-foreground')}
                   >
                     {
                       page.assignedSlots

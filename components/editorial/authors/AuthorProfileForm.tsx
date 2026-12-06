@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useState,
 } from 'react';
 
@@ -37,6 +38,8 @@ interface AuthorProfileFormProps {
 
   onRemoveHeadshot: () => void;
 
+  onDirtyChange?: (dirty:boolean)=>void;
+  onSavingChange?: (saving:boolean)=>void;
   onSave: (
     values: AuthorProfileFormValues
   ) => Promise<void> | void;
@@ -62,6 +65,8 @@ export function AuthorProfileForm({
   headshot,
   onChooseHeadshot,
   onRemoveHeadshot,
+  onDirtyChange,
+  onSavingChange,
   onSave,
 }: AuthorProfileFormProps) {
   const t=(en:string,es:string)=>locale==='es'?es:en;
@@ -145,10 +150,13 @@ export function AuthorProfileForm({
     currentHeadshotId !==
       originalHeadshotId;
 
+  useEffect(()=>{onDirtyChange?.(hasChanges);},[hasChanges,onDirtyChange]);
+  useEffect(()=>{onSavingChange?.(saving);},[saving,onSavingChange]);
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
+    if(saving||!hasChanges)return;
 
     const trimmedName =
       bylineName.trim();
@@ -734,7 +742,8 @@ export function AuthorProfileForm({
             : t('Save changes','Guardar cambios')}
         </button>
 
-        {saved && (
+        {hasChanges&&!saving&&<span role="status" className="text-xs text-muted-foreground">{t('Unsaved changes','Cambios sin guardar')}</span>}
+        {saved && !hasChanges && (
           <span role="status" aria-live="polite"
             className="
               font-interface

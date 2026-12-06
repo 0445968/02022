@@ -101,7 +101,8 @@ export function PageEditorTopBar({
             <h1
               className="
                 truncate
-                text-sm
+                font-headline
+                text-xl
                 font-bold
                 text-deep
               "
@@ -111,7 +112,7 @@ export function PageEditorTopBar({
                 : 'Page Editor'}
             </h1>
 
-            <p
+            <p role="status" aria-live="polite"
               className="
                 text-[11px]
                 text-muted-foreground

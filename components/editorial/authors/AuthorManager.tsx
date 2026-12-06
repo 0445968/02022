@@ -56,6 +56,7 @@ export function AuthorManager({
   locale='en',
 }: AuthorManagerProps) {
   const t=(en:string,es:string)=>locale==='es'?es:en;
+  const [authorDirty,setAuthorDirty]=useState(false),[authorSaving,setAuthorSaving]=useState(false);
   const [statusFilter,setStatusFilter]=useState<'all'|'active'|'former'|'hidden'>('all');
   const [
     authorList,
@@ -160,6 +161,9 @@ export function AuthorManager({
   function handleSelectAuthor(
     authorId: string
   ) {
+    if(authorSaving||authorId===selectedAuthorId)return;
+    if(authorDirty&&!window.confirm(t('Discard unsaved changes to this author?','¿Descartar los cambios sin guardar de este autor?')))return;
+    setAuthorDirty(false);
     setSelectedAuthorId(
       authorId
     );
@@ -418,6 +422,7 @@ export function AuthorManager({
                           author.id
                         }
                         type="button"
+                        disabled={authorSaving}
                         aria-pressed={selected}
                         onClick={() =>
                           handleSelectAuthor(
@@ -656,6 +661,9 @@ export function AuthorManager({
 
               <div className="pt-3">
                 <AuthorProfileForm
+                  key={selectedAuthor.id}
+                  onDirtyChange={setAuthorDirty}
+                  onSavingChange={setAuthorSaving}
                   locale={locale}
                   author={
                     selectedAuthor
