@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import {TrendingUp} from 'lucide-react';
+import {LayoutDashboard,List,Grid2X2} from '@/components/icons/solar-icons';
+import {storyDashboardView,storyDashboardWeek} from '@/lib/permissions/story-dashboard-contract';
+import {StoryPerformanceDashboard} from '@/components/editorial/stories/StoryPerformanceDashboard';
 import {staffOnboardingEnabled,readStaffOnboarding} from '@/lib/services/staff-onboarding';
 import {isStoryType,storyTypesEnabled} from '@/lib/permissions/story-types';
 import {canEnterEditorialCalendar,readStoryPublicationQueue} from '@/lib/services/editorial-calendar';
@@ -11,8 +13,7 @@ import { defaultLocale } from '@/lib/i18n/config';
 import { listStories } from '@/lib/services/stories';
 import { getCategories } from '@/lib/services/taxonomy';
 import { getAuthors } from '@/lib/services/staff';
-import {TrendingArticles} from '@/components/editorial/dashboard/TrendingArticles';
-import {readNewsroomAnalytics} from '@/lib/services/newsroom-analytics';
+import {readStoryAudienceAnalytics} from '@/lib/services/newsroom-analytics';
 import {dashboardReviewDemo} from '@/lib/permissions/dashboard-review-demo';
 import { StoriesDashboard } from '@/components/editorial/stories-dashboard';
 import type { StoryStatus, StoryLanguage, IslandScope, AccessLevel } from '@/lib/db/database.types';
@@ -21,6 +22,7 @@ interface PageProps {
   searchParams: Promise<{
     page?: string;
     view?: string;
+    week?: string;
     mode?: string;
     search?: string;
     status?: string;
@@ -48,17 +50,16 @@ export default async function StoriesPage(props: PageProps) {
   const onboarding=access&&staffOnboardingEnabled()?await readStaffOnboarding().catch(()=>null):null;
   const canSwitch=!!onboarding?.roles.some(r=>r.key==='owner')&&process.env.CT_OWNER_LAUNCH_MODE!=='true';
   const mode=canSwitch&&searchParams.mode==='personal'?'personal':'team';
-  const showTrending=canSwitch&&mode==='team';
-  const trendingView=showTrending&&searchParams.view==='trending';
+  const canDashboard=canSwitch&&mode==='team';
+  const view=storyDashboardView(searchParams.view,canDashboard),week=storyDashboardWeek(searchParams.week);
   const listParams=new URLSearchParams();for(const key of ['page','mode','search','status','language','author','category','island','sort','access','storyType'] as const){const value=searchParams[key];if(typeof value==='string'&&value)listParams.set(key,value);}
-  const listHref='/newsroom/stories'+(listParams.size?'?'+listParams.toString():'');
-  const trendingParams=new URLSearchParams(listParams);trendingParams.set('view','trending');const trendingHref='/newsroom/stories?'+trendingParams.toString();
-  const es=locale==='es';
-  const views=showTrending?<nav aria-label={es?'Vistas de artículos':'Story views'} className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-white p-1"><Link prefetch={false} scroll={false} href={listHref} aria-current={!trendingView?'page':undefined} className={'rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(!trendingView?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}>{es?'Artículos':'Stories'}</Link><Link prefetch={false} scroll={false} href={trendingHref} aria-current={trendingView?'page':undefined} className={'inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(trendingView?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}><TrendingUp size={15} aria-hidden/>{es?'Populares':'Trending'}</Link></nav>:null;
-  if(trendingView){
-    const trending=await readNewsroomAnalytics();
+  const es=locale==='es',viewOptions=[{key:'dashboard',label:es?'Panel':'Dashboard',Icon:LayoutDashboard},{key:'list',label:es?'Lista':'List',Icon:List},{key:'cards',label:es?'Tarjetas':'Cards',Icon:Grid2X2}] as const;
+  const views=<nav aria-label={es?'Vistas de artículos':'Story views'} className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-white p-1">{viewOptions.filter(v=>v.key!=='dashboard'||canDashboard).map(({key,label,Icon})=>{const q=new URLSearchParams(listParams);if(key!=='list')q.set('view',key);return <Link key={key} prefetch={false} scroll={false} href={'/newsroom/stories'+(q.size?'?'+q.toString():'')} aria-current={view===key?'page':undefined} className={'inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(view===key?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}><Icon size={15} aria-hidden/>{label}</Link>;})}</nav>;
+  if(view==='dashboard'){
+    const [analytics,canSchedule]=await Promise.all([readStoryAudienceAnalytics(week),canEnterEditorialCalendar()]);
     const demo=dashboardReviewDemo(canSwitch,false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
-    return <div className="w-full min-w-0 px-3 py-4 sm:px-5"><header className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"><div><h1 className="ct-widget-heading font-headline text-2xl font-bold">{dict.stories.title}</h1><p className="mt-1 text-sm text-muted-foreground">{es?'Artículos públicos más leídos en los últimos 30 días.':'Most-read public articles over the last 30 days.'}</p></div>{views}</header><TrendingArticles locale={locale} articles={trending?.trending??null} demo={demo} expanded/></div>;
+    const q=new URLSearchParams(listParams);q.set('view','dashboard');
+    return <div className="w-full min-w-0 px-3 py-4 sm:px-5"><header className="mb-3 flex flex-wrap items-center justify-between gap-3"><h1 className="ct-widget-heading font-headline text-xl font-bold">{dict.stories.title}</h1>{views}</header><StoryPerformanceDashboard locale={locale} analytics={analytics} demo={demo} week={week} weekHref={q.toString()} canSchedule={canSchedule}/></div>;
   }
 
   const page = Math.min(10000,Math.max(1,parseInt(searchParams.page ?? '1',10)||1));
@@ -104,9 +105,9 @@ export default async function StoriesPage(props: PageProps) {
 
   return (
     <div className="w-full min-w-0 px-3 py-4 sm:px-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="ct-widget-heading font-headline text-2xl font-bold">{dict.stories.title}</h1>
+          <h1 className="ct-widget-heading font-headline text-xl font-bold">{dict.stories.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {storiesResult.total} {dict.common.results}
           </p>
@@ -124,7 +125,7 @@ export default async function StoriesPage(props: PageProps) {
         asOf={new Date().toISOString()}
         publicationQueue={publicationQueue}
         canEdit={!access||access.fullEditor}
-        canCreate={!access||access.createStory}
+        view={view==='cards'?'cards':'list'}
         stories={storiesResult.items}
         page={storiesResult.page}
         totalPages={storiesResult.totalPages}

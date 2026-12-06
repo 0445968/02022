@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import ts from 'typescript';
 const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),c=s=>ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText,u=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const account=await import(u(c(f('lib/permissions/reader-account-contract.ts')).replace("'./assigned-draft-contract'","'"+u(c(f('lib/permissions/assigned-draft-contract.ts')))+"'")));
+const account=await import(u(c(f('lib/permissions/reader-account-contract.ts')).replace("'./assigned-draft-contract'","'"+u(c(f('lib/permissions/assigned-draft-contract.ts')))+"'").replace("'./reader-avatar-presets.ts'","'"+u(c(f('lib/permissions/reader-avatar-presets.ts')))+"'")));
 const content=await import(u(c(f('lib/permissions/public-content-contract.ts'))));
 test('profile input rejects arbitrary actor, role, avatar URL and malformed data',()=>{
  const base={action:'profile',displayName:' Reader ',locale:'es',avatar:'ocean',expectedUpdatedAt:'2026-11-24T12:00:00Z'};

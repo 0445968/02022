@@ -69,9 +69,7 @@ begin
  if p_items is null or jsonb_typeof(p_items)<>'array' then raise exception 'Invalid order' using errcode='22023';end if;
  n:=jsonb_array_length(p_items);
  if n not between 2 and 12 then raise exception 'Invalid order' using errcode='22023';end if;
- if exists(select 1 from jsonb_array_elements(p_items) as x(v) where jsonb_typeof(v)<>'object' or not (v ? 'id' and v ? 'revision') or (v-'id'-'revision')<>'{}'::jsonb or jsonb_typeof(v->'id')<>'string' or jsonb_typeof(v->'revision')<>'number' or coalesce(v->>'id','')!~*'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
- or coalesce(v->>'revision','')!~'^[1-9][0-9]{0,9}
-) then raise exception 'Invalid order item' using errcode='22023';end if;
+ if exists(select 1 from jsonb_array_elements(p_items) as x(v) where jsonb_typeof(v)<>'object' or not (v ? 'id' and v ? 'revision') or (v-'id'-'revision')<>'{}'::jsonb or jsonb_typeof(v->'id')<>'string' or jsonb_typeof(v->'revision')<>'number' or coalesce(v->>'id','')!~*'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or coalesce(v->>'revision','')!~'^[1-9][0-9]{0,9}$') then raise exception 'Invalid order item' using errcode='22023';end if;
  if (select count(distinct (v->>'id')::uuid) from jsonb_array_elements(p_items) as x(v))<>n then raise exception 'Duplicate order item' using errcode='22023';end if;
  if (select count(*) from newsroom_private.quick_links where owner_id is not distinct from target)<>n or (select count(*) from jsonb_array_elements(p_items) as x(v) join newsroom_private.quick_links q on q.id=(v->>'id')::uuid and q.revision::bigint=(v->>'revision')::bigint where q.owner_id is not distinct from target and q.revision<2147483647)<>n then raise exception 'Link order changed' using errcode='40001';end if;
  update newsroom_private.quick_links q set sort_order=(x.ordinality-1)::integer,revision=q.revision+1 from jsonb_array_elements(p_items) with ordinality as x(v,ordinality) where q.id=(x.v->>'id')::uuid and q.owner_id is not distinct from target;

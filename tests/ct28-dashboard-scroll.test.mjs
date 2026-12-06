@@ -5,7 +5,7 @@ const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('dashboard lists use independent scroll areas and bounded record limits',()=>{
  const widgets=f('components/editorial/dashboard/DashboardDesignWidgets.tsx'),trend=f('components/editorial/dashboard/TrendingArticles.tsx'),work=f('components/editorial/dashboard/WorkAssignmentSummary.tsx'),analytics=f('lib/services/newsroom-analytics.ts');
  assert.match(widgets,/slice\(0,20\)/);assert.match(widgets,/20-\(queue\?\.items.length/);assert.match(trend,/slice\(0,10\)/);assert.match(work,/data.items.slice\(0,15\)/);assert.match(analytics,/items.length<10/);
- for(const s of [widgets,trend,work])assert.match(s,/<WidgetScrollArea/);
+ for(const s of [widgets,work])assert.match(s,/<WidgetScrollArea/);assert.match(trend,/expanded\?ExpandedTrendingArea:WidgetScrollArea/);
 });
 test('scrollbars are revealed by scrolling, not hover; cards retain fixed height',()=>{
  const scroll=f('components/editorial/dashboard/WidgetScrollArea.tsx'),css=f('app/globals.css');
