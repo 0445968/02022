@@ -7,11 +7,12 @@ import type {LucideProps,LucideIcon} from 'lucide-react';
 export type {LucideIcon} from 'lucide-react';
 type SolarGlyph={name:string;body:string;width:number;height:number;bold?:string};
 function solar(glyph:SolarGlyph):LucideIcon{
- const Component=forwardRef<SVGSVGElement,LucideProps>(function SolarIcon({size=24,color='currentColor',strokeWidth,absoluteStrokeWidth,fill='none',children: _children,...props},ref){
+ const Component=forwardRef<SVGSVGElement,LucideProps>(function SolarIcon({size=24,color='currentColor',strokeWidth=2,absoluteStrokeWidth,fill='none',children: _children,...props},ref){
   const body=fill!=='none'&&glyph.bold?glyph.bold:glyph.body;
-  const weight=strokeWidth===undefined?undefined:absoluteStrokeWidth&&typeof size==='number'?Number(strokeWidth)*24/size:strokeWidth;
+  // Solar Linear ships at 1.5 viewBox units; use a stronger UI weight at compact sizes.
+  const weight=absoluteStrokeWidth&&typeof size==='number'?Number(strokeWidth)*24/size:strokeWidth;
   const markup=typeof weight==='number'&&Number.isFinite(weight)?body.replace(/stroke-width="[^"]+"/g,'stroke-width="'+weight+'"'):body;
-  return <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={`0 0 ${glyph.width} ${glyph.height}`} fill="none" color={color} aria-hidden={props['aria-label']?undefined:true} data-solar-icon={glyph.name} {...props} dangerouslySetInnerHTML={{__html:markup}}/>;
+  return <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={`0 0 ${glyph.width} ${glyph.height}`} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="none" color={color} aria-hidden={props['aria-label']?undefined:true} data-solar-icon={glyph.name} {...props} dangerouslySetInnerHTML={{__html:markup}}/>;
  });
  Component.displayName='Solar:'+glyph.name;
  return Component;
