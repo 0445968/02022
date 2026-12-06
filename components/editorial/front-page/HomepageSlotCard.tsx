@@ -74,7 +74,7 @@ export function HomepageSlotCard({
 
   return (
     <>
-      <article
+      <article data-homepage-slot-filled={Boolean(story)}
         className={`
           flex
           min-w-0
@@ -87,8 +87,8 @@ export function HomepageSlotCard({
           shadow-black/[0.02]
           ${
             compact
-              ? 'min-h-[112px] p-3'
-              : 'min-h-[168px] p-4'
+              ? 'min-h-[104px] p-2.5'
+              : 'min-h-[148px] p-3'
           }
         `}
       >
@@ -145,8 +145,10 @@ export function HomepageSlotCard({
                 <div
                   className="
                     flex
-                    h-20
-                    w-28
+                    h-16
+                    w-20
+                    sm:h-20
+                    sm:w-28
                     shrink-0
                     items-center
                     justify-center

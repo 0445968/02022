@@ -179,6 +179,7 @@ function FrontPageWorkspaceNav({
           items-center
           gap-1
           overflow-x-auto
+          py-1.5
           px-3
           sm:px-4
         "
@@ -324,18 +325,18 @@ function WorkspaceTabButton({
       className={`
         relative
         flex
-        min-h-[46px]
+        min-h-[40px]
         shrink-0
         items-center
-        gap-3
-        border-b-2
+        gap-2
+        rounded-lg
         px-3
         text-left
         transition-colors
         ${
           active
-            ? 'border-primary bg-white text-deep'
-            : 'border-transparent text-muted-foreground hover:bg-white/60 hover:text-deep'
+            ? 'bg-deep text-white'
+            : 'text-muted-foreground hover:bg-surface-muted hover:text-deep'
         }
       `}
     >
@@ -367,13 +368,7 @@ function WorkspaceTabButton({
 
         {hasSlotCount && (
           <span
-            className="
-              mt-0.5
-              whitespace-nowrap
-              text-[10px]
-              font-medium
-              text-muted-foreground
-            "
+            className={'mt-0.5 whitespace-nowrap text-[10px] font-medium '+(active?'text-white/80':'text-muted-foreground')}
           >
             {
               assignedSlots
