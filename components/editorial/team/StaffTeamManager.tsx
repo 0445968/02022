@@ -64,6 +64,7 @@ const copy={
 const row='rounded-lg border border-border bg-white';
 const selectClass='w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground';
 const button='inline-flex items-center justify-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50';
+const memberTone:Record<TeamStatus,string>={active:'bg-emerald-50 text-emerald-800',invited:'bg-blue-50 text-blue-800',suspended:'bg-amber-50 text-amber-800',revoked:'bg-surface-muted text-muted-foreground'};
 const statusKeys:TeamStatus[]=['active','invited','suspended','revoked'];
 const opKeys:StaffRoleOperation[]=['grant_role','revoke_role','suspend','reactivate','revoke_membership'];
 function stamp(value:string|null,locale:Locale):string{
@@ -138,7 +139,11 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
     &&validAction&&validRole&&reason.trim().length>=12
     &&reason.length<=500&&confirmed&&!saving;
 
+  function mayLeaveRoleChange(){
+    return !saving&&(!reason.trim()&&!confirmed||window.confirm(locale==='es'?'¿Descartar los cambios de acceso sin guardar?':'Discard the unsaved access change?'));
+  }
   function pick(member:TeamMember){
+    if(current?.id===member.id||!mayLeaveRoleChange())return;
     setSelectedId(member.id);setOp('grant_role');setRole('editor');
     setReason('');setConfirmed(false);setError(null);setSuccess(null);
   }
@@ -164,10 +169,10 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
   }
 
   return <div id="ct-team-directory" aria-busy={loading} className="w-full min-w-0 space-y-3 px-3 py-4 sm:px-5">
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
+    <header className="flex flex-wrap items-center justify-between gap-3 pb-1">
       <div>
-        <h1 className="font-headline text-2xl font-bold text-deep">{t.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t.desc}</p>
+        <h1 className="font-headline text-xl font-bold text-deep">{t.title}</h1>
+        <p className="mt-0.5 text-xs text-muted-foreground">{t.desc}</p>
       </div>
       <button type="button" onClick={()=>void refresh()} className={button} disabled={loading||saving}>
         <RefreshCw className="h-4 w-4"/>{t.refresh}
@@ -179,21 +184,21 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
     {loading&&!data&&<p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}
     {data&&<>
       <nav aria-label={locale==='es'?'Secciones del equipo':'Team sections'} className="sticky top-0 z-20 flex w-full max-w-full min-w-0 gap-1 overflow-x-auto rounded-lg border border-border bg-white p-1 shadow-sm">
-        {([{key:'members',label:t.directory,show:true},{key:'invitations',label:locale==='es'?'Invitaciones del equipo':'Staff invitations',show:showInvitations},{key:'bylines',label:locale==='es'?'Solicitudes de firma':'Byline requests',show:showBylines},{key:'presets',label:t.roles,show:true},{key:'audit',label:t.audit,show:data.canViewAudit}] as const).filter(v=>v.show).map(v=><button type="button" key={v.key} data-team-tab={v.key} aria-pressed={activeTab===v.key} aria-controls={'ct-team-'+v.key} disabled={saving} onClick={()=>setActiveTab(v.key)} className={'shrink-0 rounded-md px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-primary '+(activeTab===v.key?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}>{v.label}</button>)}
+        {([{key:'members',label:t.directory,show:true},{key:'invitations',label:locale==='es'?'Invitaciones del equipo':'Staff invitations',show:showInvitations},{key:'bylines',label:locale==='es'?'Solicitudes de firma':'Byline requests',show:showBylines},{key:'presets',label:t.roles,show:true},{key:'audit',label:t.audit,show:data.canViewAudit}] as const).filter(v=>v.show).map(v=><button type="button" key={v.key} data-team-tab={v.key} aria-pressed={activeTab===v.key} aria-controls={'ct-team-'+v.key} disabled={saving} onClick={()=>{if(activeTab===v.key)return;if(activeTab==='members'&&!mayLeaveRoleChange())return;if(activeTab==='members'){setReason('');setConfirmed(false);}setActiveTab(v.key);}} className={'shrink-0 rounded-md px-3 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-primary '+(activeTab===v.key?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}>{v.label}</button>)}
       </nav>
       <div id="ct-team-members" hidden={activeTab!=='members'} className={activeTab==='members'?'min-w-0 space-y-3':'hidden'}>
-      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className={row+' p-4'}><p className="text-xs text-muted-foreground">{t.directory}</p>
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className={row+' p-3'}><p className="text-xs text-muted-foreground">{t.directory}</p>
           <p className="mt-1 text-2xl font-bold text-deep">{data.totalMembers}</p></div>
-        <div className={row+' p-4'}><p className="text-xs text-muted-foreground">{t.activePage}</p>
+        <div className={row+' p-3'}><p className="text-xs text-muted-foreground">{t.activePage}</p>
           <p className="mt-1 text-2xl font-bold text-deep">{data.members.filter(m=>m.status==='active').length}</p></div>
-        <div className={row+' p-4'}><p className="text-xs text-muted-foreground">{t.roles}</p>
+        <div className={row+' p-3'}><p className="text-xs text-muted-foreground">{t.roles}</p>
           <p className="mt-1 text-2xl font-bold text-deep">{data.presets.length}</p></div>
       </div>
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <section className={row+' min-w-0 p-4'} aria-label={t.directory}>
-          <div className="mb-4 flex items-center gap-2"><Users className="h-4 w-4 text-primary"/>
-            <h2 className="text-base font-semibold text-deep">{t.directory}</h2></div>
+        <section className={row+' min-w-0 p-3'} aria-label={t.directory}>
+          <div className="mb-3 flex items-center gap-2"><Users className="h-4 w-4 text-primary"/>
+            <h2 className="text-base font-semibold text-deep">{t.directory}</h2><span className="ml-auto text-xs tabular-nums text-muted-foreground">{members.length} / {data.members.length}</span></div>
           <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <label className="relative">
               <span className="sr-only">{t.search}</span>
@@ -203,8 +208,8 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
             </label>
             <label>
               <span className="sr-only">{t.filter}</span>
-              <select aria-label={t.filter} className={selectClass} value={filter}
-                onChange={e=>{setFilter(e.target.value as 'all'|TeamStatus);setPage(0);setAuditPage(0);setSelectedId(null);setAuditFilter('all');}}>
+              <select aria-label={t.filter} className={selectClass} value={filter} disabled={saving}
+                onChange={e=>{if(!mayLeaveRoleChange())return;setReason('');setConfirmed(false);setFilter(e.target.value as 'all'|TeamStatus);setPage(0);setAuditPage(0);setSelectedId(null);setAuditFilter('all');}}>
                 <option value="all">{t.all}</option>
                 {statusKeys.map(s=><option key={s} value={s}>{t[s]}</option>)}
               </select>
@@ -214,8 +219,8 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
           {data.members.length>0&&members.length===0&&<p className="text-sm text-muted-foreground">{t.noResult}</p>}
           <ul className="space-y-2">
             {members.map(member=><li key={member.id}>
-              <button type="button" onClick={()=>pick(member)} aria-pressed={current?.id===member.id}
-                className={'flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors '
+              <button type="button" onClick={()=>pick(member)} disabled={saving} aria-pressed={current?.id===member.id}
+                className={'flex w-full items-center justify-between gap-2 rounded-lg border p-2.5 text-left transition-colors '
                   +(current?.id===member.id?'border-deep bg-surface-muted':'border-border hover:bg-surface-muted')}>
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-muted text-xs font-semibold text-deep" aria-hidden>{member.name.split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join('')}{member.avatarUrl&&<img src={member.avatarUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 h-full w-full rounded-full object-cover" onError={e=>{e.currentTarget.style.display='none';}}/>}</span>
@@ -227,29 +232,29 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
                   </p></div>
                 </div>
                 <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                  {t[member.status]}<ChevronRight className="h-4 w-4"/>
+                  <span className={'rounded-full px-2 py-0.5 font-medium '+memberTone[member.status]}>{t[member.status]}</span><ChevronRight className="h-4 w-4"/>
                 </span>
               </button>
             </li>)}
           </ul>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
-              {data.totalMembers>data.pageSize?t.limited:t.directory}
+              {t.limited}
             </p>
             <div className="flex items-center gap-2">
-              <button type="button" className={button} disabled={loading||page===0}
-                onClick={()=>{setPage(value=>Math.max(0,value-1));setSelectedId(null);setAuditFilter('all');}}>
+              <button type="button" className={button} disabled={loading||saving||page===0}
+                onClick={()=>{if(!mayLeaveRoleChange())return;setReason('');setConfirmed(false);setPage(value=>Math.max(0,value-1));setSelectedId(null);setAuditFilter('all');}}>
                 {t.previous}
               </button>
               <span className="text-xs text-muted-foreground">{t.page} {page+1}</span>
-              <button type="button" className={button} disabled={loading||!data.hasMoreMembers}
-                onClick={()=>{setPage(value=>value+1);setSelectedId(null);setAuditFilter('all');}}>
+              <button type="button" className={button} disabled={loading||saving||!data.hasMoreMembers}
+                onClick={()=>{if(!mayLeaveRoleChange())return;setReason('');setConfirmed(false);setPage(value=>value+1);setSelectedId(null);setAuditFilter('all');}}>
                 {t.next}
               </button>
             </div>
           </div>
         </section>
-        <section className={row+' min-w-0 break-words p-4'} aria-label={t.manage}>
+        <section className={row+' min-w-0 break-words p-3'} aria-label={t.manage}>
           {!current?<p className="text-sm text-muted-foreground">{t.select}</p>:<>
             <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
               <div><h2 className="font-headline text-lg font-semibold text-deep">{current.name}</h2>

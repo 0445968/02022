@@ -1291,3 +1291,11 @@ CT53 review-only: CT52 exact 44/44 successful. Editorial management refinements:
 
 ## CT54 — community management refinement
 CT54 review-only: CT53 latest observed 39/44 successful, five running, no failures. Community management compact headers and moderation cards, status tones, selected detail styling and integrated permission-gated profile-pictures link; article-based comment totals retained. Reports adds current-page search without changing report decisions or revision/audit guards. Avatar queue responsive grid, preview loading/failure feedback, approval still requires successful preview and reason; cancel review and guard switching unsaved reasons. Polls adds page-scoped text/status filters, status pills and result percentage bars only when authorized aggregate counts already returned; no public voting or result release changes. Tests added; exact CT54 CI and visual review pending. No changes to approved shell, production, hosted DB or feature flags. Next staff administration. Scheduler activation, syndication, live analytics, persistent view preferences, private media optimizer parity remain outstanding.
+
+
+## CT55 staff administration refinement (2026-12-06)
+
+CT55 review-only: exact CT54 6a144426f483704906dddccd9610ddeea0f6c8fd verified 44/44 successful. Compact Team header and member cards, page-visible member count and semantic status pills; protect pending role-change reason/confirmation when selecting another member, changing page/status or leaving Members, disable selection and pagination during save. Invitation and byline directories have explicit current-page status filters, counts and status pills; confirm before replacing pending invitation edits or displayed one-time code, and before abandoning byline review. No changes to authorization, API contracts, audit reason/confirmation, role presets, SQL, provider activation, approved shell or production. Exact CT55 CI and hosted visual acceptance pending. Next: reader account portal/public UI; further role inspector and preset UX review, scheduler activation, syndication, live analytics, durable view preferences and private optimizer parity remain outstanding.
+
+---
+
