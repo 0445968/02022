@@ -1,3 +1,9 @@
+# CURRENT — CT42 activity inbox artwork (2026-12-06)
+
+CT42: replace only Activity Inbox artwork in Quick Access Rail with supplied time-management.png, optimized to 56px for 28px display; original Messages icon and existing navigation/visibility rules unchanged. No production or database changes. Preview and browser verification pending.
+
+---
+
 # CURRENT — CT41 larger full-bleed bookmarks and saved ordering (2026-12-06)
 
 CT41 review branch: bookmark tiles and overflow/manage controls 44×44 px, 4px corners, no border/padding on artwork, object-cover fills tile. PNG input up to 5 MiB / 4096px per edge; center-cropped to 128px and re-encoded, bounded 100,000-character stored PNG. Existing images remain usable. Bookmark dialog now includes full lists for persistent and browser-local modes; drag handle and up/down controls save complete order immediately, with revisions and scoped permissions; shared first, personal second, reordering within each group only. Review fallback persists in same browser/origin per user; persistent SQL candidate updated (not deployed), global lock and atomic revision checks. Existing installed copies of CT18 candidate, if any, require separate upgrade before persistent use; do not replay create-table script. Source tests added, exact CI and authenticated browser testing pending. No production, hosted database or environment changes.
