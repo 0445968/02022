@@ -1161,8 +1161,8 @@ try{
        const settings=page.getByRole('button',{name:'Profile settings',exact:true});
        await settings.click();check('CT21 settings opens mini menu without navigation',await page.getByRole('link',{name:'Profile and preferences',exact:true}).isVisible()&&new URL(page.url()).pathname==='/newsroom');
        const pop=page.locator('[data-newsroom-utility-menu]');await pop.waitFor({state:'visible'});
-       const menuBounds=await page.evaluate(()=>({bottom:document.getElementById('newsroom-top-bar').getBoundingClientRect().bottom,top:document.querySelector('[data-newsroom-utility-menu]').getBoundingClientRect().top}));
-       check('CT21-B utility menu begins below entire header',Math.abs(menuBounds.top-menuBounds.bottom)<=3);
+       const menuBounds=await settings.evaluate(trigger=>{const anchor=trigger.getBoundingClientRect(),menu=document.querySelector('[data-newsroom-utility-menu]').getBoundingClientRect();return {bottom:anchor.bottom,top:menu.top,right:menu.right,left:menu.left,anchorRight:anchor.right,width:window.innerWidth};});
+       check('CT34 utility menu anchors to its own trigger with bounded gap and viewport fit',menuBounds.top>=menuBounds.bottom-2&&menuBounds.top<=menuBounds.bottom+12&&Math.abs(menuBounds.right-menuBounds.anchorRight)<=12&&menuBounds.left>=0&&menuBounds.right<=menuBounds.width);
        await page.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
        const bell=page.getByRole('button',{name:'Notifications',exact:true});
        const [settingsRect,bellRect]=await Promise.all([settings.boundingBox(),bell.boundingBox()]);

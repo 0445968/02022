@@ -236,11 +236,12 @@ export function StorySettingsPanel({
   /* ======================================================= */
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="space-y-2.5 p-3" data-story-settings-groups>
       {/* =================================================== */}
       {/* PUBLICATION */}
       {/* =================================================== */}
 
+      <SettingsGroup title={locale==='es'?'Publicación y acceso':'Publishing & access'}/>
       <Section
         title={
           dict.story.publication
@@ -555,6 +556,65 @@ export function StorySettingsPanel({
 
       <Section
         title={
+          dict.story.access
+        }
+      >
+        <select
+          value={
+            accessLevel
+          }
+          onChange={(
+            event
+          ) =>
+            setAccessLevel(
+              event.target
+                .value as AccessLevel
+            )
+          }
+          className="
+            h-9
+            w-full
+            rounded-lg
+            border
+            border-border
+            bg-white
+            px-2
+            text-sm
+            text-foreground
+            focus:border-primary
+            focus-visible:outline-none
+            focus-visible:ring-2
+            focus-visible:ring-ring
+          "
+        >
+          {accessOptions.filter(option=>!ownerLaunch||option==='public'||option===accessLevel).map(
+            (option) => (
+              <option
+                key={option}
+                value={option}
+              >
+                {option ===
+                'public'
+                  ? dict.story
+                      .publicAccess
+                  : option ===
+                      'registered'
+                    ? dict.story
+                        .registeredAccess
+                    : option ===
+                        'subscriber'
+                      ? dict.story
+                          .subscriberAccess
+                      : dict.story
+                          .premiumAccess}
+              </option>
+            )
+          )}
+        </select>
+      </Section>
+      <SettingsGroup title={locale==='es'?'Detalles del artículo':'Article details'}/>
+      <Section
+        title={
           language === 'es'
             ? 'Título corto'
             : 'Short title'
@@ -822,6 +882,7 @@ export function StorySettingsPanel({
       {/* CATEGORIES */}
       {/* =================================================== */}
 
+      <SettingsGroup title={locale==='es'?'Clasificación':'Classification'}/>
       <Section
         title={
           dict.story
@@ -1177,69 +1238,13 @@ export function StorySettingsPanel({
       {/* ACCESS */}
       {/* =================================================== */}
 
-      <Section
-        title={
-          dict.story.access
-        }
-      >
-        <select
-          value={
-            accessLevel
-          }
-          onChange={(
-            event
-          ) =>
-            setAccessLevel(
-              event.target
-                .value as AccessLevel
-            )
-          }
-          className="
-            h-9
-            w-full
-            rounded-lg
-            border
-            border-border
-            bg-white
-            px-2
-            text-sm
-            text-foreground
-            focus:border-primary
-            focus-visible:outline-none
-            focus-visible:ring-2
-            focus-visible:ring-ring
-          "
-        >
-          {accessOptions.filter(option=>!ownerLaunch||option==='public'||option===accessLevel).map(
-            (option) => (
-              <option
-                key={option}
-                value={option}
-              >
-                {option ===
-                'public'
-                  ? dict.story
-                      .publicAccess
-                  : option ===
-                      'registered'
-                    ? dict.story
-                        .registeredAccess
-                    : option ===
-                        'subscriber'
-                      ? dict.story
-                          .subscriberAccess
-                      : dict.story
-                          .premiumAccess}
-              </option>
-            )
-          )}
-        </select>
-      </Section>
+
 
       {/* =================================================== */}
       {/* FEATURED IMAGE */}
       {/* =================================================== */}
 
+      <SettingsGroup title={locale==='es'?'Imagen y descubrimiento':'Media & discovery'}/>
       <Section
         title={
           language === 'es'
@@ -1754,6 +1759,7 @@ export function StorySettingsPanel({
       {/* VERSION HISTORY */}
       {/* =================================================== */}
 
+      <SettingsGroup title={locale==='es'?'Historial':'History'}/>
       <Section
         title={
           dict.story
@@ -1779,42 +1785,15 @@ export function StorySettingsPanel({
 /* SECTION */
 /* ========================================================= */
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children:
-    React.ReactNode;
-}) {
-  return (
-    <div
-      className="
-        rounded-lg
-        border
-        border-border
-        bg-white
-        p-3
-      "
-    >
-      <h3
-        className="
-          mb-3
-          text-[0.6875rem]
-          font-bold
-          uppercase
-          tracking-[0.14em]
-          text-deep
-        "
-      >
-        {title}
-      </h3>
-
-      <div className="space-y-3">
-        {children}
-      </div>
-    </div>
-  );
+function SettingsGroup({title}:{title:string}){
+ return <h2 className="px-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground first:pt-0">{title}</h2>;
+}
+function Section({title,children}:{title:string;children:React.ReactNode}){
+ const [expanded,setExpanded]=useState(true);
+ return <section className="rounded-lg border border-border bg-white">
+  <h3><button type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-deep hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><span>{title}</span><span aria-hidden className={'shrink-0 text-muted-foreground transition-transform '+(expanded?'rotate-90':'')}>›</span></button></h3>
+  <div hidden={!expanded} className="space-y-3 border-t border-border/70 p-3">{children}</div>
+ </section>;
 }
 
 /* ========================================================= */

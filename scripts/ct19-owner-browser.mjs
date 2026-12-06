@@ -97,7 +97,8 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     await sectionOutline.getByRole('button',{name:'Primera sección',exact:true}).waitFor({state:'visible'});
     check('CT22 editor exposes section and subsection from saved content',await sectionOutline.getByRole('button',{name:'Detalles',exact:true}).isVisible()&&await sectionOutline.getByRole('button',{name:'Título de sección',exact:true}).isVisible());
     await sectionOutline.getByRole('button',{name:'Detalles',exact:true}).click();
-    check('CT22 editor outline selects the actual subsection',await page.evaluate(()=>window.getSelection()?.anchorNode?.parentElement?.closest('h3')?.textContent==='Detalles'));
+    await page.waitForFunction(()=>{const anchor=window.getSelection()?.anchorNode;const element=anchor instanceof Element?anchor:anchor?.parentElement;return element?.closest('h3')?.textContent==='Detalles'&&document.activeElement?.classList.contains('tiptap');});
+    check('CT22 editor outline selects the actual subsection',true);
     const revisionEndpoint=appOrigin+'/api/stories/'+story.id+'/revision';
     const revisionState=await context.request.get(revisionEndpoint);
     check('CT19 published editor revision endpoint available',revisionState.ok());

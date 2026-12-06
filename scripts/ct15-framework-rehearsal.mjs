@@ -19,6 +19,7 @@ const out=process.env.CT15_EVIDENCE_DIR;
 assert.ok(out&&out.startsWith(process.env.RUNNER_TEMP+'/'));
 mkdirSync(out,{recursive:true});
 try{
+ stage('Inspect current lockfile advisories',()=>{const p=spawnSync('npm',['audit','--json','--audit-level=high'],{encoding:'utf8'});if(p.error)throw p.error;const data=JSON.parse(p.stdout);const summary=Object.entries(data.vulnerabilities??{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via??[]).map(x=>typeof x==='string'?x:{title:x.title,url:x.url,severity:x.severity,range:x.range})}));writeFileSync(out+'/current-lock-audit.json',JSON.stringify({summary,metadata:data.metadata},null,2));console.log(JSON.stringify(summary));if(data.error||p.status!==0)throw Error('Current lockfile audit requires remediation');},true);
  stage('Prepare candidate dependency manifest',()=>{
   const p=JSON.parse(readFileSync('package.json','utf8'));
   // Native Next SWC is installed by Next; the old manually pinned WASM

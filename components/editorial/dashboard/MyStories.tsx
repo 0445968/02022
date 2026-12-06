@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {requestTimestamp} from '@/lib/services/request-clock';
 import {getCurrentUser} from '@/lib/auth/session';
 import {listStories} from '@/lib/services/stories';
 import {resolveStoryStaffPermissionsOnServer} from '@/lib/permissions/server';
@@ -25,7 +26,7 @@ export async function MyStories({locale,demo=false}:{locale:Locale;demo?:boolean
  const checked=await Promise.all((authored?.items??[]).map(async story=>{try{return (await resolveStoryStaffPermissionsOnServer(story.id,['story.view_all'])).has('story.view_all')?story:null;}catch{return null;}}));
  const stories=checked.filter((s):s is NonNullable<typeof s>=>s!==null);
  const editable=await Promise.all(stories.map(story=>mayMountFullStoryEditor(story.id).catch(()=>false)));
- const asOf=Date.now();
+ const asOf=requestTimestamp();
  const livePath=(story:typeof stories[number])=>story.status==='published'&&story.publishedAt&&Date.parse(story.publishedAt)<=asOf?'/'+story.language+'/article/'+encodeURIComponent(story.slug):null;
  const samples=demo?examples.slice(0,Math.max(0,7-stories.length)):[];
  const status=(value:string)=>{const labels:Record<string,string>={published:t('Live','Publicado'),draft:t('Draft','Borrador'),in_review:t('In review','En revisión'),scheduled:t('Scheduled','Programado'),archived:t('Archived','Archivado')};return labels[value]??t('Unknown','Desconocido');};
