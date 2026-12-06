@@ -10,7 +10,6 @@ import {DRAFT_UUID} from '@/lib/permissions/assigned-draft-contract';
 import {moderationFilter} from '@/lib/permissions/comment-moderation-contract';
 import {DraftHttpError} from '@/lib/permissions/assigned-draft-http';
 import {CommentsWorkspace} from '@/components/editorial/comments/CommentsWorkspace';
-import Link from 'next/link';
 import {canReadAvatarModeration} from '@/lib/services/reader-avatar';
 export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
@@ -57,5 +56,5 @@ export default async function CommentsPage(
    returnReportHref='/newsroom/reports?'+new URLSearchParams({status:'all',storyId:report.report.storyId,reportId}).toString();
  }
  const avatarQueue=await canReadAvatarModeration();
- return <>{avatarQueue&&<div className="px-3 pt-4 sm:px-5"><Link href="/newsroom/comments/profile-pictures" className="inline-flex rounded-md border border-border bg-white px-3 py-2 text-sm font-semibold text-deep hover:bg-surface-muted">{locale==='es'?'Fotos de perfil':'Profile Pictures'}</Link></div>}<CommentsWorkspace key={JSON.stringify([status,storyId,q,page,id,returnReportHref,view])} view={view} articles={articles} article={article} articlePreview={articlePreview} bulkEnabled={bulkModerationEnabled()} initial={data} initialDetail={detail} canOpenReports={canOpenReports} returnReportHref={returnReportHref} status={status} storyId={storyId} query={q} page={page} locale={locale}/></>;
+ return <CommentsWorkspace avatarQueue={avatarQueue} key={JSON.stringify([status,storyId,q,page,id,returnReportHref,view])} view={view} articles={articles} article={article} articlePreview={articlePreview} bulkEnabled={bulkModerationEnabled()} initial={data} initialDetail={detail} canOpenReports={canOpenReports} returnReportHref={returnReportHref} status={status} storyId={storyId} query={q} page={page} locale={locale}/>;
 }
