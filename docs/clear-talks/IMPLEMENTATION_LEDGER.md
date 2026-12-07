@@ -1299,3 +1299,11 @@ CT55 review-only: exact CT54 6a144426f483704906dddccd9610ddeea0f6c8fd verified 4
 
 ---
 
+
+
+## CT56 reader portal refinement (2026-12-06)
+
+CT56 review-only: exact CT55 7db5c7987072b773fb26d77be6d9ee3e98421209 verified 44/44 successful. Compact bilingual account overview, saved article cards, comments/report pages, profile/security and communications layouts. Reader notification read/unread/current-page filter, counts, pagination labels and draft preference preservation across inbox actions; original revision retained on unsaved preferences, discard explicit, error recovery asks before replacing drafts. Profile draft status and reset to confirmed server state; newsletter topic status pills without changing consent, delivery gates or actions. Security privacy section visually separated; verified identity, confirmations and external completion semantics unchanged. Existing shell, fonts, public site, API/RPC/SQL, providers and production untouched. Exact CT56 CI and authenticated visual acceptance pending. Next public/mobile UI; translation refinement and prior functional gates remain.
+
+---
+

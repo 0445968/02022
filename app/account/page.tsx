@@ -288,8 +288,8 @@ export default async function AccountPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <header className="border-b border-border pb-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+      <header className="border-b border-border pb-3">
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
           {
             dict.account
@@ -297,7 +297,7 @@ export default async function AccountPage() {
           }
         </p>
 
-        <h1 className="font-headline text-3xl font-bold leading-tight text-deep sm:text-4xl">
+        <h1 className="font-headline text-2xl font-bold leading-tight text-deep sm:text-3xl">
           {
             dict.account
               .title
@@ -316,7 +316,7 @@ export default async function AccountPage() {
         </p>
       </header>
 
-      <div className="grid gap-6 py-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid min-w-0 gap-4 py-4 xl:grid-cols-[minmax(0,1fr)_280px]">
         <section
           aria-labelledby="account-sections-heading"
         >
@@ -330,7 +330,7 @@ export default async function AccountPage() {
             }
           </h2>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             {sections.map(
               (section) => {
                 const Icon =
@@ -348,9 +348,9 @@ export default async function AccountPage() {
                     href={
                       section.href
                     }
-                    className="group flex min-h-28 items-start justify-between rounded-lg border border-border bg-white p-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    className="group flex min-h-24 min-w-0 items-start justify-between gap-2 rounded-xl border border-border bg-white p-3 transition-colors hover:border-primary/40 hover:bg-primary/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
-                    <div className="flex items-start gap-4">
+                    <div className="flex min-w-0 items-start gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon
                           aria-hidden="true"
@@ -358,14 +358,14 @@ export default async function AccountPage() {
                         />
                       </span>
 
-                      <div>
-                        <h3 className="text-base font-bold text-foreground">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-sm font-bold text-foreground">
                           {
                             section.label
                           }
                         </h3>
 
-                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-primary">
+                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary">
                           {
                             dict.common
                               .view
@@ -382,7 +382,7 @@ export default async function AccountPage() {
                     {hasCount ? (
                       <span
                         aria-label={`${section.count} ${section.label}`}
-                        className="font-headline text-3xl font-bold leading-none text-deep"
+                        className="shrink-0 font-headline text-2xl font-bold leading-none tabular-nums text-deep"
                       >
                         {
                           section.count
@@ -396,7 +396,7 @@ export default async function AccountPage() {
           </div>
         </section>
 
-        <aside className="self-start rounded-lg border border-border bg-white p-5">
+        <aside className="self-start rounded-xl border border-border bg-white p-4">
           <div className="flex items-center gap-4 border-b border-border pb-5">
             <div
               aria-hidden="true"
