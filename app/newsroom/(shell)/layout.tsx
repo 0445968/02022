@@ -6,7 +6,7 @@ import {quickLinksEnabled,readQuickLinks} from '@/lib/services/quick-links';
 import {newsroomUnreadCounts} from '@/lib/services/newsroom-unread';
 import {reviewInboxEnabled} from '@/lib/services/review-inbox';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth/session';
+import { getRenderUser as getCurrentUser } from '@/lib/auth/session';
 import { mayEnterNewsroom } from '@/lib/permissions/staff-route-gates';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';

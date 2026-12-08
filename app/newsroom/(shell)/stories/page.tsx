@@ -2,12 +2,11 @@ import Link from 'next/link';
 import {LayoutDashboard,List,Grid2X2} from '@/components/icons/solar-icons';
 import {storyDashboardView,storyDashboardWeek} from '@/lib/permissions/story-dashboard-contract';
 import {StoryPerformanceDashboard} from '@/components/editorial/stories/StoryPerformanceDashboard';
-import {staffOnboardingEnabled,readStaffOnboarding} from '@/lib/services/staff-onboarding';
 import {isStoryType,storyTypesEnabled} from '@/lib/permissions/story-types';
 import {canEnterEditorialCalendar,readStoryPublicationQueue} from '@/lib/services/editorial-calendar';
 import type {StoryQueueDisplay} from '@/lib/permissions/story-publication-queue';
-import {getWorkspaceAccess,requireWorkspacePage,scopedNewsroomEnabled,newsroomLocale} from '@/lib/services/newsroom-workspace';
-import { getCurrentUser } from '@/lib/auth/session';
+import {getWorkspaceAccess,requireWorkspacePage,scopedNewsroomEnabled,newsroomLocale,readWorkspaceOnboarding} from '@/lib/services/newsroom-workspace';
+import { getRenderUser as getCurrentUser } from '@/lib/auth/session';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import { listStories } from '@/lib/services/stories';
@@ -47,14 +46,14 @@ export default async function StoriesPage(props: PageProps) {
   const user = await getCurrentUser();
   const locale = await newsroomLocale(user);
   const dict = getDictionary(locale);
-  const onboarding=access&&staffOnboardingEnabled()?await readStaffOnboarding().catch(()=>null):null;
+  const onboarding=access?await readWorkspaceOnboarding():null;
   const canSwitch=!!onboarding?.roles.some(r=>r.key==='owner')&&process.env.CT_OWNER_LAUNCH_MODE!=='true';
   const mode=canSwitch&&searchParams.mode==='personal'?'personal':'team';
   const canDashboard=canSwitch&&mode==='team';
   const view=storyDashboardView(searchParams.view,canDashboard),week=storyDashboardWeek(searchParams.week);
   const listParams=new URLSearchParams();for(const key of ['page','mode','search','status','language','author','category','island','sort','access','storyType'] as const){const value=searchParams[key];if(typeof value==='string'&&value)listParams.set(key,value);}
   const es=locale==='es',viewOptions=[{key:'dashboard',label:es?'Panel':'Dashboard',Icon:LayoutDashboard},{key:'list',label:es?'Lista':'List',Icon:List},{key:'cards',label:es?'Tarjetas':'Cards',Icon:Grid2X2}] as const;
-  const views=<nav aria-label={es?'Vistas de artículos':'Story views'} className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-white p-1">{viewOptions.filter(v=>v.key!=='dashboard'||canDashboard).map(({key,label,Icon})=>{const q=new URLSearchParams(listParams);if(key!=='list')q.set('view',key);return <Link key={key} prefetch={false} scroll={false} href={'/newsroom/stories'+(q.size?'?'+q.toString():'')} aria-current={view===key?'page':undefined} className={'inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(view===key?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}><Icon size={15} aria-hidden/>{label}</Link>;})}</nav>;
+  const views=<nav aria-label={es?'Vistas de artículos':'Story views'} className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-white p-1">{viewOptions.filter(v=>v.key!=='dashboard'||canDashboard).map(({key,label,Icon})=>{const q=new URLSearchParams(listParams);if(key!=='list')q.set('view',key);return <Link key={key} scroll={false} href={'/newsroom/stories'+(q.size?'?'+q.toString():'')} aria-current={view===key?'page':undefined} className={'inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(view===key?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}><Icon size={15} aria-hidden/>{label}</Link>;})}</nav>;
   if(view==='dashboard'){
     const [analytics,canSchedule]=await Promise.all([readStoryAudienceAnalytics(week),canEnterEditorialCalendar()]);
     const demo=dashboardReviewDemo(canSwitch,false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});

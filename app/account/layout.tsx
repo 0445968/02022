@@ -13,7 +13,7 @@ import {
   } from '@/components/account/account-shell';
   
   import {
-    getCurrentUser,
+    getRenderUser as getCurrentUser,
   } from '@/lib/auth/session';
   
   import {

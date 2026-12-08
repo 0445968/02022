@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 import {
-  getCurrentUser,
+  getRenderUser as getCurrentUser,
 } from '@/lib/auth/session';
 
 import {

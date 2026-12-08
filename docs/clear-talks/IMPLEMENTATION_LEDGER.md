@@ -1307,3 +1307,11 @@ CT56 review-only: exact CT55 7db5c7987072b773fb26d77be6d9ee3e98421209 verified 4
 
 ---
 
+
+
+## CT57 navigation performance foundation (2026-12-07)
+
+CT57 review-only: exact CT56 fa76bffc3e5946aa20ad56790d8da56628e65465 44/44 workflows successful. React render-only request-local getRenderUser memoization for newsroom shell/dashboard/stories and account shell/overview; uncached getCurrentUser and permission/mutation rechecks remain intact. Six independent authorized workspace navigation discovery probes now run concurrently after initial access gate, preserve order and existing feature/resource checks. Stories reuse request-local onboarding and use automatic (not full forced) Link prefetch. Dashboard starts independent authorized data requests concurrently; analytics still depends on successful owner data. Neutral accessible loading boundaries for newsroom and reader routes, no identity/data loads or approved shell visual changes. Existing disposable legacy-owner browser suite records full-document and sidebar-click-to-content timings; no arbitrary latency threshold, no hosted profile or before/after measurement yet. Exact CT57 CI pending. No production, hosted database, providers, flags, domain or deployment configuration changed. Next CT58 monorepo foundation, CT59 cross-app auth/preview/publish, CT60 deployment separation, then public/mobile, translation, integrations and QA. Further scoped authenticated latency, DB round-trip/index audit and Vercel/Supabase region check remain necessary before claiming performance target achieved.
+
+---
+

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient } from '@/lib/db/supabase-server';
 import { createDataClient, isDevAuthBypass } from '@/lib/db/supabase-data';
 import { mapProfileRow } from '@/lib/auth/types';
@@ -51,6 +52,11 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     profile,
   };
 }
+
+/** Render-only, request-local deduplication of verified Auth and profile reads.
+ * Never use for mutations or explicit identity rechecks. React discards its
+ * server-render cache between requests; getCurrentUser remains uncached. */
+export const getRenderUser = cache(getCurrentUser);
 
 /**
  * Loads Peter Bent Archbold's profile from the database using the

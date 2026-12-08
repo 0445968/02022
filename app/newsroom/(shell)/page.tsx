@@ -4,9 +4,9 @@ import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Me
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import type {StaffOnboardingState} from '@/lib/permissions/staff-onboarding-types';
-import {getWorkspaceAccess,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
-import {staffOnboardingEnabled,readStaffOnboarding} from '@/lib/services/staff-onboarding';
-import { getCurrentUser } from '@/lib/auth/session';
+import {getWorkspaceAccess,scopedNewsroomEnabled,readWorkspaceOnboarding} from '@/lib/services/newsroom-workspace';
+import {staffOnboardingEnabled} from '@/lib/services/staff-onboarding';
+import { getRenderUser as getCurrentUser } from '@/lib/auth/session';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
 import { getStoryCounts, listStories } from '@/lib/services/stories';
@@ -25,8 +25,8 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const user = await getCurrentUser();
   let onboarding:StaffOnboardingState|null=null;
   if(staffOnboardingEnabled()){
-    try{onboarding=await readStaffOnboarding();}catch{redirect('/newsroom/onboarding');}
-    if(!onboarding.profile)redirect('/newsroom/onboarding');
+    onboarding=await readWorkspaceOnboarding();
+    if(!onboarding?.profile)redirect('/newsroom/onboarding');
   }
   const locale = onboarding?.profile?.locale??user?.profile?.preferredLocale??defaultLocale;
   const dict = getDictionary(locale);
@@ -36,15 +36,22 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const owner=!!access&&!!onboarding?.roles.some(r=>r.key==='owner');
   const mode:OwnerDashboardMode=!ownerLaunch&&requested==='personal'?'personal':'team';
   const demo=dashboardReviewDemo(owner&&!ownerLaunch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
-  const ownerData=owner?await readOwnerDashboard(mode):null;
-  const sample=access&&!owner?await readDashboardStorySample():null;
-  const [legacyCounts,legacyRecent]=await Promise.all([!access?getStoryCounts():Promise.resolve(null),ownerLaunch&&!access?listStories({page:1,perPage:6,sortBy:'updated_desc'}).catch(()=>null):Promise.resolve(null)]);
+  // Start independent authorized read paths together; analytics still depends
+  // on a successful owner dashboard read, exactly as before.
+  const ownerDataRequest=owner?readOwnerDashboard(mode):Promise.resolve(null);
+  const [ownerData,sample,legacyCounts,legacyRecent,metrics,analytics,acquisition]=await Promise.all([
+    ownerDataRequest,access&&!owner?readDashboardStorySample():Promise.resolve(null),
+    !access?getStoryCounts():Promise.resolve(null),
+    ownerLaunch&&!access?listStories({page:1,perPage:6,sortBy:'updated_desc'}).catch(()=>null):Promise.resolve(null),
+    access&&!ownerLaunch?readDashboardMetrics(owner?mode:'team'):Promise.resolve(null),
+    !ownerLaunch&&owner&&mode==='team'?ownerDataRequest.then(data=>data?readNewsroomAnalytics():null):Promise.resolve(null),
+    !ownerLaunch&&owner&&mode==='team'?readDashboardAcquisition():Promise.resolve(null)
+  ]);
   const counts=owner?ownerData?.summary:access?sample?.summary:legacyCounts;
   const recent=owner?ownerData?.items:sample?.items;
   const es=locale==='es';
 
 
-  const [metrics,analytics,acquisition]=await Promise.all([access&&!ownerLaunch?readDashboardMetrics(owner?mode:'team'):Promise.resolve(null),!ownerLaunch&&owner&&mode==='team'&&ownerData?readNewsroomAnalytics():Promise.resolve(null),!ownerLaunch&&owner&&mode==='team'?readDashboardAcquisition():Promise.resolve(null)]);
   const t=(en:string,sp:string)=>es?sp:en;
   const legacyStats = [
     { key: 'statStories', value: counts?.total, icon: FileText },

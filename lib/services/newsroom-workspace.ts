@@ -24,12 +24,20 @@ export const getWorkspaceAccess=cache(async():Promise<WorkspaceAccess>=>{
   if(!scopedNewsroomEnabled()||isDevAuthBypass())return buildWorkspaceAccess(new Set(),options);
   const grants=await resolveGlobalStaffPermissionsOnServer(WORKSPACE_CAPABILITIES);
   const access=buildWorkspaceAccess(grants,options);
-  if(access.allowed&&!access.createStory&&await canStartWriterDraft())access.nav.push('contributorNew');
-  if(access.allowed&&await canEnterCommentModeration())access.nav.push('comments');
-  if(access.allowed&&await canEnterReportManagement())access.nav.push('reports');
-  if(access.allowed&&await canEnterEditorialCalendar())access.nav.push('schedule');
-  if(access.allowed&&await canEnterPolls())access.nav.push('polls');
-  if(access.allowed&&await canEnterWorkAssignments())access.nav.push('workAssignments');
+  if(!access.allowed)return access;
+  // Independent discovery only. Each probe keeps its own existing permission
+  // checks; actual data reads and mutations still reauthorize at their boundary.
+  const [writer,comments,reports,calendar,polls,assignments]=await Promise.all([
+    !access.createStory?canStartWriterDraft():Promise.resolve(false),
+    canEnterCommentModeration(),canEnterReportManagement(),
+    canEnterEditorialCalendar(),canEnterPolls(),canEnterWorkAssignments()
+  ]);
+  if(writer)access.nav.push('contributorNew');
+  if(comments)access.nav.push('comments');
+  if(reports)access.nav.push('reports');
+  if(calendar)access.nav.push('schedule');
+  if(polls)access.nav.push('polls');
+  if(assignments)access.nav.push('workAssignments');
   return access;
 });
 export async function requireWorkspacePage(key: keyof Pick<WorkspaceAccess,'viewStories'|'fullEditor'|'createStory'|'fullMedia'|'manageBylines'|'fullHomepage'|'viewTeam'>){

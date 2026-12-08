@@ -37,8 +37,11 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
      check('CT19 reader denied story creation API',[401,403].includes(res.status()));
      continue;
     }
+    const navigationTimings=[];
     for(const path of ['/newsroom','/newsroom/stories','/newsroom/stories/new','/newsroom/media','/newsroom/authors','/newsroom/page-editor']){
+     const started=performance.now();
      const response=await page.goto(appOrigin+path,{waitUntil:'load'});
+     navigationTimings.push({path,kind:'document-load',elapsedMs:Math.round(performance.now()-started)});
      check('CT19 owner mounts '+path,!!response?.ok()&&await page.locator('#newsroom-main').count()===1);
      check('CT19 deferred links absent '+path,await page.locator('nav a[href="/newsroom/assignments"],nav a[href="/newsroom/messages"],nav a[href="/newsroom/reports"],nav a[href="/newsroom/notifications"],nav a[href="/newsroom/team"]').count()===0);
     }
@@ -54,8 +57,14 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     await collapse.click();
     await page.getByRole('button',{name:'Expand sidebar',exact:true}).click();
     check('CT20 owner sidebar can collapse and expand',await collapse.isVisible());
-    await page.goto(appOrigin+'/newsroom/stories',{waitUntil:'load'});
+    const storiesNav=page.locator('nav a[href="/newsroom/stories"]').filter({visible:true}).first();
+    const clickStart=performance.now();
+    await storiesNav.click();
+    await page.waitForURL(url=>url.pathname==='/newsroom/stories');
     const moreFilters=page.getByRole('button',{name:'Filters',exact:true});
+    await moreFilters.waitFor({state:'visible'});
+    navigationTimings.push({path:'/newsroom/stories',kind:'sidebar-click-to-content',elapsedMs:Math.round(performance.now()-clickStart)});
+    writeFileSync(resolve(output,'ct57-navigation-timings.json'),JSON.stringify({environment:'disposable local legacy owner; not hosted latency',samples:navigationTimings},null,2));
     const advanced=page.locator('#story-advanced-filters');
     check('CT20 advanced filters collapsed by default',await advanced.isHidden());
     await moreFilters.click();
