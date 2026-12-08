@@ -1,3 +1,4 @@
+import {reviewPerformanceMark} from '@/lib/services/review-performance';
 import {newsroomSearchEnabled} from '@/lib/services/newsroom-search';
 import {actionReceiptsEnabled} from '@/lib/services/action-notifications';
 import {directMessagesEnabled,readDirectInbox} from '@/lib/services/direct-messages';
@@ -29,6 +30,7 @@ export default async function NewsroomLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const started=performance.now();
   let user;
   try {
     user = await getCurrentUser();
@@ -40,12 +42,14 @@ export default async function NewsroomLayout({
     redirect('/en/auth/sign-in?next=%2Fnewsroom');
   }
 
+  const identityAt=performance.now();
   const scoped=scopedNewsroomEnabled()?await getWorkspaceAccess():null;
   if(scoped?!scoped.allowed:!(await mayEnterNewsroom(user))) {
     // Signed in but lacks staff role — send to access-denied page.
     redirect('/newsroom/denied');
   }
 
+  const accessAt=performance.now();
   let locale = user.profile?.preferredLocale ?? defaultLocale;
   const onboarding=scoped?await readWorkspaceOnboarding():null;
   locale=onboarding?.profile?.locale??locale;
@@ -56,10 +60,12 @@ export default async function NewsroomLayout({
   const launchNav=ownerLaunch&&authorizedNav?ownerLaunchNavigation(authorizedNav):authorizedNav;
 
   const [unread,quickLinks,messages]=await Promise.all([scoped&&!ownerLaunch?newsroomUnreadCounts():Promise.resolve(null),scoped&&!ownerLaunch&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&!ownerLaunch&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
+  reviewPerformanceMark('shell',{identityMs:identityAt-started,accessMs:accessAt-identityAt,totalMs:performance.now()-started});
   const previewBookmarks=!!scoped&&!ownerLaunch&&!quickLinks&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   return (
     <NewsroomShell
   ownerLaunch={ownerLaunch}
+  reviewNavigationExperiment={!!scoped?.allowed&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF})}
   canCreateStory={scoped?scoped.createStory:await mayCreateStory(user)} storyTypesEnabled={storyTypesEnabled()}
   liveStatus={!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
   globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}

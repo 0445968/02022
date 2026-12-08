@@ -42,6 +42,9 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
      const started=performance.now();
      const response=await page.goto(appOrigin+path,{waitUntil:'load'});
      navigationTimings.push({path,kind:'document-load',elapsedMs:Math.round(performance.now()-started)});
+     // Loading boundaries may stream a redirect or shell after the initial document.
+     await page.locator('#newsroom-main').waitFor({state:'visible'});
+     if(path==='/newsroom/stories/new')await page.getByRole('dialog').filter({has:page.locator('#headline')}).waitFor({state:'visible'});
      check('CT19 owner mounts '+path,!!response?.ok()&&await page.locator('#newsroom-main').count()===1);
      check('CT19 deferred links absent '+path,await page.locator('nav a[href="/newsroom/assignments"],nav a[href="/newsroom/messages"],nav a[href="/newsroom/reports"],nav a[href="/newsroom/notifications"],nav a[href="/newsroom/team"]').count()===0);
     }

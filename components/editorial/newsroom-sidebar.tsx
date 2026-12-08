@@ -15,7 +15,9 @@ import {QuickLinkAdd} from '@/components/editorial/quick-links/QuickLinkAdd';
 import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {cn} from '@/lib/utils';
 import {newsroomProfileLabel} from '@/lib/permissions/newsroom-profile-label';
-type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;previewBookmarks?:boolean;conversations?:DirectConversation[]|null};
+type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;reviewNavigationExperiment?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;previewBookmarks?:boolean;conversations?:DirectConversation[]|null};
+// Only default read-oriented landing pages; no editor, account, team or draft URL.
+const REVIEW_FULL_PREFETCH=new Set(['/newsroom','/newsroom/stories','/newsroom/authors']);
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
@@ -49,7 +51,7 @@ function avatarUrl(value:string|null|undefined){
  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return value;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
-export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,previewBookmarks=false,conversations:initialConversations}:Props){
+export function NewsroomSidebar({dict,user,ownerLaunch=false,reviewNavigationExperiment=false,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,previewBookmarks=false,conversations:initialConversations}:Props){
  const live=useNewsroomLiveStatus(),conversations=live?live.conversations:initialConversations;
  const pathname=usePathname(),es=locale==='es';
  const [linkOverride,setLinkOverride]=useState<{base:QuickLinks;value:QuickLinks}|null>(null);
@@ -97,7 +99,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,showTeamNav=false,s
     const visible=group.keys.flatMap(key=>items.filter(i=>i.key===key));if(!visible.length)return null;
     return <div key={group.label} data-nav-group={index===0?'navigate':index===1?'admin':'more'} className={cn('shrink-0',index===1&&'lg:mt-auto',index===2&&'lg:pt-3',index===2&&!groups[1].keys.some(key=>items.some(item=>item.key===key))&&'lg:mt-auto')}>
      {index>0&&!collapsed&&<h2 className="hidden px-3 pb-2 ct-widget-heading text-xs font-semibold lg:block">{group.label}</h2>}
-     <ul className="flex gap-1 lg:block lg:space-y-0.5">{visible.map(item=>{const Icon=item.icon,active=item.href===activeHref;return <li key={item.key}><Link href={item.href} title={item.label} aria-label={item.label} aria-current={active?'page':undefined} className={cn('flex items-center gap-2.5 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',collapsed&&'lg:justify-center lg:px-2',active?'bg-deep text-white':'text-foreground hover:bg-white hover:text-deep')}><Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden/><span className={cn('truncate',collapsed&&'lg:sr-only')}>{item.label}</span></Link></li>;})}</ul>
+     <ul className="flex gap-1 lg:block lg:space-y-0.5">{visible.map(item=>{const Icon=item.icon,active=item.href===activeHref;return <li key={item.key}><Link href={item.href} prefetch={reviewNavigationExperiment&&REVIEW_FULL_PREFETCH.has(item.href)?true:undefined} title={item.label} aria-label={item.label} aria-current={active?'page':undefined} className={cn('flex items-center gap-2.5 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',collapsed&&'lg:justify-center lg:px-2',active?'bg-deep text-white':'text-foreground hover:bg-white hover:text-deep')}><Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden/><span className={cn('truncate',collapsed&&'lg:sr-only')}>{item.label}</span></Link></li>;})}</ul>
     </div>;})}</div>
   </nav>
   <div ref={menuRef} data-sidebar-profile className="relative mt-auto shrink-0 px-2 pb-2 pt-2 lg:px-3 lg:pb-3">

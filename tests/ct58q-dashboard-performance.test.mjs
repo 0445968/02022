@@ -9,5 +9,5 @@ test('dashboard widgets stream independently and assignment details reuse only a
  const s=f('components/editorial/dashboard/WorkAssignmentSummary.tsx');assert.match(s,/already.get\(row.id\)\?\?\(await readWorkAssignments\(chosen,0,row.id\)\)/);
 });
 test('aggregate cache bounded and gated, no global private page cache',()=>{
- const a=f('lib/services/newsroom-analytics.ts');assert.match(a,/aggregateCache.size>=32/);assert.match(a,/expires:Date.now\(\)\+30000/);assert.match(a,/!await readOwnerDashboard\('team'\)/);assert.match(a,/getPublishedStoryBySlug/);assert.doesNotMatch(f('next.config.js'),/staleTimes/);
+ const a=f('lib/services/newsroom-analytics.ts');assert.match(a,/aggregateCache.size>=32/);assert.match(a,/expires:Date.now\(\)\+30000/);assert.match(a,/!await readOwnerDashboard\('team'\)/);assert.match(a,/getPublishedStoryBySlug/);assert.match(f('next.config.js'),/reviewNavigationExperiment \? \{experimental:\{staleTimes:\{dynamic:0,static:30\}/);
 });

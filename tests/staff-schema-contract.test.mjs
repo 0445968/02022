@@ -60,7 +60,10 @@ test('new server resolver fails closed before enablement and uses a verified acc
   assert.doesNotMatch(server, /user_metadata|createDataClient\(|SUPABASE_SERVICE_ROLE_KEY/);
   // The new workspace batch resolver explicitly DENIES the old dev bypass.
   assert.match(server,/if\(process\.env\.CT_STAFF_ACCESS_V2_ENABLED!=='true'\|\|process\.env\.DEV_AUTH_BYPASS==='true'\)return allowed/);
-  assert.equal((server.match(/DEV_AUTH_BYPASS/g)||[]).length,1);
+  assert.equal((server.match(/DEV_AUTH_BYPASS/g)||[]).length,2);
+  const displayBatch=server.split('export async function resolveRenderStoryPermissionBatch')[1];
+  assert.match(displayBatch,/CT_STAFF_ACCESS_V2_ENABLED!=='true'\|\|process\.env\.DEV_AUTH_BYPASS==='true'/);
+  assert.match(displayBatch,/fresh\?\.id!==user.id/);
 });
 
 test('staff story resource scope is loaded by the server, not accepted from client snapshots', () => {

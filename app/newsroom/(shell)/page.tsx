@@ -1,4 +1,5 @@
 import {Suspense} from 'react';
+import {reviewPerformanceMark} from '@/lib/services/review-performance';
 import {NewStoryLink} from '@/components/editorial/NewStoryPrompt';
 import {readDashboardStorySample,readRenderOwnerDashboard as readOwnerDashboard,type OwnerDashboardMode} from '@/lib/services/newsroom-dashboard';
 import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Megaphone, Mail, ChartNoAxesCombined } from '@/components/icons/solar-icons';
@@ -20,6 +21,7 @@ import {DashboardCounter} from '@/components/editorial/dashboard/DashboardCounte
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
 export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string;calendarMonth?:string}>}) {
+  const started=performance.now();
   const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   const params=await searchParams;
   const requested=params.mode;
@@ -39,6 +41,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const demo=dashboardReviewDemo(owner&&!ownerLaunch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   // Start independent authorized read paths together; analytics still depends
   // on a successful owner dashboard read, exactly as before.
+  const dataStarted=performance.now();
   const ownerDataRequest=owner?readOwnerDashboard(mode):Promise.resolve(null);
   const [ownerData,sample,legacyCounts,legacyRecent,metrics,analytics,acquisition]=await Promise.all([
     ownerDataRequest,access&&!owner?readDashboardStorySample():Promise.resolve(null),
@@ -48,6 +51,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
     !ownerLaunch&&owner&&mode==='team'?ownerDataRequest.then(data=>data?readNewsroomAnalytics():null):Promise.resolve(null),
     !ownerLaunch&&owner&&mode==='team'?readDashboardAcquisition():Promise.resolve(null)
   ]);
+  reviewPerformanceMark('dashboard',{gateMs:dataStarted-started,dataMs:performance.now()-dataStarted,totalMs:performance.now()-started});
   const counts=owner?ownerData?.summary:access?sample?.summary:legacyCounts;
   const recent=owner?ownerData?.items:sample?.items;
   const es=locale==='es';

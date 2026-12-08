@@ -1347,3 +1347,11 @@ User reports no improvement after CT58Q. Verified branch alias resolves to exact
 
 ---
 
+
+
+## CT58S targeted browser reuse and stage measurements (2026-12-07)
+
+User reports no improvement in CT58R; verified exact Portland deployment fe092f7 READY pdx1. Region match alone insufficient. Next.js defaults dynamic page cache to 0; review-only experiment applies short 30s static/full-prefetch lifetime, dynamic remains zero, exact Vercel preview branch guard; verified owner UI only, full prefetch restricted to default Dashboard, Stories and Authors landing links. No sensitive editor/team/account route full prefetch, no shared private cache, no production behavior change. Media data client fetches and other routes not covered. Native router prefetch can still show stale data briefly; use full browser refresh after edits during experiment; do not merge without explicit mutation invalidation, permission revocation tests and measured repeat navigation. Added review-only CT_REVIEW_PERF stage timings for shell, Stories list and dashboard; no sensitive data logged. Corrected staff schema regression assertion to require both bypass-deny guards; legacy browser waits for streamed shell and new-story dialog before checking mount (no removal of access assertions). Prior exact CT58R 40/44 checks; quality/rehearsal stale source count, owner local mount failure, scoped local role errors incl story sort labels and reader page audits; remaining failures must be investigated, not waived. New exact CI and hosted actual timings pending. No production, DB, project-level or domain changes; keep CT59 paused. Compare candidate with Portland baseline after prefetch completes; inspect logs from exact candidate. If prefetch not helpful, move to measured page data architecture instead of more speculative tuning.
+
+---
+
