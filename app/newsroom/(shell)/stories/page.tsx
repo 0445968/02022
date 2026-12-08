@@ -5,7 +5,7 @@ import {StoryPerformanceDashboard} from '@/components/editorial/stories/StoryPer
 import {isStoryType,storyTypesEnabled} from '@/lib/permissions/story-types';
 import {canEnterEditorialCalendar,readStoryPublicationQueue} from '@/lib/services/editorial-calendar';
 import type {StoryQueueDisplay} from '@/lib/permissions/story-publication-queue';
-import {getWorkspaceAccess,requireWorkspacePage,scopedNewsroomEnabled,newsroomLocale,readWorkspaceOnboarding} from '@/lib/services/newsroom-workspace';
+import {getWorkspaceCoreAccess,requireWorkspacePage,scopedNewsroomEnabled,newsroomLocale,readWorkspaceOnboarding} from '@/lib/services/newsroom-workspace';
 import { getRenderUser as getCurrentUser } from '@/lib/auth/session';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { defaultLocale } from '@/lib/i18n/config';
@@ -42,11 +42,10 @@ const VALID_ISLANDS: IslandScope[] = ['san_andres', 'old_providence', 'saint_cat
 export default async function StoriesPage(props: PageProps) {
   const searchParams = await props.searchParams;
   await requireWorkspacePage('viewStories');
-  const access=scopedNewsroomEnabled()?await getWorkspaceAccess():null;
-  const user = await getCurrentUser();
+  const access=scopedNewsroomEnabled()?await getWorkspaceCoreAccess():null;
+  const [user,onboarding]=await Promise.all([getCurrentUser(),access?readWorkspaceOnboarding():Promise.resolve(null)]);
   const locale = await newsroomLocale(user);
   const dict = getDictionary(locale);
-  const onboarding=access?await readWorkspaceOnboarding():null;
   const canSwitch=!!onboarding?.roles.some(r=>r.key==='owner')&&process.env.CT_OWNER_LAUNCH_MODE!=='true';
   const mode=canSwitch&&searchParams.mode==='personal'?'personal':'team';
   const canDashboard=canSwitch&&mode==='team';

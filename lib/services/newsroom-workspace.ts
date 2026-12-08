@@ -19,11 +19,17 @@ import type {StaffOnboardingState} from '@/lib/permissions/staff-onboarding-type
 
 export function scopedNewsroomEnabled(){return process.env.CT_STAFF_ACCESS_V2_ENABLED==='true';}
 /** React request-local memoization only; no cross-request auth cache. */
-export const getWorkspaceAccess=cache(async():Promise<WorkspaceAccess>=>{
+export const getWorkspaceCoreAccess=cache(async():Promise<WorkspaceAccess>=>{
   const options={privateMedia:privateDraftMediaEnabled(),onboarding:staffOnboardingEnabled()};
   if(!scopedNewsroomEnabled()||isDevAuthBypass())return buildWorkspaceAccess(new Set(),options);
   const grants=await resolveGlobalStaffPermissionsOnServer(WORKSPACE_CAPABILITIES);
-  const access=buildWorkspaceAccess(grants,options);
+  return buildWorkspaceAccess(grants,options);
+});
+/** Only callers rendering optional module navigation need the discovery probes.
+ * Clone the nav array: never mutate the request-local core permission result. */
+export const getWorkspaceAccess=cache(async():Promise<WorkspaceAccess>=>{
+  const core=await getWorkspaceCoreAccess();
+  const access={...core,nav:[...core.nav]};
   if(!access.allowed)return access;
   // Independent discovery only. Each probe keeps its own existing permission
   // checks; actual data reads and mutations still reauthorize at their boundary.
@@ -42,7 +48,7 @@ export const getWorkspaceAccess=cache(async():Promise<WorkspaceAccess>=>{
 });
 export async function requireWorkspacePage(key: keyof Pick<WorkspaceAccess,'viewStories'|'fullEditor'|'createStory'|'fullMedia'|'manageBylines'|'fullHomepage'|'viewTeam'>){
   if(!scopedNewsroomEnabled())return;
-  const access=await getWorkspaceAccess();
+  const access=await getWorkspaceCoreAccess();
   if(!access.allowed||!access[key])redirect('/newsroom/denied');
 }
 export const readWorkspaceOnboarding=cache(async():Promise<StaffOnboardingState|null>=>{
@@ -54,7 +60,7 @@ export async function newsroomLocale(user:CurrentUser|null):Promise<Locale>{
 }
 export async function mayViewWorkspaceStory(storyId:string):Promise<boolean>{
   if(!scopedNewsroomEnabled()||isDevAuthBypass())return false;
-  const access=await getWorkspaceAccess();
+  const access=await getWorkspaceCoreAccess();
   if(!access.allowed)return false;
   const grants=await resolveStoryStaffPermissionsOnServer(storyId,['story.view_all','story.view_assigned']);
   return grants.has('story.view_all')||grants.has('story.view_assigned');
@@ -68,7 +74,7 @@ export async function readAssignedWorkspace(page:number):Promise<{items:Assigned
   const unavailable={items:[],hasMore:false,unavailable:true};
   if(!scopedNewsroomEnabled()||isDevAuthBypass()||!Number.isInteger(page)||page<0||page>100)return unavailable;
   try{
-    const access=await getWorkspaceAccess();
+    const access=await getWorkspaceCoreAccess();
     if(!access.allowed)return unavailable;
     const db=createClient() as unknown as SupabaseClient;
     const {data:{user},error:authError}=await db.auth.getUser();
@@ -109,7 +115,7 @@ export async function readAssignedWorkspace(page:number):Promise<{items:Assigned
 /** A scoped deny can invalidate a globally granted capability on this exact story.
  * Do not mount the legacy editor unless every control it exposes is permitted. */
 export async function mayMountFullStoryEditor(storyId:string):Promise<boolean>{
-  const access=await getWorkspaceAccess();
+  const access=await getWorkspaceCoreAccess();
   if(!access.allowed||!access.fullEditor)return false;
   const keys=['story.view_all','story.edit_all','story.assign','story.publish','story.schedule','story.archive_delete',
     'story.submit_review','story.review','revision.view','revision.publish','revision.discard'];

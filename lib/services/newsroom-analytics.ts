@@ -1,6 +1,6 @@
 import 'server-only';
 import {cache} from 'react';
-import {readOwnerDashboard} from '@/lib/services/newsroom-dashboard';
+import {readRenderOwnerDashboard as readOwnerDashboard} from '@/lib/services/newsroom-dashboard';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
 import {getPublishedStoryBySlug} from '@/lib/services/stories';
 import {parseVisitors,parseArticleRanks} from '@/lib/permissions/newsroom-analytics-contract';

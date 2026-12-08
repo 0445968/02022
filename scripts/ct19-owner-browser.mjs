@@ -76,6 +76,13 @@ export async function runOwnerBrowser({apiOrigin,appOrigin,values,users,password
     await authorStatus.selectOption('former');
     check('CT20 authors status filter is interactive',await authorStatus.inputValue()==='former');
     await authorStatus.selectOption('all');
+    // Explicit sidebar revisit, not browser history or a full document load.
+    const revisitStart=performance.now();
+    await page.locator('nav a[href="/newsroom/stories"]').filter({visible:true}).first().click();
+    await page.waitForURL(url=>url.pathname==='/newsroom/stories');
+    await page.getByRole('button',{name:'Filters',exact:true}).waitFor({state:'visible'});
+    navigationTimings.push({path:'/newsroom/stories',kind:'sidebar-revisit-to-content',elapsedMs:Math.round(performance.now()-revisitStart)});
+    writeFileSync(resolve(output,'ct57-navigation-timings.json'),JSON.stringify({environment:'disposable local legacy owner; not hosted latency',samples:navigationTimings},null,2));
     await page.goto(appOrigin+'/newsroom/stories/new',{waitUntil:'load'});
     const newStory=page.getByRole('dialog').filter({has:page.locator('#headline')});
     await newStory.waitFor({state:'visible'});

@@ -1,4 +1,4 @@
-import {getWorkspaceAccess,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
+import {getWorkspaceCoreAccess,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
 import {safeAvatar} from '@/lib/permissions/reader-account-contract';
 import {readerAccountEnabled} from '@/lib/services/reader-account';
 import {communicationsEnabled,readNotices} from '@/lib/services/reader-communications';
@@ -164,7 +164,7 @@ export default async function AccountPage() {
     dict.account.roleUser;
 
   const scoped=scopedNewsroomEnabled();
-  const newsroomAccess=scoped?await getWorkspaceAccess().then(x=>x.allowed).catch(()=>false):false;
+  const newsroomAccess=scoped?await getWorkspaceCoreAccess().then(x=>x.allowed).catch(()=>false):false;
   const roleLabel = scoped?(newsroomAccess?(locale==='es'?'Acceso a redacción':'Newsroom access'):dict.account.roleUser):
     user.profile?.isAuthor &&
     user.profile?.isEditor

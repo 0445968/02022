@@ -1323,3 +1323,11 @@ CT57 exact 92d8f73f observed 40/44 successful, 2 failed, 2 in progress; both fai
 
 ---
 
+
+
+## CT58P page-content performance follow-up (2026-12-07)
+
+User observed quicker tab switches but slow actual content including sidebar revisits. CT58 19341a1 latest observed 40 successes, 4 running, no failures. Separate request-local core permission access from optional sidebar module discovery; keep full getWorkspaceAccess in the shell/dashboard where optional nav is actually consumed, clone navigation array before augmenting. requireWorkspacePage and resource gates use core; Stories, Media, reader account and owner dashboard read services no longer probe unrelated modules for basic access. Existing server-side resource/mutation verification unchanged. Media four independent review checks concurrent (all still required), render-only user reuse for media, Stories onboarding/profile parallel reads, same-render owner dashboard RPC reuse between page and analytics, Suspense for dashboard widgets. Existing local owner browser timing adds explicit sidebar revisit-to-content sample. No persistent/shared private caching, no global staleTimes or full private prefetch. CT58 route inventory unchanged. Hosted timing, remaining heavy widget/data queries, scoped browser measurement and safe targeted data caching remain pending; no measured latency claim. Next: verify exact successor checks, profile preview if access available, targeted cache and further content streaming, then CT59 cross-app auth/links. No production, database, Vercel or domain change.
+
+---
+

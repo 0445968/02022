@@ -1,8 +1,9 @@
 import 'server-only';
+import {cache} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {createClient} from '@/lib/db/supabase-server';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
-import {getWorkspaceAccess,readAssignedWorkspace} from '@/lib/services/newsroom-workspace';
+import {getWorkspaceCoreAccess,readAssignedWorkspace} from '@/lib/services/newsroom-workspace';
 import {resolveGlobalStaffPermissionsOnServer,resolveStoryStaffPermissionsOnServer} from '@/lib/permissions/server';
 import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
 import {DASHBOARD_STORY_LIMIT,dashboardStorySummary,type DashboardStory} from '@/lib/permissions/staff-profile-contract';
@@ -11,7 +12,7 @@ export async function readDashboardStorySample(){
  const unavailable={items:[] as DashboardStory[],summary:null,partial:false,unavailable:true};
  if(isDevAuthBypass())return unavailable;
  try{
-  const access=await getWorkspaceAccess();
+  const access=await getWorkspaceCoreAccess();
   if(!access.allowed||!access.viewStories)return unavailable;
   const db=createClient() as unknown as SupabaseClient;
   const {data:{user},error:authError}=await db.auth.getUser();
@@ -37,7 +38,7 @@ async function inbox(mode:InboxMode):Promise<{data:InboxPage|null;unavailable:bo
  try{return {data:await readReviewInbox(mode,0),unavailable:false};}catch{return {data:null,unavailable:true};}
 }
 export async function readDashboardActivity(includeAssignments:boolean){
- const access=await getWorkspaceAccess();
+ const access=await getWorkspaceCoreAccess();
  if(!access.allowed)return null;
  const [assigned,pending,feedback]=await Promise.all([
   includeAssignments?readAssignedWorkspace(0):Promise.resolve(null),
@@ -51,7 +52,7 @@ export type OwnerDashboardMode='team'|'personal';
 export async function readOwnerDashboard(mode:OwnerDashboardMode){
  if(isDevAuthBypass())return null;
  try{
-  const access=await getWorkspaceAccess();if(!access.allowed||!access.viewStories)return null;
+  const access=await getWorkspaceCoreAccess();if(!access.allowed||!access.viewStories)return null;
   const db=createClient() as unknown as SupabaseClient;
   const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user)return null;
   const {data,error}=await db.rpc('staff_read_owner_dashboard',{p_mode:mode});
@@ -67,3 +68,6 @@ export async function readOwnerDashboard(mode:OwnerDashboardMode){
   return {summary:{total:summary.total as number,drafts:summary.drafts as number,inReview:summary.inReview as number,published:summary.published as number,assignments:summary.assignments as number},items};
  }catch{return null;}
 }
+
+/** Server-render-only reuse of the same verified owner projection in one request. */
+export const readRenderOwnerDashboard=cache(readOwnerDashboard);
