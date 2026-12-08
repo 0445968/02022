@@ -23,7 +23,7 @@ test('CT07b navigation and page recheck access; decisions use current revision a
  const s=file('lib/services/comment-moderation.ts');
  assert.match(s,/resolveGlobalStaffPermissionsOnServer\(\['newsroom.access',\.\.\.keys\]\)/);
  assert.match(s,/resolveStoryStaffPermissionsOnServer\(String\(story.id\),keys\)/);
- assert.match(file('lib/services/newsroom-workspace.ts'),/access.allowed&&await canEnterCommentModeration\(\)/);
+ {const workspace=file('lib/services/newsroom-workspace.ts');assert.ok(workspace.indexOf('if(!access.allowed)return access;')<workspace.indexOf('const [writer,comments,reports,calendar,polls,assignments]=await Promise.all'));assert.match(workspace,/canEnterCommentModeration\(\)/);assert.match(workspace,/if\(comments\)access.nav.push\('comments'\)/);}
  const p=file('app/newsroom/(shell)/comments/page.tsx');
  assert.ok(p.indexOf('if(!await canEnterCommentModeration())')<p.indexOf('await readCommentQueue('));
  const u=file('components/editorial/comments/CommentsWorkspace.tsx');

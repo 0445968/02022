@@ -1315,3 +1315,11 @@ CT57 review-only: exact CT56 fa76bffc3e5946aa20ad56790d8da56628e65465 44/44 work
 
 ---
 
+
+
+## CT58 split-app build foundation (2026-12-07)
+
+CT57 exact 92d8f73f observed 40/44 successful, 2 failed, 2 in progress; both failing jobs show 457/462 tests with five obsolete sequential source assertions. Corrected those checks to require early access denial and same independent probe/authorization, including owner dashboard gating. CT58 explicit complete 164-file route ownership manifest, separate disposable apps/web and apps/newsroom candidate materializer, shared tracked source/config and dependency lock, root redirect on newsroom candidate only. Generated outputs ignored, no overwrites, no secret file copies, no production build configuration changes. New inventory/route-isolation regression tests. Existing root remains deployed. Independent split builds, cross-origin auth/links/invitation/preview/publication and provider ownership gates pending; see CT58_APPLICATION_SEPARATION.md. Exact successor CI pending. No production, DB, domains, flags, or Vercel project creation. Next CT59 cross-app behavior and candidate verification, CT60 deployment separation after passing. 
+
+---
+

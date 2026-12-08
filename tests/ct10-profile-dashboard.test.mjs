@@ -31,7 +31,7 @@ test('profile and dashboard use own actor/current capabilities, bounded scope, n
  for(const p of ['app/[locale]/layout.tsx','app/account/layout.tsx','app/newsroom/(shell)/layout.tsx'])assert.match(file(p),/export const dynamic = 'force-dynamic'/);
  // Scope remains enforced by the service and owner-only selection after the explanatory footer was removed.
  const dashboardPage=file('app/newsroom/(shell)/page.tsx');
- assert.match(dashboardPage,/owner\?await readOwnerDashboard\(mode\):null/);
- assert.match(dashboardPage,/access&&!owner\?await readDashboardStorySample\(\):null/);
+ assert.match(dashboardPage,/owner\?readOwnerDashboard\(mode\):Promise.resolve\(null\)/);
+ assert.match(dashboardPage,/access&&!owner\?readDashboardStorySample\(\):Promise.resolve\(null\)/);
  assert.match(dashboardPage,/dashboardReviewDemo\(owner&&!ownerLaunch,mode==='personal'/);
 });

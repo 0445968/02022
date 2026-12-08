@@ -84,7 +84,7 @@ test('story sorting uses explicit dictionary keys and readable filter labels',()
 
 
 test('restricted writer sidebar uses its own draft route and account branding is not another page heading',()=>{
- assert.match(f('lib/services/newsroom-workspace.ts'),/canStartWriterDraft\(\)\)access.nav.push\('contributorNew'\)/);
+ {const workspace=f('lib/services/newsroom-workspace.ts');assert.ok(workspace.indexOf('if(!access.allowed)return access;')<workspace.indexOf('const [writer,comments,reports,calendar,polls,assignments]=await Promise.all'));assert.match(workspace,/!access.createStory\?canStartWriterDraft\(\):Promise.resolve\(false\)/);assert.match(workspace,/if\(writer\)access.nav.push\('contributorNew'\)/);}
  const nav=f('components/editorial/newsroom-sidebar.tsx');assert.match(nav,/\{key:'contributorNew',icon:PlusCircle,href:'\/newsroom\/contributor\/new'\}/);assert.match(nav,/scopedNav\.map\(key=>NAV\.find\(item=>item\.key===key\)\)/);assert.match(nav,/item.href===activeHref/);
  const account=f('components/account/account-shell.tsx');assert.doesNotMatch(account,/<h1\b/);assert.match(account,/mobileNavRef/);
 });

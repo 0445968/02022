@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "seed": "node scripts/seed.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "smoke:routes": "node scripts/smoke-routes.mjs"
+    "smoke:routes": "node scripts/smoke-routes.mjs",
+    "split:prepare": "node scripts/ct58-split-apps.mjs",
+    "split:build": "node scripts/ct58-split-apps.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",
