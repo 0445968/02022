@@ -57,6 +57,25 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,reviewNavigationExp
  const live=useNewsroomLiveStatus(),conversations=live?live.conversations:initialConversations;
  const pathname=usePathname(),router=useRouter(),es=locale==='es';
  const [reviewVisited,setReviewVisited]=useState<ReadonlySet<string>>(()=>new Set());
+ const reviewWarmup=useRef<{actor:string;paths:Set<string>}>({actor:user.id,paths:new Set()});
+ // Warm only authorized default secondary landing pages, once per shell.
+ // Pace requests after the initial paint and suspend in a hidden tab.
+ useEffect(()=>{
+  if(!reviewNavigationExperiment||!scopedNav)return;
+  if(reviewWarmup.current.actor!==user.id)reviewWarmup.current={actor:user.id,paths:new Set()};
+  const permitted=NAV.filter(item=>scopedNav.includes(item.key)&&REVIEW_SECONDARY_PREFETCH.has(item.href)).map(item=>item.href);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  function tick(){
+   if(document.visibilityState!=='visible'){timer=setTimeout(tick,1500);return;}
+   const href=permitted.find(h=>h!==pathname&&!reviewWarmup.current.paths.has(h));
+   if(!href)return;
+   reviewWarmup.current.paths.add(href);
+   router.prefetch(href);
+   timer=setTimeout(tick,1500);
+  }
+  timer=setTimeout(tick,1800);
+  return()=>clearTimeout(timer);
+ },[reviewNavigationExperiment,scopedNav,user.id,pathname,router]);
  useEffect(()=>{
   if(!reviewNavigationExperiment||!REVIEW_SECONDARY_PREFETCH.has(pathname))return;
   const timer=setTimeout(()=>setReviewVisited(previous=>previous.has(pathname)?previous:new Set([...previous,pathname])),0);

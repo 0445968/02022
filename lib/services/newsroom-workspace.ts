@@ -13,7 +13,7 @@ import {canEnterReportManagement} from '@/lib/services/comment-reports';
 import {canEnterCommentModeration} from '@/lib/services/comment-moderation';
 import {canStartWriterDraft} from '@/lib/services/writer-drafts';
 import {privateDraftMediaEnabled} from '@/lib/permissions/private-draft-media';
-import {staffOnboardingEnabled,readStaffOnboarding} from '@/lib/services/staff-onboarding';
+import {staffOnboardingEnabled,readRenderStaffOnboarding} from '@/lib/services/staff-onboarding';
 import type {CurrentUser,Locale} from '@/types';
 import type {StaffOnboardingState} from '@/lib/permissions/staff-onboarding-types';
 
@@ -53,7 +53,7 @@ export async function requireWorkspacePage(key: keyof Pick<WorkspaceAccess,'view
 }
 export const readWorkspaceOnboarding=cache(async():Promise<StaffOnboardingState|null>=>{
   if(!staffOnboardingEnabled())return null;
-  try{return await readStaffOnboarding();}catch{return null;}
+  try{return await readRenderStaffOnboarding();}catch{return null;}
 });
 export async function newsroomLocale(user:CurrentUser|null):Promise<Locale>{
   return (await readWorkspaceOnboarding())?.profile?.locale??user?.profile?.preferredLocale??'en';

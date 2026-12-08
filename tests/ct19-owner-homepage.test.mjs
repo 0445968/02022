@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('owner mode omits unavailable homepage controls without disabling versioned authorization',()=>{
  const page=f('app/newsroom/(shell)/page-editor/page.tsx'),client=f('components/editorial/page-editor/PageEditorClient.tsx'),editor=f('components/editorial/page-editor/PageEditor.tsx'),top=f('components/editorial/page-editor/PageEditorTopBar.tsx');
- assert.match(page,/pollPlacementHref=\{!ownerLaunch&&pollPlacementsEnabled/);
- assert.match(page,/await requireWorkspacePage\('fullHomepage'\)/);
+ assert.match(page,/!ownerLaunch&&pollPlacementsEnabled\(\)\?canEnterPolls\(\):Promise.resolve\(false\)/);assert.match(page,/pollPlacementHref=\{canPlacePoll\?/);
+ assert.match(page,/await Promise.all\(\[getCurrentUser\(\),requireWorkspacePage\('fullHomepage'\)\]\)/);
  assert.match(client,/historyAvailable=\{!ownerLaunch\|\|!!versioned\}/);
  assert.match(editor,/historyAvailable=\{historyAvailable\}/);
  assert.match(top,/\{historyAvailable&&<button/);

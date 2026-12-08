@@ -1,3 +1,4 @@
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 import {readWorkOverview,workOverviewEnabled,workAssignmentModes} from '@/lib/services/work-assignments';
 import {resolveGlobalStaffPermissionsOnServer} from '@/lib/permissions/server';
@@ -6,7 +7,7 @@ import {ASSIGNMENT_ACTIVITIES,type WorkOverviewRow,type WorkOverview} from '@/li
 import Link from 'next/link';
 import {ChevronLeft,ChevronRight,RefreshCw} from 'lucide-react';
 import {notFound,redirect} from 'next/navigation';
-import {getCurrentUser} from '@/lib/auth/session';
+import {getRenderUser as getCurrentUser} from '@/lib/auth/session';
 import {newsroomLocale} from '@/lib/services/newsroom-workspace';
 import {canEnterEditorialCalendar,readEditorialCalendar} from '@/lib/services/editorial-calendar';
 import {reviewedSchedulingEnabled} from '@/lib/services/reviewed-schedule';
@@ -21,11 +22,13 @@ export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'}
 export default async function SchedulePage(
  props:{searchParams: Promise<{month?:string;zone?:string;mode?:string;filter?:string;view?:string;page?:string;workPage?:string}>}
 ) {
+ const started=reviewPerformanceNow();
  const searchParams = await props.searchParams;
  const user=await getCurrentUser();
  if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fschedule');
+ const localeRequest=newsroomLocale(user);
  if(!(await canEnterEditorialCalendar()))notFound();
- const locale=await newsroomLocale(user),es=locale==='es';
+ const locale=await localeRequest,es=locale==='es';
  const zone=searchParams.zone??'America/Bogota';if(!calendarZone(zone))notFound();
  const month=searchParams.month??localDay(new Date(),zone).slice(0,7);
  const mode=searchParams.mode??'range',filter=searchParams.filter??'all',view=searchParams.view??'month',raw=searchParams.page??'0';
@@ -39,7 +42,7 @@ export default async function SchedulePage(
  const workPage=Number(workPageRaw);
  let work:WorkOverview|null=null,workError=false;
  if(workOverviewEnabled()&&filter!=='publications'){
-  const modes=await workAssignmentModes(),calendarGrants=await resolveGlobalStaffPermissionsOnServer(['calendar.view_team']);
+  const [modes,calendarGrants]=await Promise.all([workAssignmentModes(),resolveGlobalStaffPermissionsOnServer(['calendar.view_team'])]);
   const workMode=modes.team&&calendarGrants.has('calendar.view_team')?'team':modes.personal?'personal':null;
   if(workMode)try{work=await readWorkOverview(workMode,mode==='attention'?null:monthRange(month,zone),mode==='attention',workPage);}catch{workError=true;}
  }
@@ -75,6 +78,7 @@ export default async function SchedulePage(
   {i.kind==='publication'&&i.canCancel&&scheduling&&<CancelCalendarSchedule item={i} locale={locale}/>}
  </article>;
  const control="h-8 min-w-0 rounded-md border border-border bg-white px-2 text-xs hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-primary";
+ reviewPerformanceMark('schedule',{totalMs:reviewPerformanceNow()-started});
  return <section className="flex min-h-full min-w-0 flex-col gap-2 px-3 py-3 sm:px-5">
   <header><h1 className="font-headline text-xl font-bold text-deep">{es?'Calendario editorial':'Editorial calendar'}</h1><p className="mt-1 text-xs text-muted-foreground">{es?'Entregas y publicaciones dentro de su acceso. Estar en cola no garantiza la ejecución automática.':'Deadlines and publication queues within your access. A queued item does not guarantee automatic execution.'}</p></header>
   <SchedulerHealthNotice locale={locale} compact/>

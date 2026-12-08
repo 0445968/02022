@@ -34,7 +34,7 @@ test('CT05a page guards execute before privileged loaders; assignment list is ow
   ['app/newsroom/(shell)/stories/page.tsx',"requireWorkspacePage('viewStories')",'listStories({'],
   ['app/newsroom/(shell)/stories/[id]/edit/page.tsx',"requireWorkspacePage('fullEditor')",'await getStoryForEditing('],
   ['app/newsroom/(shell)/authors/page.tsx',"requireWorkspacePage('manageBylines')",'await getEditorialProfiles()'],
-  ['app/newsroom/(shell)/page-editor/page.tsx',"requireWorkspacePage('fullHomepage')",'await Promise.all('],
+  ['app/newsroom/(shell)/page-editor/page.tsx',"requireWorkspacePage('fullHomepage')",'getHomepageSlots(),'],
   ['app/newsroom/(shell)/stories/[id]/preview/page.tsx','await mayViewWorkspaceStory(params.id)','await getStoryForEditing(']
  ]){
   const s=file(path);assert.ok(s.indexOf(guard)>=0&&s.indexOf(guard)<s.indexOf(load),path);

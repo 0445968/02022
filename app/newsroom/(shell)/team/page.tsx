@@ -1,3 +1,4 @@
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import Link from 'next/link';
 import {readerAccountEnabled,privacyQueue} from '@/lib/services/reader-account';
 import {redirect} from 'next/navigation';
@@ -12,6 +13,7 @@ import {StaffTeamManager} from '@/components/editorial/team/StaffTeamManager';
 
 export const dynamic='force-dynamic';
 export default async function NewsroomTeamPage(){
+ const started=reviewPerformanceNow();
   const [access,user]=await Promise.all([getStaffTeamAccess(),getCurrentUser()]);
   if(!access.allowed)redirect('/newsroom/denied');
   const [locale,canPrivacy,controls,showInvitations,showBylines]=await Promise.all([
@@ -19,5 +21,6 @@ export default async function NewsroomTeamPage(){
     ownerEditorialControlsEnabled()&&access.canManageOverrides?readOwnerEditorialControls().catch(()=>null):Promise.resolve(null),
     canManageStaffInvitations(),canReviewStaffBylines()
   ]);
+ reviewPerformanceMark('team',{totalMs:reviewPerformanceNow()-started});
   return <>{controls&&<OwnerEditorialControls initial={controls} locale={locale}/>}{canPrivacy&&<div className="px-6 pt-5"><Link className="text-sm font-semibold text-primary underline" href="/newsroom/privacy">{locale==='es'?'Solicitudes de privacidad':'Privacy requests'}</Link></div>}<StaffTeamManager locale={locale} showInvitations={showInvitations} showBylines={showBylines}/></>;
 }

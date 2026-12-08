@@ -1,4 +1,5 @@
 import 'server-only';
+import {cache} from 'react';
 import {randomUUID} from 'node:crypto';
 import {createClient as createServiceClient} from '@supabase/supabase-js';
 import {createClient} from '@/lib/db/supabase-server';
@@ -52,6 +53,8 @@ export async function readStaffOnboarding():Promise<StaffOnboardingState>{
   if(error)rpcError(error.code);
   return state(data);
 }
+/** Render-only deduplication, including typed denial/error; write path stays fresh. */
+export const readRenderStaffOnboarding=cache(readStaffOnboarding);
 export async function saveStaffOnboarding(input:StaffOnboardingInput):Promise<StaffOnboardingState>{
   const {actor,db}=await verifiedActor();
   const {data,error}=await db.rpc('staff_save_onboarding',{

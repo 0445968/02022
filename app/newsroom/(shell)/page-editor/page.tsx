@@ -1,3 +1,4 @@
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
 import {canEnterPolls} from '@/lib/services/polls';
 import {homepageHistoryEnabled,readVersionedHomepage} from '@/lib/services/homepage-history';
@@ -26,6 +27,7 @@ import {
   } from '@/lib/services/taxonomy';
   
   export default async function PageEditorPage() {
+ const started=reviewPerformanceNow();
     const [user]=await Promise.all([getCurrentUser(),requireWorkspacePage('fullHomepage')]);
     const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   
@@ -59,6 +61,7 @@ import {
         !ownerLaunch&&pollPlacementsEnabled()?canEnterPolls():Promise.resolve(false),
       ]);
   
+ reviewPerformanceMark('page-editor',{totalMs:reviewPerformanceNow()-started});
     return (
       <PageEditorClient
         locale={

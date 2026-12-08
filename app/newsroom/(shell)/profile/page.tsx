@@ -1,3 +1,4 @@
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {quickLinksEnabled,readQuickLinks} from '@/lib/services/quick-links';
 import {readSelfBylineOptions} from '@/lib/services/editorial-privileges';
 import {SelfBylinePanel} from '@/components/editorial/team/SelfBylinePanel';
@@ -6,13 +7,14 @@ import {readerAccountEnabled} from '@/lib/services/reader-account';
 import {redirect} from 'next/navigation';
 import {getRenderUser as getCurrentUser} from '@/lib/auth/session';
 import {getWorkspaceCoreAccess,scopedNewsroomEnabled,newsroomLocale} from '@/lib/services/newsroom-workspace';
-import {readStaffOnboarding,readOwnByline,staffOnboardingEnabled,StaffOnboardingError} from '@/lib/services/staff-onboarding';
+import {readRenderStaffOnboarding,readOwnByline,staffOnboardingEnabled,StaffOnboardingError} from '@/lib/services/staff-onboarding';
 import {StaffOnboardingForm} from '@/components/editorial/team/StaffOnboardingForm';
 import type {OwnByline} from '@/lib/permissions/staff-profile-contract';
 import {localizedPath} from '@/lib/i18n/config';
 export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
 export default async function NewsroomProfile(){
+ const started=reviewPerformanceNow();
  const scoped=scopedNewsroomEnabled();
  const [user,access]=await Promise.all([getCurrentUser(),scoped?getWorkspaceCoreAccess():Promise.resolve(null)]);
  if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fprofile');
@@ -20,12 +22,13 @@ export default async function NewsroomProfile(){
  const locale=await newsroomLocale(user),es=locale==='es';
  let state=null,byline:OwnByline|null=null,unavailable=false;
  if(staffOnboardingEnabled()){
-  try{state=await readStaffOnboarding();}catch(e){if(e instanceof StaffOnboardingError&&e.status===403)redirect('/newsroom/denied');unavailable=true;}
+  try{state=await readRenderStaffOnboarding();}catch(e){if(e instanceof StaffOnboardingError&&e.status===403)redirect('/newsroom/denied');unavailable=true;}
   if(state&&!state.profile)redirect('/newsroom/onboarding');
-  if(state?.profile){try{byline=await readOwnByline();}catch{byline=null;}}
  }
- const [selfByline,links]=await Promise.all([state?.profile?readSelfBylineOptions():null,quickLinksEnabled()?readQuickLinks().catch(()=>null):null]);
+ const [selfByline,links,ownByline]=await Promise.all([state?.profile?readSelfBylineOptions():null,quickLinksEnabled()?readQuickLinks().catch(()=>null):null,state?.profile?readOwnByline().catch(()=>null):null]);
+ byline=ownByline;
  const statuses=es?{not_requested:'No solicitada',pending:'Pendiente de revisión',approved:'Asociación aprobada',rejected:'Solicitud rechazada',unlinked:'Asociación retirada',conflict:'Requiere revisión administrativa'}:{not_requested:'Not requested',pending:'Pending review',approved:'Approved association',rejected:'Request rejected',unlinked:'Association removed',conflict:'Administrator review required'};
+ reviewPerformanceMark('profile',{totalMs:reviewPerformanceNow()-started});
  return <div className="w-full min-w-0 space-y-4 px-4 py-5 sm:px-5">
   <header className="border-b border-border pb-5"><h1 className="font-headline text-2xl font-bold text-deep">{es?'Perfil de redacción':'Newsroom profile'}</h1><p className="mt-1 text-sm text-muted-foreground">{es?'Su identidad privada, preferencias y cuenta de acceso.':'Your private working identity, preferences and sign-in account.'}</p></header>
   {links&&<section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white p-3"><div><h2 className="text-sm font-semibold text-deep">{es?'Accesos rápidos de redacción':'Newsroom quick links'}</h2><p className="text-xs text-muted-foreground">{links.canManageShared?(es?'Administre los enlaces compartidos y personales.':'Manage shared and personal links.'):(es?'Administre sus enlaces personales.':'Manage your personal links.')}</p></div><Link href="/newsroom/settings/quick-links" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary">{es?'Administrar':'Manage links'}</Link></section>}

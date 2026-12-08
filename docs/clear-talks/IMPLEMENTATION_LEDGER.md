@@ -1371,3 +1371,11 @@ User confirms Dashboard, Stories, Media Library and Authors now reopen instantly
 
 ---
 
+
+
+## CT58V first-visit warmup and fresh load diagnostics (2026-12-07)
+
+User verified CT58U repeat navigation satisfactory but first visits slow for assignments/comments/polls/schedule/reviews/team/ads/page-editor/profile/reports/help. CT58U 41/44 workflows successful; quality/rehearsal three old source assertions around page editor and profile, corrected to verify new guards and loader order; scoped integration unresolved. CT58V staggers one-time owner-preview warmup of authorized secondary landing paths starting 1.8s after shell mount/path change, 1.5s spacing, pause while hidden, cancel timers when dependencies change. Existing four eager and secondary hover/revisit prefetch preserved, 120s expiry unchanged, no admin/private-detail warmup. Added fixed-stage total server timing for all 11 reported slow routes; render user reuse on comments/polls/schedule/reviews/reports; overlap locale with gate, comments/report extra probes with data, schedule capability discovery, assignment locale/data; profile shares request-only onboarding read (same typed errors) and parallel independent byline/links. No permission or mutation changes, no persistent storage. Initial click before warmup may still wait; admin remains fresh, team client directory fetch/page editor data and hosted browser timings still need profiling. Preview-only cache stale-display limitation and invalidation/revocation gates outstanding; no production/DB/project changes. Next measure exact deployed stage logs and address worst first-load paths, verify exact CI, then session invalidation and CT59.
+
+---
+
