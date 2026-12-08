@@ -1395,3 +1395,11 @@ User confirms Dashboard/Stories/Library/Authors load immediately on FIRST click,
 
 ---
 
+
+
+## CT58Y fresh administrative load path (2026-12-07)
+
+User reports Team/Notifications/Page Editor/Settings slow on first and repeat. CT58X READY exact hosted samples: team222–2852ms (excludes client directory), page-editor347–682ms, profile290–366ms; reports234–875, comments257–1884, dashboard838–2928, stories596–1795; possible eager prefetch contention, not proven. CT58X 41/44 checks, lint error nested Dashboard CommentsWidget, scoped integration unresolved. CT58Y batches fresh Team global capability lookup and final actor recheck, retains directory independent live access validation and mutation RPC checks; fetch initial authorized directory on server and skip identical initial client fetch, avoid irrelevant member selection requests, clear client data on API error. Notifications streams header before source/receipt data, parallel totals, records total; Settings streams separately authorized quick links/byline panels, preserves private profile gates. Page Editor adds gate/version/data timings only; heavier data still requires profiling and fresh reads. No sensitive route full prefetch, no production/DB/security policy change; no claim of verified speed. Fix nested dashboard server component lint by moving CommentsWidget to module scope. Exact CI and browser checks pending, cache invalidation/revocation unresolved. Next: profile Page Editor and admin page timing, consider carefully scoped fresh client data architecture and reconcile CI before CT59.
+
+---
+

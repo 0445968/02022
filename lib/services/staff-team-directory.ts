@@ -3,7 +3,7 @@ import 'server-only';
 import {createClient as createServiceClient} from '@supabase/supabase-js';
 import {createClient as createSessionClient} from '@/lib/db/supabase-server';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
-import {resolveStaffPermissionOnServer} from '@/lib/permissions/server';
+import {resolveGlobalStaffPermissionsOnServer} from '@/lib/permissions/server';
 import {STAFF_ROLE_KEYS,type StaffRoleKey} from '@/lib/permissions/staff-admin-input';
 import type {TeamAuditEntry,TeamDirectory,TeamMember,TeamPreset} from '@/lib/permissions/staff-team-types';
 
@@ -34,13 +34,11 @@ export async function getStaffTeamAccess():Promise<TeamAccess>{
   const session=createSessionClient();
   const {data:{user},error}=await session.auth.getUser();
   if(error||!user)return denied;
-  const canView=(await resolveStaffPermissionOnServer('team.view')).allowed;
-  if(!canView)return denied;
-  const [manage,audit,overrides]=await Promise.all([
-    resolveStaffPermissionOnServer('team.manage_roles'),
-    resolveStaffPermissionOnServer('team.view_audit'),
-    resolveStaffPermissionOnServer('team.manage_overrides'),
-  ]);
+  const grants=await resolveGlobalStaffPermissionsOnServer(['team.view','team.manage_roles','team.view_audit','team.manage_overrides']);
+  if(!grants.has('team.view'))return denied;
+  const {data:{user:fresh},error:freshError}=await session.auth.getUser();
+  if(freshError||fresh?.id!==user.id)return denied;
+  const manage={allowed:grants.has('team.manage_roles')},audit={allowed:grants.has('team.view_audit')},overrides={allowed:grants.has('team.manage_overrides')};
   return {allowed:true,userId:user.id,
     canManageRoles:manage.allowed,canViewAudit:audit.allowed,
     mutationsEnabled:manage.allowed && process.env.CT_STAFF_ADMIN_MUTATIONS_ENABLED==='true',

@@ -1,7 +1,11 @@
 import Link from 'next/link';
+import {Suspense} from 'react';
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
+import type {WorkspaceAccess} from '@/lib/permissions/workspace-policy';
+import type {Locale} from '@/types';
 import {notFound,redirect} from 'next/navigation';
 import {Bell,ClipboardCheck,MessageSquare,BarChart3,Clock3,Flag,ArrowRight} from 'lucide-react';
-import {getCurrentUser} from '@/lib/auth/session';
+import {getRenderUser as getCurrentUser} from '@/lib/auth/session';
 import {getWorkspaceAccess,newsroomLocale,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
 import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
 import {readWorkOverview,workOverviewEnabled} from '@/lib/services/work-assignments';
@@ -16,10 +20,22 @@ export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'}
 type Item={key:string;title:string;detail:string;href:string};
 type Section={key:string;title:string;Icon:typeof Bell;tone:string;href:string;items:Item[];more:boolean;unavailable:boolean};
 export default async function NotificationsPage(){
+ const started=reviewPerformanceNow();
  if(!scopedNewsroomEnabled())notFound();
- const user=await getCurrentUser();if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fnotifications');
- const access=await getWorkspaceAccess();if(!access.allowed)notFound();
+ const [user,access]=await Promise.all([getCurrentUser(),getWorkspaceAccess()]);
+ if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fnotifications');
+ if(!access.allowed)notFound();
  const locale=await newsroomLocale(user),es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
+ const receiptsEnabled=actionReceiptsEnabled();
+ return <div className="w-full min-w-0 space-y-4 px-3 py-4 sm:px-5">
+  <header className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bell size={24}/></span><div><h1 className="font-headline text-2xl font-bold text-deep">{t('Notifications & inbox','Notificaciones y bandeja')}</h1><p className="text-sm text-muted-foreground">{t('Current action items within your access.','Acciones actuales dentro de su acceso.')}</p></div></header>
+  <p className="text-xs text-muted-foreground">{t('Live workflow summaries, not a complete notification history. Each source displays up to five items; use its inbox for all pages. Story feedback read state remains in the editorial inbox.','Resúmenes actuales, no un historial completo de notificaciones. Cada fuente muestra hasta cinco elementos; consulte su bandeja para todas las páginas. El estado de lectura de comentarios editoriales se conserva en la bandeja editorial.')}</p>
+  {receiptsEnabled&&<Link className="inline-flex rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-primary" href="/newsroom/notifications/history">{t('My read history','Mi historial de lectura')}</Link>}
+  <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t('Loading current notifications…','Cargando notificaciones…')}</p>}><NotificationSources locale={locale} access={access} started={started}/></Suspense>
+ </div>;
+}
+async function NotificationSources({locale,access,started}:{locale:Locale;access:WorkspaceAccess;started:number}){
+ const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const date=(v:string)=>new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'}).format(new Date(v));
  const base=(key:string,title:string,Icon:typeof Bell,tone:string,href:string):Section=>({key,title,Icon,tone,href,items:[],more:false,unavailable:false});
  const tasks:Promise<Section>[]=[];
@@ -49,19 +65,18 @@ export default async function NotificationsPage(){
   const data=await readCommentQueue('pending',null,'',0);
   return {items:data.items.slice(0,5).map(i=>({key:i.id,title:i.headline,detail:date(i.createdAt),href:'/newsroom/comments?view=article&status=all&storyId='+i.storyId+'&commentId='+i.id})),more:data.hasMore||data.items.length>5};
  }));
+ const totalsRequest=newsroomUnreadCounts();
  const sections=await Promise.all(tasks);
  const receiptsEnabled=actionReceiptsEnabled();
- const totals=await newsroomUnreadCounts();
  const keys=sections.flatMap(s=>actionSource(s.key)?s.items.map(i=>({source:s.key as 'polls'|'comments'|'work',id:i.key})):[]);
  let receipts:ActionReceipt[]|null=null;
  if(receiptsEnabled){try{receipts=await readActionReceipts(keys);}catch{/* Do not invent unread state on failure. */}}
+ const totals=await totalsRequest;
  const states=new Map((receipts??[]).map(r=>[receiptKey(r),r]));
  const unread=receipts?.filter(r=>r.readAt===null).length??0;
  const currentSections=receipts===null?sections:sections.map(s=>actionSource(s.key)?{...s,items:s.items.filter(i=>states.has(s.key+':'+i.key))}:s);
- return <div className="w-full min-w-0 space-y-4 px-3 py-4 sm:px-5">
-  <header className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bell size={24}/></span><div><h1 className="font-headline text-2xl font-bold text-deep">{t('Notifications & inbox','Notificaciones y bandeja')}</h1><p className="text-sm text-muted-foreground">{t('Current action items within your access.','Acciones actuales dentro de su acceso.')}</p></div></header>
-  <p className="text-xs text-muted-foreground">{t('Live workflow summaries, not a complete notification history. Each source displays up to five items; use its inbox for all pages. Story feedback read state remains in the editorial inbox.','Resúmenes actuales, no un historial completo de notificaciones. Cada fuente muestra hasta cinco elementos; consulte su bandeja para todas las páginas. El estado de lectura de comentarios editoriales se conserva en la bandeja editorial.')}</p>
-  {receiptsEnabled&&<Link className="inline-flex rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-primary" href="/newsroom/notifications/history">{t('My read history','Mi historial de lectura')}</Link>}
+ reviewPerformanceMark('notifications',{totalMs:reviewPerformanceNow()-started});
+ return <>
   {totals&&<p className="text-sm font-semibold text-deep">{t('Unread notifications across enabled receipt sources: ','Notificaciones no leídas en fuentes habilitadas: ')}{totals.total}</p>}
   {receiptsEnabled&&<p role="status" className="text-sm text-muted-foreground">{receipts===null?t('Read status unavailable.','Estado de lectura no disponible.'):t('Unread in displayed poll, comment and assignment previews: ','No leídos en las vistas de encuestas, comentarios y tareas: ')+unread}</p>}
   <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
@@ -73,5 +88,5 @@ export default async function NotificationsPage(){
    {access.nav.includes('schedule')&&<Link href="/newsroom/schedule?mode=attention&view=agenda" className="flex items-center gap-3 rounded-2xl border border-border bg-white p-4"><Clock3 size={20} className="text-primary"/><span className="font-semibold text-deep">{t('Editorial calendar alerts','Alertas del calendario editorial')}</span><ArrowRight size={16} className="ml-auto"/></Link>}
   </div>
   {!sections.length&&<p className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">{t('No notification sources are enabled for your workspace.','No hay fuentes de notificaciones habilitadas para su espacio.')}</p>}
- </div>;
+ </>;
 }

@@ -1,6 +1,6 @@
 import 'server-only';
 /** Review-only coarse stage timings. No identities, queries, content or URLs. */
-type Stage='shell'|'stories-list'|'dashboard'|'assignments'|'comments'|'polls'|'schedule'|'reviews'|'team'|'ads'|'page-editor'|'profile'|'reports'|'help';
+type Stage='shell'|'stories-list'|'dashboard'|'assignments'|'comments'|'polls'|'schedule'|'reviews'|'team'|'ads'|'page-editor'|'profile'|'reports'|'help'|'notifications';
 type Timings=Record<string,number>;
 export function reviewPerformanceMark(stage:Stage,timings:Timings){
  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='feature/ct15-framework-rehearsal-2026-11-24')return;

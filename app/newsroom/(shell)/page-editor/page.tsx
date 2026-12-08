@@ -31,9 +31,11 @@ import {
     const [user]=await Promise.all([getCurrentUser(),requireWorkspacePage('fullHomepage')]);
     const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   
+    const gateReady=reviewPerformanceNow();
     const [locale,versioned]=await Promise.all([newsroomLocale(user),homepageHistoryEnabled()?readVersionedHomepage():Promise.resolve(null)]);
     if(versioned?.legacyBlocked)return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'Las ubicaciones heredadas requieren revisión antes de editar.':'Legacy timed or inactive placements require reconciliation before editing.'}</p>;
   
+    const dataStarted=reviewPerformanceNow();
     const [
       placements,
       layoutDraft,
@@ -61,7 +63,7 @@ import {
         !ownerLaunch&&pollPlacementsEnabled()?canEnterPolls():Promise.resolve(false),
       ]);
   
- reviewPerformanceMark('page-editor',{totalMs:reviewPerformanceNow()-started});
+ reviewPerformanceMark('page-editor',{totalMs:reviewPerformanceNow()-started,gateMs:gateReady-started,versionMs:dataStarted-gateReady,dataMs:reviewPerformanceNow()-dataStarted});
     return (
       <PageEditorClient
         locale={

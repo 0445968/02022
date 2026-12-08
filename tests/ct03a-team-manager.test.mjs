@@ -15,9 +15,10 @@ test('staff directory requires real cookie session + current team.view, excludes
   assert.match(directory,/CT_STAFF_ACCESS_V2_ENABLED!=='true'/);
   assert.match(directory,/isDevAuthBypass\(\)/);
   assert.match(directory,/session\.auth\.getUser\(\)/);
-  assert.match(directory,/resolveStaffPermissionOnServer\('team\.view'\)/);
-  assert.match(directory,/resolveStaffPermissionOnServer\('team\.manage_roles'\)/);
-  assert.match(directory,/resolveStaffPermissionOnServer\('team\.view_audit'\)/);
+  assert.ok(directory.includes("'team.view'"));
+  assert.ok(directory.includes("'team.manage_roles'"));
+  assert.ok(directory.includes("'team.view_audit'"));
+  assert.match(directory,/resolveGlobalStaffPermissionsOnServer\(\['team.view','team.manage_roles','team.view_audit','team.manage_overrides'\]\)/);assert.match(directory,/fresh\?\.id!==user.id/);assert.match(directory,/if\(!grants.has\('team.view'\)\)return denied/);
   assert.match(getRoute,/getStaffTeamAccess\(\)/);
   assert.match(page,/if\(!access\.allowed\)redirect\('\/newsroom\/denied'\)/);
 });

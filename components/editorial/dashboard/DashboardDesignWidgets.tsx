@@ -17,6 +17,10 @@ import type {WorkspaceAccess} from '@/lib/permissions/workspace-policy';
 import type {TrendingArticle} from '@/lib/services/newsroom-analytics';
 import type {LibraryMetrics} from '@/lib/services/dashboard-metrics';
 import type {Locale} from '@/types';
+async function CommentsWidget({queueRequest,render}:{queueRequest:Promise<Awaited<ReturnType<typeof readCommentQueue>>|null>;render:(queue:Awaited<ReturnType<typeof readCommentQueue>>|null)=>React.ReactNode}){
+ const queue=await queueRequest;
+ return render(queue);
+}
 export function DashboardDesignWidgets({locale,mode,owner,access,library,trending,accountKey,demo=false,calendarMonth}:{locale:Locale;calendarMonth?:string;accountKey:string;mode?:'team'|'personal';owner:boolean;access:WorkspaceAccess;library:LibraryMetrics|null;trending:TrendingArticle[]|null;demo?:boolean}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en,personal=mode==='personal';
  const comments=access.nav.includes('comments')&&!personal;
@@ -51,10 +55,7 @@ export function DashboardDesignWidgets({locale,mode,owner,access,library,trendin
  ['Gabriela L.','Community health workshops announced','Could you share the registration details?'],
  ['Martin O.','Local food festival returns','Looking forward to trying the new dishes.']];
  const text=(value:string)=><p className="text-xs text-muted-foreground">{value}</p>;
- async function CommentsWidget(){
- const queue=await queueRequest;
- return card(t('Latest comments','Últimos comentarios'),(queue?.items.length||(demo&&comments))?<ul className="divide-y divide-border">{(queue?.items??[]).slice(0,20).map(i=><li key={i.id} className="ct-widget-list-item"><Link data-widget-row-link href={'/newsroom/comments?view=article&status=all&storyId='+i.storyId+'&commentId='+i.id} className="ct-widget-row flex items-start gap-2 py-3"><img src={DEFAULT_READER_AVATAR} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover"/><div className="min-w-0 flex-1"><p className="text-xs leading-snug"><span className="mr-1.5 font-semibold text-foreground">{i.author||t('Anonymous','Anónimo')}</span><span className="font-medium text-deep">{i.headline}</span></p>{commentBody(i.body,i.status)}</div></Link></li>)}{demo&&comments&&sampleComments.slice(0,Math.max(0,20-(queue?.items.length??0))).map(([name,headline,body])=><li key={name} className="ct-widget-list-item"><div data-review-sample className="ct-widget-row flex items-start gap-2 py-3"><img src={DEFAULT_READER_AVATAR} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover"/><div className="min-w-0 flex-1"><p className="text-xs leading-snug"><strong>{name}</strong> · <span className="font-medium text-deep">{headline}</span></p>{commentBody(body,'published')}</div></div></li>)}</ul>:text(queue?noRows:empty),comments?'/newsroom/comments':undefined,undefined,true);
- }
+ const renderComments=(queue:Awaited<ReturnType<typeof readCommentQueue>>|null)=>card(t('Latest comments','Últimos comentarios'),(queue?.items.length||(demo&&comments))?<ul className="divide-y divide-border">{(queue?.items??[]).slice(0,20).map(i=><li key={i.id} className="ct-widget-list-item"><Link data-widget-row-link href={'/newsroom/comments?view=article&status=all&storyId='+i.storyId+'&commentId='+i.id} className="ct-widget-row flex items-start gap-2 py-3"><img src={DEFAULT_READER_AVATAR} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover"/><div className="min-w-0 flex-1"><p className="text-xs leading-snug"><span className="mr-1.5 font-semibold text-foreground">{i.author||t('Anonymous','Anónimo')}</span><span className="font-medium text-deep">{i.headline}</span></p>{commentBody(i.body,i.status)}</div></Link></li>)}{demo&&comments&&sampleComments.slice(0,Math.max(0,20-(queue?.items.length??0))).map(([name,headline,body])=><li key={name} className="ct-widget-list-item"><div data-review-sample className="ct-widget-row flex items-start gap-2 py-3"><img src={DEFAULT_READER_AVATAR} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover"/><div className="min-w-0 flex-1"><p className="text-xs leading-snug"><strong>{name}</strong> · <span className="font-medium text-deep">{headline}</span></p>{commentBody(body,'published')}</div></div></li>)}</ul>:text(queue?noRows:empty),comments?'/newsroom/comments':undefined,undefined,true);
  return <div data-dashboard-widget-grid className="mt-3 grid min-w-0 items-stretch gap-2 [&>section]:mt-0 [&>section]:min-w-0" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,max(290px,calc((100% - 1rem) / 3))),1fr))'}}>
  <Suspense fallback={loading(t('My Stories','Mis artículos'),true)}><MyStories locale={locale} demo={demo}/></Suspense>
  <div data-dashboard-split className="grid min-w-0 grid-cols-2 items-stretch gap-2">
@@ -63,7 +64,7 @@ export function DashboardDesignWidgets({locale,mode,owner,access,library,trendin
  </div>
  <Suspense fallback={loading(t('Calendar','Calendario'),true)}><DashboardCalendar locale={locale} requestedMonth={calendarMonth} personal={personal} demo={demo}/></Suspense>
  {access.nav.includes('workAssignments')&&workOverviewEnabled()?<Suspense fallback={loading(t('Assignments','Asignaciones'))}><WorkAssignmentSummary locale={locale} mode={mode} compact demo={demo}/></Suspense>:card(t('Assignments','Asignaciones'),text(empty),undefined,undefined,true)}
- <Suspense fallback={loading(t('Latest comments','Últimos comentarios'))}><CommentsWidget/></Suspense>
+ <Suspense fallback={loading(t('Latest comments','Últimos comentarios'))}><CommentsWidget queueRequest={queueRequest} render={renderComments}/></Suspense>
  <TrendingArticles locale={locale} articles={trending} demo={demo} showArrow={owner&&!personal} canViewStories={access.viewStories}/>
  </div>;
 }

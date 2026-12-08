@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {CheckCircle2,ChevronRight,RefreshCw,Search,ShieldCheck,Users,AlertTriangle} from 'lucide-react';
 import type {Locale} from '@/types';
 import {STAFF_ROLE_KEYS,type StaffRoleKey,type StaffRoleOperation} from '@/lib/permissions/staff-admin-input';
@@ -76,10 +76,10 @@ function isRoleOperation(op:StaffRoleOperation):boolean{
   return op==='grant_role'||op==='revoke_role';
 }
 
-export function StaffTeamManager({locale,showInvitations=false,showBylines=false}:{locale:Locale;showInvitations?:boolean;showBylines?:boolean}){
+export function StaffTeamManager({locale,showInvitations=false,showBylines=false,initialDirectory=null}:{locale:Locale;showInvitations?:boolean;showBylines?:boolean;initialDirectory?:TeamDirectory|null}){
   const t=copy[locale==='es'?'es':'en'];
-  const [data,setData]=useState<TeamDirectory|null>(null);
-  const [loading,setLoading]=useState(true);
+  const [data,setData]=useState<TeamDirectory|null>(initialDirectory);
+  const [loading,setLoading]=useState(!initialDirectory);
   const [error,setError]=useState<string|null>(null);
   const [success,setSuccess]=useState<string|null>(null);
   const [search,setSearch]=useState('');
@@ -96,6 +96,7 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
   const [saving,setSaving]=useState(false);
   const [activeTab,setActiveTab]=useState<'members'|'invitations'|'bylines'|'presets'|'audit'>('members');
 
+  const auditMemberId=auditFilter==='selected'?selectedId:null;
   const refresh=useCallback(async(signal?:AbortSignal)=>{
     if(signal?.aborted)return;
     setLoading(true);
@@ -104,17 +105,25 @@ export function StaffTeamManager({locale,showInvitations=false,showBylines=false
         page:String(page),auditPage:String(auditPage)
       });
       if(filter!=='all')query.set('status',filter);
-      if(auditFilter==='selected'&&selectedId)query.set('auditMemberId',selectedId);
+      if(auditMemberId)query.set('auditMemberId',auditMemberId);
       const result=await fetch('/api/newsroom/team?'+query.toString(),{cache:'no-store',signal});
-      if(!result.ok)throw new Error(t.error);
+      if(!result.ok){if(!signal?.aborted)setData(null);throw new Error(t.error);}
       const directory=await result.json() as TeamDirectory;
       if(signal?.aborted)return;
       setData(directory);setError(null);
     }catch(e){
       if(!signal?.aborted)setError(e instanceof Error?e.message:t.error);
     }finally{if(!signal?.aborted)setLoading(false);}
-  },[t.error,page,auditPage,filter,auditFilter,selectedId]);
-  useEffect(()=>{const controller=new AbortController();const timer=setTimeout(()=>void refresh(controller.signal),0);return()=>{clearTimeout(timer);controller.abort();};},[refresh]);
+  },[t.error,page,auditPage,filter,auditMemberId]);
+  // The first server-rendered directory is already authorized and fresh.
+  // Skip only the initial query, not later filter/page changes or manual refreshes.
+  const hydratedQuery=useRef(initialDirectory?refresh:null);
+  useEffect(()=>{
+    if(hydratedQuery.current===refresh)return;
+    hydratedQuery.current=null;
+    const controller=new AbortController();const timer=setTimeout(()=>void refresh(controller.signal),0);
+    return()=>{clearTimeout(timer);controller.abort();};
+  },[refresh]);
 
   const members=useMemo(()=>data?.members.filter(m=>{
     const normalized=search.trim().toLocaleLowerCase(locale);
