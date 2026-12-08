@@ -240,3 +240,61 @@ export function resolveGlobalStaffPermissionsOnServer(keys:readonly string[]):Pr
 export function resolveStoryStaffPermissionsOnServer(storyId:string,keys:readonly string[]):Promise<Set<string>>{
   return resolveWorkspacePermissions(keys,storyId);
 }
+
+
+/** Dashboard read-only batch: one verified membership/grant snapshot, exact
+ * live assignment lookup for every story. No persistent cache and no mutation
+ * authorization; any failed lookup omits that story. Bound at 25 records. */
+export async function resolveRenderStoryPermissionBatch(storyIds:readonly string[],keys:readonly string[]):Promise<Map<string,Set<string>>>{
+ const allowed=new Map<string,Set<string>>();
+ if(process.env.CT_STAFF_ACCESS_V2_ENABLED!=='true'||process.env.DEV_AUTH_BYPASS==='true'||storyIds.length>25||!storyIds.every(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))return allowed;
+ if(!storyIds.length)return allowed;
+ try{
+    const client=createClient() as unknown as SupabaseClient;
+    const {data:{user},error:userError}=await client.auth.getUser();
+    if(userError||!user)return allowed;
+    const {data:member,error:memberError}=await client.from('staff_memberships')
+      .select('id,auth_user_id,status,expires_at').eq('auth_user_id',user.id).maybeSingle();
+    if(memberError||!member||member.auth_user_id!==user.id||member.status!=='active'||!notExpired(member.expires_at))return allowed;
+    const [rolesResult,overridesResult]=await Promise.all([
+      client.from('staff_member_roles').select('role_preset_id,expires_at').eq('membership_id',member.id),
+      client.from('staff_capability_overrides').select('capability_key,effect,scope,expires_at').eq('membership_id',member.id)
+    ]);
+    if(rolesResult.error||overridesResult.error)return allowed;
+    const roles=(rolesResult.data??[] as MemberRoleRow[]).filter((r:MemberRoleRow)=>notExpired(r.expires_at));
+    const presetIds=[...new Set(roles.map((r:MemberRoleRow)=>r.role_preset_id))];
+    const roleGrants:CapabilityGrant[]=[];
+    if(presetIds.length){
+      const {data,error}=await client.from('staff_role_capabilities')
+        .select('role_preset_id,capability_key,scope').in('role_preset_id',presetIds);
+      if(error)return allowed;
+      for(const row of (data??[]) as RoleGrantRow[]){
+        const role=roles.find((r:MemberRoleRow)=>r.role_preset_id===row.role_preset_id);
+        if(role&&isCapability(row.capability_key)&&isScope(row.scope))
+          roleGrants.push({capability:row.capability_key,scope:row.scope,expiresAt:role.expires_at});
+      }
+    }
+    const overrides:CapabilityOverride[]=[];
+    for(const row of (overridesResult.data??[]) as OverrideRow[]){
+      if(isCapability(row.capability_key)&&isScope(row.scope)&&(row.effect==='allow'||row.effect==='deny'))
+        overrides.push({capability:row.capability_key,scope:row.scope,effect:row.effect,expiresAt:row.expires_at});
+    }
+    const snapshot:MembershipSnapshot={id:member.id,authUserId:member.auth_user_id,status:member.status,
+      expiresAt:member.expires_at,roleGrants,overrides};
+    const results=await Promise.all([...new Set(storyIds)].map(async storyId=>{
+      try{
+        const {data,error}=await client.from('staff_story_assignments').select('id')
+          .eq('membership_id',member.id).eq('story_id',storyId).eq('status','active').limit(1);
+        if(error)return null;
+        const resource:ResourceContext={kind:'story',assignedMembershipIds:data?.length?[member.id]:[]};
+        const grants=new Set<string>();
+        for(const key of keys)if(key!=='reader.personal'&&resolveEffectivePermission({userId:user.id},snapshot,key,resource,new Date()).allowed)grants.add(key);
+        return {storyId,grants};
+      }catch{return null;}
+    }));
+    const {data:{user:fresh},error:freshError}=await client.auth.getUser();
+    if(freshError||fresh?.id!==user.id)return allowed;
+    for(const result of results)if(result)allowed.set(result.storyId,result.grants);
+    return allowed;
+ }catch{return new Map();}
+}

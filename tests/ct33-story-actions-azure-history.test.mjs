@@ -15,7 +15,7 @@ test('weekly and monthly history cross calendar boundaries correctly',()=>{
 });
 test('actions respect existing full editor and published status gates',()=>{
  const s=f('components/editorial/dashboard/MyStories.tsx'),m=f('components/editorial/dashboard/MyStoryActions.tsx');
- assert.match(s,/mayMountFullStoryEditor\(story.id\)/);assert.match(s,/story.status==='published'&&story.publishedAt/);assert.match(m,/editHref&&/);assert.match(m,/liveHref&&/);assert.match(m,/createPortal/);
+ assert.match(s,/access.allowed&&access.fullEditor&&editorKeys.every\(key=>grants.get\(story.id\)\?\.has\(key\)\)/);assert.match(s,/story.status==='published'&&story.publishedAt/);assert.match(m,/editHref&&/);assert.match(m,/liveHref&&/);assert.match(m,/createPortal/);
 });
 test('historical projection is staged, owner-authorized and read only',()=>{
  const sql=f('supabase/staged/ct33_translation_dashboard_history.sql'),c=f('components/editorial/dashboard/AzureUsageChart.tsx');

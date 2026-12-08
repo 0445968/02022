@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import {requestTimestamp} from '@/lib/services/request-clock';
-import {getCurrentUser} from '@/lib/auth/session';
+import {getRenderUser as getCurrentUser} from '@/lib/auth/session';
 import {listStories} from '@/lib/services/stories';
-import {resolveStoryStaffPermissionsOnServer} from '@/lib/permissions/server';
-import {mayMountFullStoryEditor} from '@/lib/services/newsroom-workspace';
+import {resolveRenderStoryPermissionBatch} from '@/lib/permissions/server';
+import {getWorkspaceCoreAccess} from '@/lib/services/newsroom-workspace';
 import {MyStoryActions} from './MyStoryActions';
 import {WidgetArrow} from './WidgetArrow';
 import {WidgetScrollArea} from './WidgetScrollArea';
@@ -23,9 +23,10 @@ export async function MyStories({locale,demo=false}:{locale:Locale;demo?:boolean
  const user=await getCurrentUser();
  const authored=user?await listStories({personal:true,authorId:user.id,page:1,perPage:15,sortBy:'updated_desc'}).catch(()=>null):null;
  // RLS public visibility alone does not grant access to editorial story previews.
- const checked=await Promise.all((authored?.items??[]).map(async story=>{try{return (await resolveStoryStaffPermissionsOnServer(story.id,['story.view_all'])).has('story.view_all')?story:null;}catch{return null;}}));
- const stories=checked.filter((s):s is NonNullable<typeof s>=>s!==null);
- const editable=await Promise.all(stories.map(story=>mayMountFullStoryEditor(story.id).catch(()=>false)));
+ const editorKeys=['story.view_all','story.edit_all','story.assign','story.publish','story.schedule','story.archive_delete','story.submit_review','story.review','revision.view','revision.publish','revision.discard'];
+ const [access,grants]=await Promise.all([getWorkspaceCoreAccess(),resolveRenderStoryPermissionBatch((authored?.items??[]).map(story=>story.id),editorKeys)]);
+ const stories=(authored?.items??[]).filter(story=>grants.get(story.id)?.has('story.view_all'));
+ const editable=stories.map(story=>access.allowed&&access.fullEditor&&editorKeys.every(key=>grants.get(story.id)?.has(key)));
  const asOf=requestTimestamp();
  const livePath=(story:typeof stories[number])=>story.status==='published'&&story.publishedAt&&Date.parse(story.publishedAt)<=asOf?'/'+story.language+'/article/'+encodeURIComponent(story.slug):null;
  const samples=demo?examples.slice(0,Math.max(0,7-stories.length)):[];

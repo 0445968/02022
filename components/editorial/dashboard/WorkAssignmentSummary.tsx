@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {WidgetScrollArea} from './WidgetScrollArea';
 import {WidgetArrow} from './WidgetArrow';
-import {readWorkOverview,readWorkAssignments,workOverviewEnabled,workAssignmentModes} from '@/lib/services/work-assignments';
+import {readWorkOverview,readWorkAssignments,readRenderWorkAssignmentPage,workOverviewEnabled,workAssignmentModes} from '@/lib/services/work-assignments';
 import {ASSIGNMENT_WORK_STATUSES,ASSIGNMENT_PRIORITIES,type WorkOverview} from '@/lib/permissions/standalone-assignment-contract';
 
 import {WorkDeadlineList} from '@/components/editorial/WorkDeadlineList';
@@ -28,8 +28,10 @@ export async function WorkAssignmentSummary({locale,mode,compact=false,demo=fals
  const visibleRows=data.items.slice(0,15);
  const resolvedDetails=compact?await (async()=>{
   const output:(Awaited<ReturnType<typeof readWorkAssignments>>['items'][number]|null)[]=[];
+  const firstPage=await readRenderWorkAssignmentPage(chosen).catch(()=>null);
+  const already=new Map((firstPage?.items??[]).map(row=>[row.id,row]));
   // Keep the existing per-record authorization and bound concurrent requests.
-  for(let offset=0;offset<visibleRows.length;offset+=5)output.push(...await Promise.all(visibleRows.slice(offset,offset+5).map(async row=>{try{return (await readWorkAssignments(chosen,0,row.id)).items.find(x=>x.id===row.id)??null;}catch{return null;}})));
+  for(let offset=0;offset<visibleRows.length;offset+=5)output.push(...await Promise.all(visibleRows.slice(offset,offset+5).map(async row=>{try{return already.get(row.id)??(await readWorkAssignments(chosen,0,row.id)).items.find(x=>x.id===row.id)??null;}catch{return null;}})));
   return output;
  })():[];
  const labels=(es?['Nombre','Estado','Responsable','Vence','Prioridad']:['Name','Status','Assignee','Due date','Priority']);

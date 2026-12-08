@@ -22,9 +22,10 @@ export async function readWorkAssignments(mode:'team'|'personal',page=0,id:strin
  if(error)fail(error.code);
  try{return parseWorkAssignmentPage(data,mode);}catch{throw new DraftHttpError(503);}
 }
+export const readRenderWorkAssignmentPage=cache(async(mode:'team'|'personal')=>readWorkAssignments(mode));
 export const workAssignmentModes=cache(async()=>{
  if(!workAssignmentsEnabled())return {team:false,personal:false};
- const probes=await Promise.allSettled([readWorkAssignments('team'),readWorkAssignments('personal')]);
+ const probes=await Promise.allSettled([readRenderWorkAssignmentPage('team'),readRenderWorkAssignmentPage('personal')]);
  return {team:probes[0].status==='fulfilled',personal:probes[1].status==='fulfilled'};
 });
 export async function canEnterWorkAssignments(){const m=await workAssignmentModes();return m.team||m.personal;}

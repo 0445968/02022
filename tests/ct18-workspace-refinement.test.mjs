@@ -35,7 +35,7 @@ test('CT19 launch presentation narrows authorized navigation and suppresses defe
  assert.match(layout,/scoped&&!ownerLaunch\?newsroomUnreadCounts/);
  assert.match(layout,/scoped&&!ownerLaunch&&directMessagesEnabled/);
  assert.match(layout,/!ownerLaunch&&!!scoped&&newsroomSearchEnabled/);
- assert.match(dashboard,/access&&!ownerLaunch&&<DashboardDesignWidgets/);
+ assert.match(dashboard,/access&&!ownerLaunch&&<Suspense[\s\S]*?<DashboardDesignWidgets/);
  assert.doesNotMatch(dashboard,/More dashboard details/);
 });
 

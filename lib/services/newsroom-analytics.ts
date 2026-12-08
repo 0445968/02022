@@ -9,12 +9,31 @@ export type TrendingArticle={id:string;headline:string;pageviews:number;author:s
 export type NewsroomAnalytics={visitors:number|null;trending:TrendingArticle[]|null};
 const noData:NewsroomAnalytics={visitors:null,trending:null};
 const BASE='https://api.vercel.com/v1/query/web-analytics/visits/';
+const aggregateCache=new Map<string,{expires:number;value:unknown}>();
+const pendingAggregates=new Map<string,Promise<unknown>>();
+const minuteNow=()=>new Date(Math.floor(Date.now()/60000)*60000);
 async function query(kind:'count'|'aggregate',params:URLSearchParams,token:string):Promise<unknown>{
- try{
-  const r=await fetch(BASE+kind+'?'+params.toString(),{headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(4500),redirect:'error'});
-  if(!r.ok)return null;
-  return await r.json();
- }catch{return null;}
+ // Called only after the existing fresh owner authorization. Provider results
+ // contain public-route aggregate statistics, not staff/session/content data.
+ // Warm-process cache, bounded and short lived; no failures or token keys stored.
+ const key=kind+'?'+params.toString();
+ const cached=aggregateCache.get(key);
+ if(cached&&cached.expires>Date.now())return cached.value;
+ const pending=pendingAggregates.get(key);if(pending)return pending;
+ const request=(async()=>{
+  try{
+   const r=await fetch(BASE+kind+'?'+params.toString(),{headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(4500),redirect:'error'});
+   if(!r.ok)return null;
+   const value:unknown=await r.json();
+   if(value!==null&&typeof value==='object'){
+    if(aggregateCache.size>=32)aggregateCache.delete(aggregateCache.keys().next().value!);
+    aggregateCache.set(key,{expires:Date.now()+30000,value});
+   }
+   return value;
+  }catch{return null;}
+ })();
+ if(pendingAggregates.size<32)pendingAggregates.set(key,request);
+ try{return await request;}finally{if(pendingAggregates.get(key)===request)pendingAggregates.delete(key);}
 }
 export const readNewsroomAnalytics=cache(async():Promise<NewsroomAnalytics>=>{
  if(process.env.CT_NEWSROOM_ANALYTICS_ENABLED!=='true'||isDevAuthBypass())return noData;
@@ -22,7 +41,7 @@ export const readNewsroomAnalytics=cache(async():Promise<NewsroomAnalytics>=>{
  if(!token||!project||!/^prj_[A-Za-z0-9]+$/.test(project)||!team||!/^team_[A-Za-z0-9]+$/.test(team))return noData;
  // The existing owner dashboard RPC verifies indefinite owner, real identity and story access.
  if(!await readOwnerDashboard('team'))return noData;
- const now=new Date(),since=new Date(now.getTime()-30*86400000).toISOString(),until=now.toISOString();
+ const now=minuteNow(),since=new Date(now.getTime()-30*86400000).toISOString(),until=now.toISOString();
  const common={projectId:project,teamId:team,since,until};
  // Measure only allowlisted public content routes. No account/auth/newsroom paths.
  const publicFilter="environment eq 'production' and (requestPath eq '/en' or requestPath eq '/es' or requestPath eq '/' or requestPath eq '/en/' or requestPath eq '/es/' or startswith(requestPath, '/en/article/') or startswith(requestPath, '/es/article/') or startswith(requestPath, '/en/category/') or startswith(requestPath, '/es/category/'))";
@@ -50,7 +69,7 @@ export const readStoryAudienceAnalytics=cache(async(offset:number):Promise<Story
  if(!Number.isInteger(offset)||offset<0||offset>7||process.env.CT_NEWSROOM_ANALYTICS_ENABLED!=='true'||isDevAuthBypass())return empty;
  const token=process.env.CT_VERCEL_ANALYTICS_TOKEN,project=process.env.CT_VERCEL_ANALYTICS_PROJECT_ID,team=process.env.CT_VERCEL_ANALYTICS_TEAM_ID;
  if(!token||!project||!/^prj_[A-Za-z0-9]+$/.test(project)||!team||!/^team_[A-Za-z0-9]+$/.test(team)||!await readOwnerDashboard('team'))return empty;
- const common={projectId:project,teamId:team,...storyWeekRange(new Date(),offset),filter:"environment eq 'production' and (startswith(requestPath, '/en/article/') or startswith(requestPath, '/es/article/'))",limit:'100'};
+ const common={projectId:project,teamId:team,...storyWeekRange(minuteNow(),offset),filter:"environment eq 'production' and (startswith(requestPath, '/en/article/') or startswith(requestPath, '/es/article/'))",limit:'100'};
  const [rankRaw,deviceRaw,sourceRaw]=await Promise.all(['requestPath','deviceType','referrerHostname'].map(by=>query('aggregate',new URLSearchParams({...common,by}),token)));
  const ranked=parseArticleRanks(rankRaw),items:TrendingArticle[]=[];
  if(ranked)for(let i=0;i<Math.min(40,ranked.length)&&items.length<10;i+=4){

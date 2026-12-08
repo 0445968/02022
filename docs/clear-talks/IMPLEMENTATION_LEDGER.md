@@ -1331,3 +1331,11 @@ User observed quicker tab switches but slow actual content including sidebar rev
 
 ---
 
+
+
+## CT58Q repeat-content bottleneck reduction (2026-12-07)
+
+CT58P 6966f60 observed 40 successes, 2 failures, 2 running. Quality/rehearsal failure was old CT19 source assertion expecting DashboardDesignWidgets directly rather than under Suspense; corrected guard assertion. CT58Q batches My Stories display-only per-story authorization from one verified membership/role/override snapshot, individual live assignment checks (25 max), final actor recheck, existing full editor keys and global gate. Existing mutation and per-resource server authorization unchanged. Reuses first assignment page already fetched for mode discovery, falls back to exact record reads. Individual dashboard widget Suspense boundaries, comments fetch no longer holds the other cards. Short bounded warm-process cache for owner-gated public-route aggregate analytics only; fresh owner gate on each render, publication checks still live; no private editorial page cache or global staleTimes, no provider activation. No schema, route inventory, DB, Vercel or production changes. Exact successor CI and hosted timing pending. Next: review exact CI, profile repeat sidebar visits and design targeted per-session data reuse with reliable invalidation; CT59 remains next architecture batch.
+
+---
+
