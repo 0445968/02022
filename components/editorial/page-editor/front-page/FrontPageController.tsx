@@ -365,7 +365,7 @@ export const FrontPageController =
         if(!response.ok)throw Error('Layout changed or is unavailable. Reload before retrying.');
         const state=parseVersionedLayout(await response.json());
         if(state.revision!==expectedRevision+1)throw Error('Unexpected layout revision.');
-        versionRef.current=state.revision;setLastSavedAt(state.updatedAt);if(state.visibility&&(action==='revert'||action==='restore'||action==='publish')){visibilityRef.current=state.visibility;setVisibility(state.visibility);}if(state.publishedVisibility&&action==='publish')setPublishedVisibility(state.publishedVisibility);return state;
+        versionRef.current=state.revision;window.dispatchEvent(new Event('ct-review-layout-saved'));setLastSavedAt(state.updatedAt);if(state.visibility&&(action==='revert'||action==='restore'||action==='publish')){visibilityRef.current=state.visibility;setVisibility(state.visibility);}if(state.publishedVisibility&&action==='publish')setPublishedVisibility(state.publishedVisibility);return state;
        }catch(e){uncertain.current=true;throw e;}
       },[]);
       const autosaveTail=useRef<Promise<unknown>>(Promise.resolve());

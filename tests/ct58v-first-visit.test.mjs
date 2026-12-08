@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('review-only eager prefetch does not retain a timer queue or warm sensitive paths',()=>{
+test('review-only eager prefetch does not retain a timer queue or warm team and inbox paths',()=>{
  const s=f('components/editorial/newsroom-sidebar.tsx');
  assert.doesNotMatch(s,/reviewWarmup|reviewVisited|setTimeout\(tick/);
  for(const line of s.split('\n').filter(l=>l.startsWith('const REVIEW_')&&l.includes('PREFETCH=new Set')))assert.doesNotMatch(line,/\/newsroom\/(?:team|profile|page-editor|notifications|messages|stories\/new)/);

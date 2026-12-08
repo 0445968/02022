@@ -1,4 +1,5 @@
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
+import {homepageHistoryEnabled} from '@/lib/services/homepage-history';
 import {newsroomSearchEnabled} from '@/lib/services/newsroom-search';
 import {actionReceiptsEnabled} from '@/lib/services/action-notifications';
 import {directMessagesEnabled,readDirectInbox} from '@/lib/services/direct-messages';
@@ -71,6 +72,7 @@ export default async function NewsroomLayout({
     <NewsroomShell
   ownerLaunch={ownerLaunch}
   reviewNavigationExperiment={!!scoped?.allowed&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF})}
+  reviewVersionedEditorPrefetch={!!scoped?.fullHomepage&&homepageHistoryEnabled()}
   canCreateStory={scoped?scoped.createStory:await mayCreateStory(user)} storyTypesEnabled={storyTypesEnabled()}
   liveStatus={!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
   globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}

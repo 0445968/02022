@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import {Suspense} from 'react';
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
-import type {WorkspaceAccess} from '@/lib/permissions/workspace-policy';
 import type {Locale} from '@/types';
 import {notFound,redirect} from 'next/navigation';
 import {Bell,ClipboardCheck,MessageSquare,BarChart3,Clock3,Flag,ArrowRight} from 'lucide-react';
 import {getRenderUser as getCurrentUser} from '@/lib/auth/session';
-import {getWorkspaceAccess,newsroomLocale,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
+import {getWorkspaceAccess,getWorkspaceCoreAccess,newsroomLocale,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
 import {readReviewInbox,reviewInboxEnabled} from '@/lib/services/review-inbox';
 import {readWorkOverview,workOverviewEnabled} from '@/lib/services/work-assignments';
 import {readPollWorkspace} from '@/lib/services/polls';
@@ -22,7 +21,7 @@ type Section={key:string;title:string;Icon:typeof Bell;tone:string;href:string;i
 export default async function NotificationsPage(){
  const started=reviewPerformanceNow();
  if(!scopedNewsroomEnabled())notFound();
- const [user,access]=await Promise.all([getCurrentUser(),getWorkspaceAccess()]);
+ const [user,access]=await Promise.all([getCurrentUser(),getWorkspaceCoreAccess()]);
  if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fnotifications');
  if(!access.allowed)notFound();
  const locale=await newsroomLocale(user),es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
@@ -31,10 +30,10 @@ export default async function NotificationsPage(){
   <header className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bell size={24}/></span><div><h1 className="font-headline text-2xl font-bold text-deep">{t('Notifications & inbox','Notificaciones y bandeja')}</h1><p className="text-sm text-muted-foreground">{t('Current action items within your access.','Acciones actuales dentro de su acceso.')}</p></div></header>
   <p className="text-xs text-muted-foreground">{t('Live workflow summaries, not a complete notification history. Each source displays up to five items; use its inbox for all pages. Story feedback read state remains in the editorial inbox.','Resúmenes actuales, no un historial completo de notificaciones. Cada fuente muestra hasta cinco elementos; consulte su bandeja para todas las páginas. El estado de lectura de comentarios editoriales se conserva en la bandeja editorial.')}</p>
   {receiptsEnabled&&<Link className="inline-flex rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-primary" href="/newsroom/notifications/history">{t('My read history','Mi historial de lectura')}</Link>}
-  <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t('Loading current notifications…','Cargando notificaciones…')}</p>}><NotificationSources locale={locale} access={access} started={started}/></Suspense>
+  <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t('Loading current notifications…','Cargando notificaciones…')}</p>}><NotificationSources locale={locale} started={started}/></Suspense>
  </div>;
 }
-async function NotificationSources({locale,access,started}:{locale:Locale;access:WorkspaceAccess;started:number}){
+async function NotificationSources({locale,started}:{locale:Locale;started:number}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const date=(v:string)=>new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'}).format(new Date(v));
  const base=(key:string,title:string,Icon:typeof Bell,tone:string,href:string):Section=>({key,title,Icon,tone,href,items:[],more:false,unavailable:false});
@@ -51,6 +50,8 @@ async function NotificationSources({locale,access,started}:{locale:Locale;access
    }));
   }
  }
+ const access=await getWorkspaceAccess();
+ if(!access.allowed)notFound();
  if(workOverviewEnabled()&&access.nav.includes('workAssignments'))tasks.push(section(base('work',t('My deadlines and blocked work','Mis entregas y trabajo bloqueado'),Clock3,'bg-sky-100 text-sky-800','/newsroom/assignments?mode=personal'),async()=>{
   const data=await readWorkOverview('personal',null,true);
   return {items:data.items.slice(0,5).map(i=>({key:i.id,title:i.title,detail:date(i.dueAt)+' · '+(i.status==='blocked'?t('Blocked','Bloqueada'):Date.parse(i.dueAt)<Date.parse(data.asOf)?t('Overdue','Vencida'):t('Upcoming deadline','Próxima entrega')),href:'/newsroom/assignments?mode=personal&id='+i.id})),more:data.hasMore||data.items.length>5};

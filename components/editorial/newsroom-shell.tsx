@@ -33,6 +33,7 @@ interface NewsroomShellProps {
   showTeamNav?: boolean;
   ownerLaunch?:boolean;
   reviewNavigationExperiment?:boolean;
+  reviewVersionedEditorPrefetch?:boolean;
   scopedNav?:WorkspaceNavKey[];
   notificationCount?:number|null;
   liveStatus?:boolean;
@@ -51,7 +52,7 @@ export function NewsroomShell({
   locale,
   user,
   children,
-  ownerLaunch=false,reviewNavigationExperiment=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,previewBookmarks=false,conversations,liveStatus=false,globalSearch=false,canCreateStory=false,storyTypesEnabled=false,
+  ownerLaunch=false,reviewNavigationExperiment=false,reviewVersionedEditorPrefetch=false,showTeamNav = false,scopedNav,staffName,staffRoles,notificationCount,quickLinks,previewBookmarks=false,conversations,liveStatus=false,globalSearch=false,canCreateStory=false,storyTypesEnabled=false,
 }: NewsroomShellProps) {
   return (
     <NewStoryPromptProvider dict={dict} locale={locale} authorId={user.id} enabled={canCreateStory} storyTypesEnabled={storyTypesEnabled}><NewsroomLiveStatus enabled={liveStatus} initial={{notificationCount:notificationCount??null,conversations:conversations??null}}><div lang={locale} className="ct-newsroom-shell flex min-w-0 flex-col overflow-hidden bg-surface-subtle">
@@ -69,6 +70,7 @@ export function NewsroomShell({
           user={user}
           ownerLaunch={ownerLaunch}
           reviewNavigationExperiment={reviewNavigationExperiment}
+          reviewVersionedEditorPrefetch={reviewVersionedEditorPrefetch}
           showTeamNav={showTeamNav} scopedNav={scopedNav} locale={locale} staffName={staffName} staffRoles={staffRoles} quickLinks={quickLinks} previewBookmarks={previewBookmarks} conversations={conversations}
         />
 

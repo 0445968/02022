@@ -5,7 +5,7 @@ test('authorized secondary landing pages use the same eager prefetch as the prov
  const list=s.match(/const REVIEW_SECONDARY_PREFETCH=new Set\((\[[^\n]+\])\);/)[1];
  const paths=[...list.matchAll(/'([^']+)'/g)].map(x=>x[1]);
  assert.deepEqual(paths,['/newsroom/assignments','/newsroom/comments','/newsroom/polls','/newsroom/schedule','/newsroom/reviews','/newsroom/reports','/newsroom/ads','/newsroom/help']);
- assert.match(s,/prefetch=\{reviewNavigationExperiment&&\(REVIEW_FULL_PREFETCH.has\(item.href\)\|\|REVIEW_SECONDARY_PREFETCH.has\(item.href\)\)\?true:undefined\}/);
+ assert.match(s,/prefetch=\{reviewNavigationExperiment&&\(REVIEW_FULL_PREFETCH.has\(item.href\)\|\|REVIEW_SECONDARY_PREFETCH.has\(item.href\)\|\|item.href==='\/newsroom\/profile'\|\|reviewVersionedEditorPrefetch&&item.href==='\/newsroom\/page-editor'\)\?true:undefined\}/);
  assert.match(s,/scopedNav\?scopedNav.map\(key=>NAV.find/);
  assert.doesNotMatch(s,/reviewWarmup|reviewVisited|router\.prefetch/);
 });

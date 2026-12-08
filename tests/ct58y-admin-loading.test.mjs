@@ -5,7 +5,7 @@ test('team initial directory remains live authorized and first client fetch is s
  assert.match(manager,/useState<TeamDirectory\|null>\(initialDirectory\)/);assert.match(manager,/if\(hydratedQuery.current===refresh\)return/);assert.match(manager,/if\(!result.ok\)\{if\(!signal\?\.aborted\)setData\(null\)/);
  assert.match(dir,/const fresh=await getStaffTeamAccess\(\)/);assert.match(dir,/fresh.userId!==access.userId/);
 });
-test('notification and profile initial sections stream without caching privileged data',()=>{
+test('notification and profile initial sections stream with fresh inbox access',()=>{
  const n=f('app/newsroom/(shell)/notifications/page.tsx'),p=f('app/newsroom/(shell)/profile/page.tsx');
  assert.ok(n.indexOf('if(!access.allowed)notFound')<n.indexOf('<NotificationSources'));
  assert.match(n,/const totalsRequest=newsroomUnreadCounts\(\)/);assert.match(n,/reviewPerformanceMark\('notifications'/);

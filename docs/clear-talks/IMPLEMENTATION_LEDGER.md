@@ -1403,3 +1403,11 @@ User reports Team/Notifications/Page Editor/Settings slow on first and repeat. C
 
 ---
 
+
+
+## CT58Z targeted preview admin navigation experiment (2026-12-07)
+
+User reports little perceptible change CT58Y. Exact CT58Y READY, 43/44 workflows successful, scoped local Supabase integration unresolved. Latest hosted: team228–528ms, profile191ms (main section), notifications488–1335ms, page-editor372–1650ms with 136–703ms data and 74–211ms version. CT58Z overlaps independently guarded Page Editor version/locale with existing parallel data queries, preserves legacyBlocked before mounting. Own settings and versioned Page Editor only receive the same 120s native prefetch under existing owner/exact preview gate (editor additionally fullHomepage and homepageHistoryEnabled). Legacy editor NOT cached; Team and Notifications stay fresh, inbox header uses core access then full discovery/authorization for sources, starts review sources early. Successful versioned layout changes dispatch local event; review shell marks dirty and refreshes route cache once on leaving editor (or immediately for a save resolving after navigation); own settings already refresh/reload on successful mutations. No persistent/shared cache. Caveat stale private display until TTL or explicit refresh, external mutations/revocation and all cross-route invalidation not yet fully covered; review-only experiment, must not merge to production before verification. No production/DB/project changes. Need exact CI and actual browser first/revisit comparison; investigate remaining scoped integration and correct any source assertion regressions. CT59 paused.
+
+---
+
