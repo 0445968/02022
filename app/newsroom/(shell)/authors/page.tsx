@@ -4,7 +4,7 @@ import {
   } from 'next/navigation';
   
   import {
-    getCurrentUser,
+    getRenderUser as getCurrentUser,
   } from '@/lib/auth/session';
   
   import {
@@ -24,8 +24,7 @@ import {
   } from '@/components/editorial/authors/AuthorManager';
   
   export default async function AuthorsPage() {
-    await requireWorkspacePage('manageBylines');
-    const user = await getCurrentUser();
+    const [user]=await Promise.all([getCurrentUser(),requireWorkspacePage('manageBylines')]);
   
     const locale=await newsroomLocale(user);
   

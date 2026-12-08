@@ -1,5 +1,5 @@
 import {Suspense} from 'react';
-import {reviewPerformanceMark} from '@/lib/services/review-performance';
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {NewStoryLink} from '@/components/editorial/NewStoryPrompt';
 import {readDashboardStorySample,readRenderOwnerDashboard as readOwnerDashboard,type OwnerDashboardMode} from '@/lib/services/newsroom-dashboard';
 import { FileText, FileEdit, Send, Eye, ClipboardCheck, MessageSquare, Users, Megaphone, Mail, ChartNoAxesCombined } from '@/components/icons/solar-icons';
@@ -21,19 +21,16 @@ import {DashboardCounter} from '@/components/editorial/dashboard/DashboardCounte
 import {DashboardDesignWidgets} from '@/components/editorial/dashboard/DashboardDesignWidgets';
 
 export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string;calendarMonth?:string}>}) {
-  const started=performance.now();
+  const started=reviewPerformanceNow();
   const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   const params=await searchParams;
   const requested=params.mode;
-  const user = await getCurrentUser();
-  let onboarding:StaffOnboardingState|null=null;
-  if(staffOnboardingEnabled()){
-    onboarding=await readWorkspaceOnboarding();
-    if(!onboarding?.profile)redirect('/newsroom/onboarding');
-  }
+  const [user,access,onboarding]:[Awaited<ReturnType<typeof getCurrentUser>>,Awaited<ReturnType<typeof getWorkspaceAccess>>|null,StaffOnboardingState|null]=await Promise.all([
+    getCurrentUser(),scopedNewsroomEnabled()?getWorkspaceAccess():Promise.resolve(null),staffOnboardingEnabled()?readWorkspaceOnboarding():Promise.resolve(null)
+  ]);
+  if(staffOnboardingEnabled()&&!onboarding?.profile)redirect('/newsroom/onboarding');
   const locale = onboarding?.profile?.locale??user?.profile?.preferredLocale??defaultLocale;
   const dict = getDictionary(locale);
-  const access=scopedNewsroomEnabled()?await getWorkspaceAccess():null;
   if(access&&!access.allowed)redirect('/newsroom/denied');
   if(access&&!access.viewStories)redirect('/newsroom/contributor');
   const owner=!!access&&!!onboarding?.roles.some(r=>r.key==='owner');
@@ -41,7 +38,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   const demo=dashboardReviewDemo(owner&&!ownerLaunch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   // Start independent authorized read paths together; analytics still depends
   // on a successful owner dashboard read, exactly as before.
-  const dataStarted=performance.now();
+  const dataStarted=reviewPerformanceNow();
   const ownerDataRequest=owner?readOwnerDashboard(mode):Promise.resolve(null);
   const [ownerData,sample,legacyCounts,legacyRecent,metrics,analytics,acquisition]=await Promise.all([
     ownerDataRequest,access&&!owner?readDashboardStorySample():Promise.resolve(null),
@@ -51,7 +48,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
     !ownerLaunch&&owner&&mode==='team'?ownerDataRequest.then(data=>data?readNewsroomAnalytics():null):Promise.resolve(null),
     !ownerLaunch&&owner&&mode==='team'?readDashboardAcquisition():Promise.resolve(null)
   ]);
-  reviewPerformanceMark('dashboard',{gateMs:dataStarted-started,dataMs:performance.now()-dataStarted,totalMs:performance.now()-started});
+  reviewPerformanceMark('dashboard',{gateMs:dataStarted-started,dataMs:reviewPerformanceNow()-dataStarted,totalMs:reviewPerformanceNow()-started});
   const counts=owner?ownerData?.summary:access?sample?.summary:legacyCounts;
   const recent=owner?ownerData?.items:sample?.items;
   const es=locale==='es';

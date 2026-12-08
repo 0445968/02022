@@ -10,5 +10,5 @@ test('core access is independent of optional navigation discovery and resource c
  assert.match(f('app/newsroom/(shell)/layout.tsx'),/getWorkspaceAccess\(\)/);
 });
 test('render owner data reuse and streamed widget boundary do not replace identity checks',()=>{
- const d=f('lib/services/newsroom-dashboard.ts');assert.match(d,/readRenderOwnerDashboard=cache\(readOwnerDashboard\)/);assert.match(d,/fresh\?\.id!==user.id/);assert.match(f('app/newsroom/(shell)/page.tsx'),/<Suspense fallback=/);assert.match(f('next.config.js'),/reviewNavigationExperiment \? \{experimental:\{staleTimes:\{dynamic:0,static:30\}/);
+ const d=f('lib/services/newsroom-dashboard.ts');assert.match(d,/readRenderOwnerDashboard=cache\(readOwnerDashboard\)/);assert.match(d,/fresh\?\.id!==user.id/);assert.match(f('app/newsroom/(shell)/page.tsx'),/<Suspense fallback=/);assert.match(f('next.config.js'),/reviewNavigationExperiment \? \{experimental:\{staleTimes:\{dynamic:0,static:120\}/);
 });

@@ -11,11 +11,9 @@ import { privateDraftMediaEnabled } from '@/lib/permissions/private-draft-media'
 import { resolveStaffPermissionOnServer } from '@/lib/permissions/server';
 
 export default async function MediaPage({searchParams}:{searchParams:Promise<{search?:string;asset?:string}>}) {
-  const access=scopedNewsroomEnabled()?await getWorkspaceCoreAccess():null;
+  const [access,user,query]=await Promise.all([scopedNewsroomEnabled()?getWorkspaceCoreAccess():Promise.resolve(null),getCurrentUser(),searchParams]);
   if(access&&(!access.allowed||(!access.fullMedia&&!access.privateMedia)))redirect('/newsroom/denied');
-  const query=await searchParams;
   const initialSearch=typeof query.search==='string'?query.search.slice(0,120):'';
-  const user = await getCurrentUser();
   const locale = await newsroomLocale(user);
   const dict = getDictionary(locale);
 

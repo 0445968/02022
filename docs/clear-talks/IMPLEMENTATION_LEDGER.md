@@ -1355,3 +1355,11 @@ User reports no improvement in CT58R; verified exact Portland deployment fe092f7
 
 ---
 
+
+
+## CT58T measured access latency and longer preview reuse (2026-12-07)
+
+User reports some immediate second visits but slower first and expired/reopened visits. CT58S hosted logs on pdx1: Stories list 452–1157ms, slowest gate840/data204/queue113; dashboard 410–595ms, shell445–502ms. These are overlapping server stages not full browser latency. CT58S 41/44 workflows successful, quality/rehearsal and scoped platform failed; quality lint flagged direct performance.now in render diagnostics. CT58T moves diagnostic clock to server helper, overlaps independent render identity/profile/access reads in shell, dashboard, Stories, Authors, Media while keeping gates ahead of content/return. Extends review-only full-prefetch lifetime 30->120s; dynamic stays 0, explicit owner and preview-branch restriction; adds Media landing shell (client list still fetches fresh separately). Does not retain all pages or implement full-session cache. No broad private caching or mutation invalidation; stale display up to reuse lifetime remains a review-only limitation; refresh after edits. No changes to existing authorization checks or mutation path. Exact CT58T CI/hosted timings pending. Do not merge until full cache invalidation and revocation tests, scoped platform failure resolved, and measurable browser latency verified. Next: measure gate breakdown per module; targeted client data architecture incl invalidation, then CT59. No production, DB, domains or project settings changes.
+
+---
+

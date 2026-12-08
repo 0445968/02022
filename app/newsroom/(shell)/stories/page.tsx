@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {reviewPerformanceMark} from '@/lib/services/review-performance';
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {LayoutDashboard,List,Grid2X2} from '@/components/icons/solar-icons';
 import {storyDashboardView,storyDashboardWeek} from '@/lib/permissions/story-dashboard-contract';
 import {StoryPerformanceDashboard} from '@/components/editorial/stories/StoryPerformanceDashboard';
@@ -41,11 +41,13 @@ const VALID_LANGUAGES: StoryLanguage[] = ['en', 'es'];
 const VALID_ISLANDS: IslandScope[] = ['san_andres', 'old_providence', 'saint_catalina', 'archipelago', 'none'];
 
 export default async function StoriesPage(props: PageProps) {
-  const started=performance.now();
+  const started=reviewPerformanceNow();
   const searchParams = await props.searchParams;
-  await requireWorkspacePage('viewStories');
-  const access=scopedNewsroomEnabled()?await getWorkspaceCoreAccess():null;
-  const [user,onboarding]=await Promise.all([getCurrentUser(),access?readWorkspaceOnboarding():Promise.resolve(null)]);
+  const scoped=scopedNewsroomEnabled();
+  const [user,onboarding]=await Promise.all([
+    getCurrentUser(),scoped?readWorkspaceOnboarding():Promise.resolve(null),requireWorkspacePage('viewStories')
+  ]);
+  const access=scoped?await getWorkspaceCoreAccess():null;
   const locale = await newsroomLocale(user);
   const dict = getDictionary(locale);
   const canSwitch=!!onboarding?.roles.some(r=>r.key==='owner')&&process.env.CT_OWNER_LAUNCH_MODE!=='true';
@@ -78,7 +80,7 @@ export default async function StoriesPage(props: PageProps) {
 
   const accessLevel=(['public','registered','subscriber','premium'] as const).find(v=>v===searchParams.access)??'all';
   const typeEnabled=storyTypesEnabled();const storyType=typeEnabled&&isStoryType(searchParams.storyType)?searchParams.storyType:'all';
-  const dataStarted=performance.now();
+  const dataStarted=reviewPerformanceNow();
   const [storiesResult, categories, authors, calendarAvailable] = await Promise.all([
     listStories({
       page,
@@ -98,14 +100,14 @@ export default async function StoriesPage(props: PageProps) {
     canEnterEditorialCalendar(),
   ]);
 
-  const dataReady=performance.now();
+  const dataReady=reviewPerformanceNow();
   let publicationQueue:StoryQueueDisplay=null;
   if(calendarAvailable){
     try{publicationQueue=storiesResult.items.length?await readStoryPublicationQueue(storiesResult.items.map(s=>s.id)):{asOf:new Date().toISOString(),items:[]};}
     catch{publicationQueue='unavailable';}
   }
 
-  reviewPerformanceMark('stories-list',{gateMs:dataStarted-started,dataMs:dataReady-dataStarted,queueMs:performance.now()-dataReady,totalMs:performance.now()-started});
+  reviewPerformanceMark('stories-list',{gateMs:dataStarted-started,dataMs:dataReady-dataStarted,queueMs:reviewPerformanceNow()-dataReady,totalMs:reviewPerformanceNow()-started});
   return (
     <div className="w-full min-w-0 px-3 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -17,7 +17,7 @@ import {cn} from '@/lib/utils';
 import {newsroomProfileLabel} from '@/lib/permissions/newsroom-profile-label';
 type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;reviewNavigationExperiment?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;previewBookmarks?:boolean;conversations?:DirectConversation[]|null};
 // Only default read-oriented landing pages; no editor, account, team or draft URL.
-const REVIEW_FULL_PREFETCH=new Set(['/newsroom','/newsroom/stories','/newsroom/authors']);
+const REVIEW_FULL_PREFETCH=new Set(['/newsroom','/newsroom/stories','/newsroom/authors','/newsroom/media']);
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},

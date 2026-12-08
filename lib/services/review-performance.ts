@@ -7,3 +7,6 @@ export function reviewPerformanceMark(stage:Stage,timings:Timings){
  const rounded=Object.fromEntries(Object.entries(timings).map(([key,value])=>[key,Math.max(0,Math.round(value))]));
  console.info('CT_REVIEW_PERF '+JSON.stringify({stage,...rounded}));
 }
+
+/** Diagnostic clock only, not a render input or authorization timestamp. */
+export function reviewPerformanceNow(){return performance.now();}
