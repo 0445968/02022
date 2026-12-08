@@ -15,5 +15,5 @@ test('fresh administrative pages keep gates before privileged reads',()=>{
  assert.ok(team.indexOf("if(!access.allowed)redirect")<team.indexOf('const [locale,canPrivacy,controls'));
  assert.ok(editor.indexOf("requireWorkspacePage('fullHomepage')")<editor.indexOf('getHomepageSlots(),'));
  assert.match(profile,/if\(scoped&&!access\?\.allowed\)redirect/);
- assert.match(f('app/newsroom/(shell)/assignments/page.tsx'),/const initial=await readRenderWorkAssignmentPage\(mode\)/);
+ assert.match(f('app/newsroom/(shell)/assignments/page.tsx'),/const \[locale,initial\]=await Promise.all\(\[newsroomLocale\(user\),readRenderWorkAssignmentPage\(mode\)\]\)/);
 });

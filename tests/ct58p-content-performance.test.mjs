@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('core access is independent of optional navigation discovery and resource checks remain',()=>{
  const s=f('lib/services/newsroom-workspace.ts'),core=s.split('export const getWorkspaceCoreAccess=')[1].split('export const getWorkspaceAccess=')[0];
- assert.match(core,/resolveGlobalStaffPermissionsOnServer\(WORKSPACE_CAPABILITIES\)/);assert.doesNotMatch(core,/canEnter|canStartWriterDraft\(/);
+ assert.match(core,/resolveRenderGlobalStaffPermissions\(WORKSPACE_CAPABILITIES\)/);assert.doesNotMatch(core,/canEnter|canStartWriterDraft\(/);
  assert.match(s,/const access=\{\.\.\.core,nav:\[\.\.\.core.nav\]\}/);
  assert.match(s,/requireWorkspacePage[\s\S]*?await getWorkspaceCoreAccess\(\);[\s\S]*?if\(!access.allowed\|\|!access\[key\]\)redirect/);
  assert.match(s,/resolveStoryStaffPermissionsOnServer\(storyId,/);

@@ -1,10 +1,11 @@
 import 'server-only';
 import {cache} from 'react';
+import {resolveRenderGlobalStaffPermissions} from '@/lib/permissions/render-global';
 import {redirect} from 'next/navigation';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {createClient} from '@/lib/db/supabase-server';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
-import {resolveStaffPermissionOnServer,resolveGlobalStaffPermissionsOnServer,resolveStoryStaffPermissionsOnServer} from '@/lib/permissions/server';
+import {resolveStaffPermissionOnServer,resolveStoryStaffPermissionsOnServer} from '@/lib/permissions/server';
 import {buildWorkspaceAccess,WORKSPACE_CAPABILITIES,type WorkspaceAccess} from '@/lib/permissions/workspace-policy';
 import {canEnterWorkAssignments} from '@/lib/services/work-assignments';
 import {canEnterPolls} from '@/lib/services/polls';
@@ -22,7 +23,7 @@ export function scopedNewsroomEnabled(){return process.env.CT_STAFF_ACCESS_V2_EN
 export const getWorkspaceCoreAccess=cache(async():Promise<WorkspaceAccess>=>{
   const options={privateMedia:privateDraftMediaEnabled(),onboarding:staffOnboardingEnabled()};
   if(!scopedNewsroomEnabled()||isDevAuthBypass())return buildWorkspaceAccess(new Set(),options);
-  const grants=await resolveGlobalStaffPermissionsOnServer(WORKSPACE_CAPABILITIES);
+  const grants=await resolveRenderGlobalStaffPermissions(WORKSPACE_CAPABILITIES);
   return buildWorkspaceAccess(grants,options);
 });
 /** Only callers rendering optional module navigation need the discovery probes.

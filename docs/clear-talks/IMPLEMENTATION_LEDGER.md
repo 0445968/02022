@@ -1379,3 +1379,11 @@ User verified CT58U repeat navigation satisfactory but first visits slow for ass
 
 ---
 
+
+
+## CT58W measured Reports/Comments authorization path (2026-12-07)
+
+CT58V exact deployment READY pdx1. Recorded hosted samples: assignments208ms, stories366ms (gate150/data140/queue75), dashboard394–429ms, comments583ms, reports1004ms, one reports shell944ms (identity486/access458); server stages overlap, not browser end-to-end. No other module samples yet. CT58V observed 38 successful, two failed (quality/rehearsal stale assignment source assertion), four running. CT58W uses React request-local cache of existing fresh global resolver across workspace core and comment/report discovery, with new filtered Set per caller; no cross-request authorization cache and no changes to fresh data/RPC or mutation authorization, exact resource grants remain live. Reports/Comments overlap actor and entry discovery; report queue/detail parallel after gate and validated inputs; verify exact story match; separate gate/locale/data diagnostics. Correct old assignment source assertion to new parallel read. Need inspect CT07c2a report assertion (older guard string is fragile), verify exact CI and scoped platform, profile other slow pages, then invalidation/revocation and CT59. Existing review-only 120s prefetch experiment unchanged. No production/DB/project changes.
+
+---
+

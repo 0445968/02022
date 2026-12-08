@@ -20,10 +20,11 @@ export default async function CommentsPage(
  const started=reviewPerformanceNow();
  const searchParams = await props.searchParams;
  if(!commentModerationEnabled())notFound();
- const user=await getCurrentUser();
+ const [user,allowed]=await Promise.all([getCurrentUser(),canEnterCommentModeration()]);
  if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fcomments');
+ if(!allowed)notFound();
  const localeRequest=newsroomLocale(user);
- if(!(await canEnterCommentModeration()))notFound();
+ const gateReady=reviewPerformanceNow();
  const view=searchParams.view??(searchParams.commentId?'comments':'article');
  if(view!=='article'&&view!=='comments')notFound();
  const locale=await localeRequest,status=searchParams.status??(view==='article'?'all':'pending'),raw=searchParams.page??'0';
@@ -33,6 +34,7 @@ export default async function CommentsPage(
  const id=searchParams.commentId;
  if(id!==undefined&&(typeof id!=='string'||!DRAFT_UUID.test(id)))notFound();
  const page=Number(raw);
+ const dataStarted=reviewPerformanceNow();
  const extras=Promise.all([canEnterReportManagement(),canReadAvatarModeration()]);
  let data,detail=null,articles=null,article=null;
  try{
@@ -59,6 +61,6 @@ export default async function CommentsPage(
   if(report?.report.commentId===detail.comment.id&&report.report.storyId===detail.comment.storyId)
    returnReportHref='/newsroom/reports?'+new URLSearchParams({status:'all',storyId:report.report.storyId,reportId}).toString();
  }
- reviewPerformanceMark('comments',{totalMs:reviewPerformanceNow()-started});
+ reviewPerformanceMark('comments',{totalMs:reviewPerformanceNow()-started,gateMs:gateReady-started,localeMs:dataStarted-gateReady,dataMs:reviewPerformanceNow()-dataStarted});
  return <CommentsWorkspace avatarQueue={avatarQueue} key={JSON.stringify([status,storyId,q,page,id,returnReportHref,view])} view={view} articles={articles} article={article} articlePreview={articlePreview} bulkEnabled={bulkModerationEnabled()} initial={data} initialDetail={detail} canOpenReports={canOpenReports} returnReportHref={returnReportHref} status={status} storyId={storyId} query={q} page={page} locale={locale}/>;
 }

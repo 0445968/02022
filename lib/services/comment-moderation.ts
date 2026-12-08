@@ -3,6 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {createClient} from '@/lib/db/supabase-server';
 import {isDevAuthBypass} from '@/lib/db/supabase-data';
 import {cache} from 'react';
+import {resolveRenderGlobalStaffPermissions} from '@/lib/permissions/render-global';
 import {resolveGlobalStaffPermissionsOnServer,resolveStoryStaffPermissionsOnServer} from '@/lib/permissions/server';
 import {DRAFT_UUID} from '@/lib/permissions/assigned-draft-contract';
 import {DraftHttpError} from '@/lib/permissions/assigned-draft-http';
@@ -27,7 +28,7 @@ const canEnterCommentCapability=cache(async(mode:'moderation'|'reports'):Promise
  if(!commentModerationEnabled())return false;
  try{
   const keys=mode==='reports'?['comment.manage_reports']:['comment.view_queue','comment.moderate'];
-  const g=await resolveGlobalStaffPermissionsOnServer(['newsroom.access',...keys]);
+  const g=await resolveRenderGlobalStaffPermissions(['newsroom.access',...keys]);
   if(!g.has('newsroom.access'))return false;
   if(keys.some(k=>g.has(k)))return true;
   const db=await client();
