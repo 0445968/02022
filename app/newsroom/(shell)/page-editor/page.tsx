@@ -7,7 +7,7 @@ import {
   } from '@/components/editorial/page-editor/PageEditorClient';
   
   import {
-    getCurrentUser,
+    getRenderUser as getCurrentUser,
   } from '@/lib/auth/session';
   import {
     defaultLocale,
@@ -26,12 +26,10 @@ import {
   } from '@/lib/services/taxonomy';
   
   export default async function PageEditorPage() {
-    await requireWorkspacePage('fullHomepage');
-    const user = await getCurrentUser();
+    const [user]=await Promise.all([getCurrentUser(),requireWorkspacePage('fullHomepage')]);
     const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   
-    const locale=await newsroomLocale(user);
-    const versioned=homepageHistoryEnabled()?await readVersionedHomepage():null;
+    const [locale,versioned]=await Promise.all([newsroomLocale(user),homepageHistoryEnabled()?readVersionedHomepage():Promise.resolve(null)]);
     if(versioned?.legacyBlocked)return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'Las ubicaciones heredadas requieren revisión antes de editar.':'Legacy timed or inactive placements require reconciliation before editing.'}</p>;
   
     const [
@@ -41,6 +39,7 @@ import {
       stories,
       worldStories,
       categories,
+      canPlacePoll,
     ] =
       await Promise.all([
         getHomepageSlots(),
@@ -57,6 +56,7 @@ import {
         ),
   
         getCategories(),
+        !ownerLaunch&&pollPlacementsEnabled()?canEnterPolls():Promise.resolve(false),
       ]);
   
     return (
@@ -66,7 +66,7 @@ import {
         }
         versioned={versioned}
         ownerLaunch={ownerLaunch}
-        pollPlacementHref={!ownerLaunch&&pollPlacementsEnabled()&&await canEnterPolls()?'/newsroom/polls?kind=homepage':undefined}
+        pollPlacementHref={canPlacePoll?'/newsroom/polls?kind=homepage':undefined}
         placements={
           placements
         }

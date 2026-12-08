@@ -4,8 +4,8 @@ import {SelfBylinePanel} from '@/components/editorial/team/SelfBylinePanel';
 import Link from 'next/link';
 import {readerAccountEnabled} from '@/lib/services/reader-account';
 import {redirect} from 'next/navigation';
-import {getCurrentUser} from '@/lib/auth/session';
-import {getWorkspaceAccess,scopedNewsroomEnabled,newsroomLocale} from '@/lib/services/newsroom-workspace';
+import {getRenderUser as getCurrentUser} from '@/lib/auth/session';
+import {getWorkspaceCoreAccess,scopedNewsroomEnabled,newsroomLocale} from '@/lib/services/newsroom-workspace';
 import {readStaffOnboarding,readOwnByline,staffOnboardingEnabled,StaffOnboardingError} from '@/lib/services/staff-onboarding';
 import {StaffOnboardingForm} from '@/components/editorial/team/StaffOnboardingForm';
 import type {OwnByline} from '@/lib/permissions/staff-profile-contract';
@@ -13,9 +13,10 @@ import {localizedPath} from '@/lib/i18n/config';
 export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
 export default async function NewsroomProfile(){
- const user=await getCurrentUser();if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fprofile');
  const scoped=scopedNewsroomEnabled();
- if(scoped&&!(await getWorkspaceAccess()).allowed)redirect('/newsroom/denied');
+ const [user,access]=await Promise.all([getCurrentUser(),scoped?getWorkspaceCoreAccess():Promise.resolve(null)]);
+ if(!user)redirect('/en/auth/sign-in?next=%2Fnewsroom%2Fprofile');
+ if(scoped&&!access?.allowed)redirect('/newsroom/denied');
  const locale=await newsroomLocale(user),es=locale==='es';
  let state=null,byline:OwnByline|null=null,unavailable=false;
  if(staffOnboardingEnabled()){

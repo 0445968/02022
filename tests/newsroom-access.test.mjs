@@ -33,7 +33,7 @@ test('newsroom layout enforces authentication and authorization server-side', ()
   const layout = readFileSync(new URL('../app/newsroom/(shell)/layout.tsx', import.meta.url), 'utf8');
   assert.match(layout, /await getCurrentUser\(\)/);
   assert.match(layout, /if \(!user\)/);
-  assert.match(layout, /const scoped=scopedNewsroomEnabled\(\)\?await getWorkspaceAccess\(\):null/);
+  assert.match(layout, /const scopedEnabled=scopedNewsroomEnabled\(\);/);assert.match(layout,/const accessRequest=scopedEnabled\?getWorkspaceAccess\(\):Promise.resolve\(null\)/);assert.match(layout,/const scoped=await accessRequest/);
   assert.match(layout, /if\(scoped\?!scoped\.allowed:!\(await mayEnterNewsroom\(user\)\)\)/);
   assert.match(layout, /redirect\('\/newsroom\/denied'\)/);
   const workspace=readFileSync(new URL('../lib/services/newsroom-workspace.ts',import.meta.url),'utf8');

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
-import {usePathname} from 'next/navigation';
+import {usePathname,useRouter} from 'next/navigation';
 import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,Megaphone,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,ChevronDown,ChevronRight,HelpCircle,Link2} from '@/components/icons/solar-icons';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
@@ -16,8 +16,10 @@ import {useNewsroomLiveStatus} from '@/components/editorial/NewsroomLiveStatus';
 import {cn} from '@/lib/utils';
 import {newsroomProfileLabel} from '@/lib/permissions/newsroom-profile-label';
 type Props={dict:Dictionary;user:CurrentUser;ownerLaunch?:boolean;reviewNavigationExperiment?:boolean;showTeamNav?:boolean;scopedNav?:WorkspaceNavKey[];locale?:Locale;staffName?:string;staffRoles?:string;quickLinks?:QuickLinks|null;previewBookmarks?:boolean;conversations?:DirectConversation[]|null};
-// Only default read-oriented landing pages; no editor, account, team or draft URL.
+// Proven four landing pages retain eager prefetch. Other editorial overview
+// routes warm on intent or after a visit, avoiding a large startup request burst.
 const REVIEW_FULL_PREFETCH=new Set(['/newsroom','/newsroom/stories','/newsroom/authors','/newsroom/media']);
+const REVIEW_SECONDARY_PREFETCH=new Set(['/newsroom/assignments','/newsroom/comments','/newsroom/polls','/newsroom/schedule','/newsroom/reviews','/newsroom/reports','/newsroom/ads','/newsroom/help']);
 const NAV=[
  {key:'dashboard',icon:LayoutDashboard,href:'/newsroom'},
  {key:'contributor',icon:LayoutDashboard,href:'/newsroom/contributor'},
@@ -53,7 +55,16 @@ function avatarUrl(value:string|null|undefined){
 }
 export function NewsroomSidebar({dict,user,ownerLaunch=false,reviewNavigationExperiment=false,showTeamNav=false,scopedNav,locale='en',staffName,staffRoles,quickLinks:initialLinks,previewBookmarks=false,conversations:initialConversations}:Props){
  const live=useNewsroomLiveStatus(),conversations=live?live.conversations:initialConversations;
- const pathname=usePathname(),es=locale==='es';
+ const pathname=usePathname(),router=useRouter(),es=locale==='es';
+ const [reviewVisited,setReviewVisited]=useState<ReadonlySet<string>>(()=>new Set());
+ useEffect(()=>{
+  if(!reviewNavigationExperiment||!REVIEW_SECONDARY_PREFETCH.has(pathname))return;
+  const timer=setTimeout(()=>setReviewVisited(previous=>previous.has(pathname)?previous:new Set([...previous,pathname])),0);
+  return()=>clearTimeout(timer);
+ },[pathname,reviewNavigationExperiment]);
+ function reviewPrefetch(href:string){
+  if(reviewNavigationExperiment&&REVIEW_SECONDARY_PREFETCH.has(href)&&href!==pathname)router.prefetch(href);
+ }
  const [linkOverride,setLinkOverride]=useState<{base:QuickLinks;value:QuickLinks}|null>(null);
  const bookmarkKey='ct-review-bookmarks-v1:'+user.id;
  const [localBookmarks,setLocalBookmarks]=useState<{key:string;value:QuickLinks}|null>(null);
@@ -99,7 +110,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,reviewNavigationExp
     const visible=group.keys.flatMap(key=>items.filter(i=>i.key===key));if(!visible.length)return null;
     return <div key={group.label} data-nav-group={index===0?'navigate':index===1?'admin':'more'} className={cn('shrink-0',index===1&&'lg:mt-auto',index===2&&'lg:pt-3',index===2&&!groups[1].keys.some(key=>items.some(item=>item.key===key))&&'lg:mt-auto')}>
      {index>0&&!collapsed&&<h2 className="hidden px-3 pb-2 ct-widget-heading text-xs font-semibold lg:block">{group.label}</h2>}
-     <ul className="flex gap-1 lg:block lg:space-y-0.5">{visible.map(item=>{const Icon=item.icon,active=item.href===activeHref;return <li key={item.key}><Link href={item.href} prefetch={reviewNavigationExperiment&&REVIEW_FULL_PREFETCH.has(item.href)?true:undefined} title={item.label} aria-label={item.label} aria-current={active?'page':undefined} className={cn('flex items-center gap-2.5 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',collapsed&&'lg:justify-center lg:px-2',active?'bg-deep text-white':'text-foreground hover:bg-white hover:text-deep')}><Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden/><span className={cn('truncate',collapsed&&'lg:sr-only')}>{item.label}</span></Link></li>;})}</ul>
+     <ul className="flex gap-1 lg:block lg:space-y-0.5">{visible.map(item=>{const Icon=item.icon,active=item.href===activeHref;return <li key={item.key}><Link href={item.href} prefetch={reviewNavigationExperiment&&(REVIEW_FULL_PREFETCH.has(item.href)||REVIEW_SECONDARY_PREFETCH.has(item.href)&&reviewVisited.has(item.href))?true:undefined} onMouseEnter={()=>reviewPrefetch(item.href)} onFocus={()=>reviewPrefetch(item.href)} title={item.label} aria-label={item.label} aria-current={active?'page':undefined} className={cn('flex items-center gap-2.5 whitespace-nowrap rounded-[9px] px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',collapsed&&'lg:justify-center lg:px-2',active?'bg-deep text-white':'text-foreground hover:bg-white hover:text-deep')}><Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden/><span className={cn('truncate',collapsed&&'lg:sr-only')}>{item.label}</span></Link></li>;})}</ul>
     </div>;})}</div>
   </nav>
   <div ref={menuRef} data-sidebar-profile className="relative mt-auto shrink-0 px-2 pb-2 pt-2 lg:px-3 lg:pb-3">

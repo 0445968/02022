@@ -1363,3 +1363,11 @@ User reports some immediate second visits but slower first and expired/reopened 
 
 ---
 
+
+
+## CT58U extend proven review navigation reuse (2026-12-07)
+
+User confirms Dashboard, Stories, Media Library and Authors now reopen instantly after the initial visit; all others still delay. Exact CT58T 41/44 checks successful, quality/rehearsal two stale source assertions for shell access flag, scoped local integration still failing. CT58U extends 120s preview owner-only full prefetch to eight authorized secondary landing paths (assignments, comments, polls, schedule, reviews, reports, ads, help), warm on hover/focus or after visit; four previously proven links remain eager. Do not prefetch all additional pages at startup. No full prefetch of team, profile/security, Page Editor, messages, notifications, individual records or draft editor. Optimize fresh admin pages via parallel verified reads (Team, Page Editor, Profile, Ads, Help), and reuse already authorized assignment mode page inside same render. Correct two old source assertions to check both gated promise and awaited result. No change to mutation authorization, no global dynamic cache, no persistent data, no production/DB/project settings change. Browser reuse has two-minute limit and can display stale rows; refresh after edits until mutation invalidation/revocation tested; scoped browser CI remains unresolved. New exact CI and hosted behavior pending. Next: repeat timings and targeted mutation invalidation, fresh pages speed; CT59 paused.
+
+---
+
