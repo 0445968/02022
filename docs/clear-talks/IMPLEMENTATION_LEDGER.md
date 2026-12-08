@@ -1387,3 +1387,11 @@ CT58V exact deployment READY pdx1. Recorded hosted samples: assignments208ms, st
 
 ---
 
+
+
+## CT58X first-click eager prefetch parity (2026-12-07)
+
+User confirms Dashboard/Stories/Library/Authors load immediately on FIRST click, other routes still slow. CT58W READY; no CT_REVIEW_PERF samples returned in current log query, observed 39 success, 2 failed and 3 running. CT58X replaces staggered timer/visited/hover secondary warmup with same native full Link prefetch as the verified four, for the eight authorized secondary default routes (assignments, comments, polls, schedule, reviews, reports, ads, help). Preview owner gate remains, only rendered authorized sidebar links, existing 120s reuse lifetime, dynamic:0. No full prefetch of team/profile/page-editor/notifications/messages/draft details; these still require fresh content, separate optimization necessary. Tradeoff: more prefetch requests on shell entry, browser Next scheduler handles concurrency; measure initial dashboard and first click latency before expanding. Correct three CT58W failed source assertions (team/workspace core resolver alias and report gate before parallel data read), replace obsolete timer/visited assertions with explicit allowlist/gate assertions. No production, DB, security policy or project settings change; cache invalidation and permission revocation tests still required. Next: exact CI, hosted first-visit comparison including initial dashboard cost, optimize fresh administrative pages, finish invalidation/security gates before CT59.
+
+---
+

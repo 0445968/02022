@@ -1,9 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const f=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('warmup is owner review only, permitted routes, spaced, cancellable and not persistent',()=>{
+test('review-only eager prefetch does not retain a timer queue or warm sensitive paths',()=>{
  const s=f('components/editorial/newsroom-sidebar.tsx');
- for(const token of ['if(!reviewNavigationExperiment||!scopedNav)return','scopedNav.includes(item.key)&&REVIEW_SECONDARY_PREFETCH.has(item.href)',"document.visibilityState!=='visible'",'reviewWarmup.current.paths.add(href)','router.prefetch(href)','timer=setTimeout(tick,1500)','timer=setTimeout(tick,1800)','return()=>clearTimeout(timer)'])assert.ok(s.includes(token),token);
- assert.match(s,/actor!==user.id/);
+ assert.doesNotMatch(s,/reviewWarmup|reviewVisited|setTimeout\(tick/);
+ for(const line of s.split('\n').filter(l=>l.startsWith('const REVIEW_')&&l.includes('PREFETCH=new Set')))assert.doesNotMatch(line,/\/newsroom\/(?:team|profile|page-editor|notifications|messages|stories\/new)/);
+ assert.match(f('app/newsroom/(shell)/layout.tsx'),/reviewNavigationExperiment=\{!!scoped\?\.allowed&&dashboardReviewDemo/);
 });
 test('each slow landing page reports review-only timings and fresh admin read gates remain',()=>{
  for(const name of ['assignments','comments','polls','schedule','reviews','team','ads','page-editor','profile','reports','help']){

@@ -57,7 +57,7 @@ test('team navigation disappears when staff v2 flag is off or viewer lacks team.
   const workspace=read('lib/services/newsroom-workspace.ts');
   const policy=read('lib/permissions/workspace-policy.ts');
   assert.match(workspace,/CT_STAFF_ACCESS_V2_ENABLED==='true'/);
-  assert.match(workspace,/resolveGlobalStaffPermissionsOnServer\(WORKSPACE_CAPABILITIES\)/);
+  assert.match(workspace,/resolveRenderGlobalStaffPermissions\(WORKSPACE_CAPABILITIES\)/);
   assert.match(policy,/const viewTeam=all\('team\.view'\)/);
   assert.match(policy,/if\(viewTeam\)nav\.push\('team'\)/);
   assert.match(layout,/const scopedEnabled=scopedNewsroomEnabled\(\);/);assert.match(layout,/const accessRequest=scopedEnabled\?getWorkspaceAccess\(\):Promise.resolve\(null\)/);assert.match(layout,/const scoped=await accessRequest/);
