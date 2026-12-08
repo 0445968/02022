@@ -1339,3 +1339,11 @@ CT58P 6966f60 observed 40 successes, 2 failures, 2 running. Quality/rehearsal fa
 
 ---
 
+
+
+## CT58R controlled region experiment (2026-12-07)
+
+User reports no improvement after CT58Q. Verified branch alias resolves to exact CT58Q 88d6538443c0f5e679843eb0d5b271b0fd1a3d24, READY deployment dpl_2MoRza3fmomwX72BMvDNiLFjG91k (https://clear-talks-6d6g3ldf0-clear-talks-enterprise.vercel.app), region iad1 Northern Virginia. Review Supabase mfyxyyclygeeklvbhawi healthy region us-west-2 Oregon. CT58R adds ONLY Vercel region config pdx1 (same AWS region) and this documentation; no application logic change, project setting change, DB change or production deploy. Compare immutable baseline and candidate on same review data, same browser/account, repeated sidebar clicks, exclude first sign-in, record network request TTFB and content-ready time; confirm candidate metadata region before testing. Vercel observability query returned 400 and recent runtime log count returned no rows, so no actual hosted latency established. Do not merge region config until production DB region verified; revert if no benefit. CT58Q 40/44 successful, 4 failed: quality/rehearsal stale resolver source assertion expected one occurrence, actual two; local owner browser failed mount /newsroom/stories/new; local scoped platform reported 9 role errors. Investigate actual browser/role failures before release, do not suppress tests. Retention of private pages and invalidation remain pending; no broad caching. Pause CT59 until verified performance diagnosis and regressions corrected. No production changes.
+
+---
+
