@@ -60,7 +60,10 @@ test('new server resolver fails closed before enablement and uses a verified acc
   assert.doesNotMatch(server, /user_metadata|createDataClient\(|SUPABASE_SERVICE_ROLE_KEY/);
   // The new workspace batch resolver explicitly DENIES the old dev bypass.
   assert.match(server,/if\(process\.env\.CT_STAFF_ACCESS_V2_ENABLED!=='true'\|\|process\.env\.DEV_AUTH_BYPASS==='true'\)return allowed/);
-  assert.equal((server.match(/DEV_AUTH_BYPASS/g)||[]).length,1);
+  assert.equal((server.match(/DEV_AUTH_BYPASS/g)||[]).length,2);
+  const displayBatch=server.split('export async function resolveRenderStoryPermissionBatch')[1];
+  assert.match(displayBatch,/CT_STAFF_ACCESS_V2_ENABLED!=='true'\|\|process\.env\.DEV_AUTH_BYPASS==='true'/);
+  assert.match(displayBatch,/fresh\?\.id!==user.id/);
 });
 
 test('staff story resource scope is loaded by the server, not accepted from client snapshots', () => {
@@ -72,9 +75,13 @@ test('staff story resource scope is loaded by the server, not accepted from clie
 
 test('migration enum matches the finite capabilities registry', () => {
   const source = readFileSync(new URL('../lib/permissions/capabilities.ts', import.meta.url), 'utf8');
-  const keys = [...source.matchAll(/^\s*'([^']+)'/gm)].map((match) => match[1]);
-  const sqlEnum = sql.slice(sql.indexOf('create type public.staff_capability_key'), sql.indexOf('create table public.staff_memberships'));
-  for (const key of keys.filter((value) => value.includes('.'))) {
-    assert.ok(sqlEnum.includes("'" + key + "'"), 'Missing capability: ' + key);
-  }
+  const registry=source.slice(source.indexOf('export const CAPABILITY_KEYS'),source.indexOf('export type Capability'));
+  const keys=[...registry.matchAll(/'([^']+)'/g)].map(m=>m[1]);
+  const original=sql.slice(sql.indexOf('create type public.staff_capability_key'),sql.indexOf('create table public.staff_memberships'));
+  const extensions=readdirSync(dir).filter(n=>/^\d{14}_.*\.sql$/.test(n)).flatMap(n=>[...readFileSync(new URL(n,dir),'utf8').matchAll(/alter type public\.staff_capability_key add value '([^']+)'/gi)].map(m=>m[1]));
+  // The adopted, ordered migration is authoritative; no staged-only enum fallback.
+  assert.ok(extensions.includes('poll.publish_own_without_review'));
+  assert.deepEqual(extensions.filter(key=>key==='poll.publish_own_without_review'),['poll.publish_own_without_review']);
+  const baseline=[...original.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map(m=>m[1]);
+  assert.deepEqual([...new Set([...baseline,...extensions])].sort(),[...new Set(keys)].sort());
 });

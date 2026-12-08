@@ -6,11 +6,15 @@ import {
   History,
   RotateCcw,
   Send,
-} from 'lucide-react';
+  ExternalLink,
+} from '@/components/icons/solar-icons';
 import {
   useState,
+  useEffect,
+  useRef,
 } from 'react';
 
+import Link from 'next/link';
 import type {
   Locale,
 } from '@/types';
@@ -27,6 +31,7 @@ interface PageEditorTopBarProps {
   onRevertAll: () => void;
 
   onOpenHistory: () => void;
+  historyAvailable?:boolean;
 }
 
 export function PageEditorTopBar({
@@ -36,11 +41,22 @@ export function PageEditorTopBar({
   onPublishAll,
   onRevertAll,
   onOpenHistory,
+  historyAvailable=true,
 }: PageEditorTopBarProps) {
   const [
     menuOpen,
     setMenuOpen,
   ] = useState(false);
+  const menuRef=useRef<HTMLDivElement>(null);
+  const actionsRef=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!menuOpen)return;
+    const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!menuRef.current?.contains(event.target))setMenuOpen(false);};
+    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setMenuOpen(false);actionsRef.current?.focus();}};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('keydown',key);
+    return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};
+  },[menuOpen]);
 
   return (
     <div
@@ -57,12 +73,16 @@ export function PageEditorTopBar({
       <div
         className="
           flex
-          min-h-14
+          min-h-12
+          flex-wrap
           items-center
           justify-between
-          gap-4
-          px-4
-          sm:px-6
+          gap-2
+          py-2
+          sm:gap-3
+          sm:py-1
+          px-3
+          sm:px-4
         "
       >
         <div
@@ -78,10 +98,11 @@ export function PageEditorTopBar({
               min-w-0
             "
           >
-            <p
+            <h1
               className="
                 truncate
-                text-sm
+                font-headline
+                text-xl
                 font-bold
                 text-deep
               "
@@ -89,9 +110,9 @@ export function PageEditorTopBar({
               {locale === 'es'
                 ? 'Editor de páginas'
                 : 'Page Editor'}
-            </p>
+            </h1>
 
-            <p
+            <p role="status" aria-live="polite"
               className="
                 text-[11px]
                 text-muted-foreground
@@ -130,6 +151,7 @@ export function PageEditorTopBar({
         </div>
 
         <div
+          ref={menuRef}
           className="
             relative
             flex
@@ -137,6 +159,7 @@ export function PageEditorTopBar({
             gap-2
           "
         >
+          <Link href={'/'+locale} target="_blank" rel="noopener noreferrer" aria-label={locale==='es'?'Ver portada publicada':'View published homepage'} title={locale==='es'?'Ver portada publicada':'View published homepage'} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-semibold text-deep hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><ExternalLink size={14} aria-hidden/><span className="hidden sm:inline">{locale==='es'?'Ver portada':'View live'}</span></Link>
           {changedPageCount >
             0 && (
             <button
@@ -179,7 +202,10 @@ export function PageEditorTopBar({
           )}
 
           <button
+            id="page-editor-actions"
+            ref={actionsRef}
             type="button"
+            aria-controls={menuOpen?'page-editor-actions-panel':undefined}
             disabled={
               busy
             }
@@ -226,6 +252,7 @@ export function PageEditorTopBar({
 
           {menuOpen && (
             <div
+              id="page-editor-actions-panel"
               className="
                 absolute
                 right-0
@@ -287,7 +314,7 @@ export function PageEditorTopBar({
                   : 'Revert All Changes'}
               </button>
 
-              <button
+              {historyAvailable&&<button
                 type="button"
                 disabled={
                   busy
@@ -329,7 +356,7 @@ export function PageEditorTopBar({
                 {locale === 'es'
                   ? 'Historial de diseños'
                   : 'Layout History'}
-              </button>
+              </button>}
             </div>
           )}
         </div>

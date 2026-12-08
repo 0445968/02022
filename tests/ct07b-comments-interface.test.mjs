@@ -21,11 +21,11 @@ test('CT07b filters preserve literal query without URL injection',()=>{
 });
 test('CT07b navigation and page recheck access; decisions use current revision and explicit reason',()=>{
  const s=file('lib/services/comment-moderation.ts');
- assert.match(s,/resolveGlobalStaffPermissionsOnServer\(\['newsroom.access',\.\.\.keys\]\)/);
+ assert.match(s,/resolveRenderGlobalStaffPermissions\(\['newsroom.access',\.\.\.keys\]\)/);
  assert.match(s,/resolveStoryStaffPermissionsOnServer\(String\(story.id\),keys\)/);
- assert.match(file('lib/services/newsroom-workspace.ts'),/access.allowed&&await canEnterCommentModeration\(\)/);
+ {const workspace=file('lib/services/newsroom-workspace.ts');assert.ok(workspace.indexOf('if(!access.allowed)return access;')<workspace.indexOf('const [writer,comments,reports,calendar,polls,assignments]=await Promise.all'));assert.match(workspace,/canEnterCommentModeration\(\)/);assert.match(workspace,/if\(comments\)access.nav.push\('comments'\)/);}
  const p=file('app/newsroom/(shell)/comments/page.tsx');
- assert.ok(p.indexOf('if(!await canEnterCommentModeration())')<p.indexOf('await readCommentQueue('));
+ assert.ok(p.indexOf('if(!allowed)notFound();')<p.indexOf('await readCommentQueue('));assert.match(p,/Promise.all\(\[getCurrentUser\(\),canEnterCommentModeration\(\)\]\)/);
  const u=file('components/editorial/comments/CommentsWorkspace.tsx');
  assert.match(u,/revision:detail.comment.revision,action,reason/);
  assert.match(u,/!confirm\|\|!availableCommentActions/);

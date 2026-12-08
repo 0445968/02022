@@ -11,7 +11,7 @@ import {
 import {
   Bookmark,
   LoaderCircle,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   cn,

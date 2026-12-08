@@ -4,6 +4,7 @@ import {
   Fragment,
   useState,
 } from 'react';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
 
 import {
   Eye,
@@ -22,6 +23,7 @@ import type {
 
 interface StoryVersionHistoryProps {
   dict: Dictionary;
+  locale?:'en'|'es';
 
   versions:
     StoryVersion[];
@@ -37,6 +39,7 @@ interface StoryVersionHistoryProps {
 
 export function StoryVersionHistory({
   dict,
+  locale='en',
   versions,
   canRestore,
   onRestore,
@@ -49,29 +52,18 @@ export function StoryVersionHistory({
       StoryVersion | null
     >(null);
 
+  const [restoreId,setRestoreId]=useState<string|null>(null);
+  const es=locale==='es';
   function closePreview() {
     setSelectedVersion(
       null
     );
   }
 
-  function restoreSelectedVersion() {
-    if (
-      !selectedVersion
-    ) {
-      return;
-    }
-
-    const versionId =
-      selectedVersion.id;
-
-    setSelectedVersion(
-      null
-    );
-
-    onRestore(
-      versionId
-    );
+  function restoreSelectedVersion(){if(canRestore&&selectedVersion)setRestoreId(selectedVersion.id);}
+  function confirmRestore(){
+    if(!canRestore||!restoreId||!versions.some(v=>v.id===restoreId))return;
+    const id=restoreId;setRestoreId(null);setSelectedVersion(null);onRestore(id);
   }
 
   function compareSelectedVersion() {
@@ -196,8 +188,8 @@ export function StoryVersionHistory({
                       focus-visible:ring-2
                       focus-visible:ring-ring
                     "
-                    aria-label="View version"
-                    title="View version"
+                    aria-label={es?'Ver versión':'View version'}
+                    title={es?'Ver versión':'View version'}
                   >
                     <Eye
                       className="h-3.5 w-3.5"
@@ -211,9 +203,7 @@ export function StoryVersionHistory({
                     <button
                       type="button"
                       onClick={() =>
-                        onRestore(
-                          version.id
-                        )
+                        setRestoreId(version.id)
                       }
                       className="
                         inline-flex
@@ -253,6 +243,8 @@ export function StoryVersionHistory({
             )
           )}
       </div>
+
+      <AlertDialog.Root open={restoreId!==null} onOpenChange={value=>{if(!value)setRestoreId(null);}}><AlertDialog.Portal><AlertDialog.Overlay className="fixed inset-0 z-[130] bg-deep/55"/><AlertDialog.Content className="fixed left-1/2 top-1/2 z-[131] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-xl border border-border bg-white p-5 shadow-xl"><AlertDialog.Title className="font-semibold text-deep">{es?'¿Restaurar esta versión?':'Restore this version?'}</AlertDialog.Title><AlertDialog.Description className="text-sm text-muted-foreground">{es?'La versión guardada sustituirá el contenido del editor. Los cambios actuales se guardarán primero.':'The saved version will replace the editor content. Current work will be saved first.'}</AlertDialog.Description><div className="flex justify-end gap-2"><AlertDialog.Cancel asChild><button type="button" className="rounded-lg border border-border px-4 py-2 text-sm">{dict.common.cancel}</button></AlertDialog.Cancel><AlertDialog.Action asChild><button type="button" disabled={!canRestore} onClick={confirmRestore} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">{dict.story.restore}</button></AlertDialog.Action></div></AlertDialog.Content></AlertDialog.Portal></AlertDialog.Root>
 
       {/* =================================================
           Historical version preview

@@ -58,6 +58,7 @@ interface StoryDetailsToolbarProps {
 
 export function StoryDetailsToolbar({
   dict,
+  language,
   headline,
   subheadline,
   summary,
@@ -88,7 +89,7 @@ export function StoryDetailsToolbar({
         {/* Headline */}
 
         <StoryFieldEditor
-          label="Headline"
+          label={language==='es'?'Título':'Headline'}
           value={headline}
           onChange={setHeadline}
           placeholder={
@@ -109,7 +110,7 @@ export function StoryDetailsToolbar({
         {/* Subheadline */}
 
         <StoryFieldEditor
-          label="Subheadline"
+          label={language==='es'?'Subtítulo':'Subheadline'}
           value={subheadline}
           onChange={setSubheadline}
           placeholder={
@@ -132,7 +133,7 @@ export function StoryDetailsToolbar({
         {/* Description */}
 
         <StoryFieldEditor
-          label="Description"
+          label={language==='es'?'Descripción':'Description'}
           value={summary}
           onChange={setSummary}
           placeholder={
@@ -154,6 +155,7 @@ export function StoryDetailsToolbar({
         {/* Compact menu */}
 
         <CompactStoryDetailsMenu
+          language={language}
           dict={dict}
           headline={headline}
           subheadline={subheadline}
@@ -392,9 +394,9 @@ function AutoGrowTextarea({
       onPointerDown={(event) =>
         event.stopPropagation()
       }
-      onKeyDown={(event) =>
-        event.stopPropagation()
-      }
+      onKeyDown={(event) => {
+        if(event.key!=='Escape'&&event.key!=='Tab')event.stopPropagation();
+      }}
       className={`
         block
         min-h-[72px]
@@ -425,6 +427,7 @@ function AutoGrowTextarea({
 /* ========================================================= */
 
 function CompactStoryDetailsMenu({
+  language,
   dict,
   headline,
   subheadline,
@@ -433,6 +436,7 @@ function CompactStoryDetailsMenu({
   setSubheadline,
   setSummary,
 }: {
+  language: StoryLanguage;
   dict: Dictionary;
 
   headline: string;
@@ -501,7 +505,7 @@ function CompactStoryDetailsMenu({
                 sm:inline
               "
             >
-              Details
+              {language==='es'?'Detalles':'Details'}
             </span>
 
             <ChevronDown
@@ -539,11 +543,11 @@ function CompactStoryDetailsMenu({
                 text-foreground
               "
             >
-              Story details
+              {language==='es'?'Detalles del artículo':'Story details'}
             </DropdownMenu.Label>
 
             <DropdownField
-              label="Headline"
+              label={language==='es'?'Título':'Headline'}
               value={headline}
               onChange={setHeadline}
               placeholder={
@@ -558,7 +562,7 @@ function CompactStoryDetailsMenu({
             />
 
             <DropdownField
-              label="Subheadline"
+              label={language==='es'?'Subtítulo':'Subheadline'}
               value={subheadline}
               onChange={
                 setSubheadline
@@ -574,7 +578,7 @@ function CompactStoryDetailsMenu({
             />
 
             <DropdownField
-              label="Description"
+              label={language==='es'?'Descripción':'Description'}
               value={summary}
               onChange={setSummary}
               placeholder={

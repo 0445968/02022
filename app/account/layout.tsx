@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
 import {readerReportingEnabled} from '@/lib/services/reader-reports';
 import {readerAccountEnabled} from '@/lib/services/reader-account';
-import {getWorkspaceAccess,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
+import {getWorkspaceCoreAccess,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
 
 import {
     redirect,
@@ -13,7 +13,7 @@ import {
   } from '@/components/account/account-shell';
   
   import {
-    getCurrentUser,
+    getRenderUser as getCurrentUser,
   } from '@/lib/auth/session';
   
   import {
@@ -80,7 +80,7 @@ import {
         locale
       );
   
-    const canOpenNewsroom=scopedNewsroomEnabled()?await getWorkspaceAccess().then(a=>a.allowed).catch(()=>false):!!(user.profile?.isAuthor||user.profile?.isEditor);
+    const canOpenNewsroom=scopedNewsroomEnabled()?await getWorkspaceCoreAccess().then(a=>a.allowed).catch(()=>false):!!(user.profile?.isAuthor||user.profile?.isEditor);
     return (
       <AccountShell
         readerAccountEnabled={readerAccountEnabled()}

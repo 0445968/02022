@@ -21,6 +21,6 @@ test('CT06c2 UI queues only current approved fingerprint, confirms UTC and block
 
 test('CT06c2 legacy date controls do not imply active scheduling',()=>{
  assert.match(file('components/editorial/story-editor/StorySettingsPanel.tsx'),/reviewedPublication\?<Field label=\{dict.story.scheduledDate\}/);
- assert.match(file('components/editorial/story-editor.tsx'),/const settingsProps = \{\s*reviewedPublication,/);
+ assert.match(file('components/editorial/story-editor.tsx'),/const settingsProps = \{\s*ownerLaunch,\s*reviewedPublication,/);
  assert.match(file('components/editorial/story-editor/StoryReviewPanel.tsx'),/if\(scheduling\)\{window.location.reload\(\);return;\}/);
 });

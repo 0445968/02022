@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+test('activity inbox uses uploaded artwork and messages retain chat artwork',()=>{const source=readFileSync(new URL('../components/editorial/newsroom-sidebar.tsx',import.meta.url),'utf8');const activity=source.split('\n').find(l=>l.includes('Activity inbox'));assert.ok(activity.includes('src="/icons/activity-inbox.png"'));assert.ok(activity.includes('width={28} height={28}'));assert.ok(source.split('\n').some(l=>l.includes('href="/newsroom/messages"')&&l.includes('src={CHAT_ICON}')));const png=readFileSync(new URL('../public/icons/activity-inbox.png',import.meta.url));assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),56);assert.equal(png.readUInt32BE(20),56);});

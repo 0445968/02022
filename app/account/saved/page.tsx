@@ -39,9 +39,9 @@ import {
 } from '@/lib/services/saved-stories';
 
 interface SavedPageProps {
-  searchParams?: {
+  searchParams?: Promise<{
     page?: string;
-  };
+  }>;
 }
 
 function parsePage(
@@ -81,9 +81,8 @@ function replacePageTokens(
     );
 }
 
-export default async function SavedPage({
-  searchParams,
-}: SavedPageProps) {
+export default async function SavedPage(props: SavedPageProps) {
+  const searchParams = await props.searchParams;
   const user =
     await getCurrentUser();
 
@@ -171,13 +170,13 @@ export default async function SavedPage({
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <header className="border-b border-border pb-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+      <header className="border-b border-border pb-3">
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
           {dict.account.title}
         </p>
 
-        <h1 className="font-headline text-3xl font-bold leading-tight text-deep sm:text-4xl">
+        <h1 className="font-headline text-2xl font-bold leading-tight text-deep sm:text-3xl">
           {dict.account.saved}
         </h1>
 
@@ -228,7 +227,7 @@ export default async function SavedPage({
 
       {savedPage.items.length ===
       0 ? (
-        <section className="py-16 text-center">
+        <section className="py-10 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Bookmark
               aria-hidden="true"
@@ -269,7 +268,7 @@ export default async function SavedPage({
             dict.account
               .savedArticles
           }
-          className="divide-y divide-border"
+          className="space-y-3 py-3"
         >
           {savedPage.items.map(
             ({
@@ -300,7 +299,7 @@ export default async function SavedPage({
                   key={
                     bookmarkId
                   }
-                  className="grid gap-4 py-5 sm:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)_auto]"
+                  className="grid min-w-0 gap-3 rounded-xl border border-border bg-white p-3 sm:grid-cols-[140px_minmax(0,1fr)] lg:grid-cols-[160px_minmax(0,1fr)_auto]"
                 >
                   <Link
                     href={
@@ -337,7 +336,7 @@ export default async function SavedPage({
                       </p>
                     ) : null}
 
-                    <h2 className="mt-1 font-headline text-xl font-bold leading-tight text-deep sm:text-2xl">
+                    <h2 className="mt-1 font-headline text-lg font-bold leading-tight text-deep">
                       <Link
                         href={
                           articleHref

@@ -1,10 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import {ReaderAvatarPicker} from '@/components/account/ReaderAvatarPicker';
+import {isReaderAvatarPreset} from '@/lib/permissions/reader-avatar-presets';
+import type {AvatarChoice} from '@/lib/permissions/reader-account-contract';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
-import { Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import { signUpSchema, type SignUpValues } from '@/lib/validation/schemas';
 import { makeLocalizedResolver } from '@/lib/validation/resolver';
@@ -15,9 +18,12 @@ import type { Locale } from '@/types';
 interface SignUpFormProps {
   dict: Dictionary;
   locale: Locale;
+  avatarV2?: boolean;
+  customAvatar?: boolean;
 }
 
-export function SignUpForm({ dict, locale }: SignUpFormProps) {
+export function SignUpForm({ dict, locale, avatarV2=false, customAvatar=false }: SignUpFormProps) {
+  const [avatar,setAvatar]=useState<AvatarChoice>('initials');
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,7 +45,7 @@ export function SignUpForm({ dict, locale }: SignUpFormProps) {
         email: values.email,
         password: values.password,
         options: {
-          data: { name: values.name },
+          data: { name: values.name, ...(avatarV2&&isReaderAvatarPreset(avatar)?{reader_avatar_preset:avatar}:{}) },
         },
       });
       if (error) {
@@ -176,6 +182,7 @@ export function SignUpForm({ dict, locale }: SignUpFormProps) {
         )}
       </div>
 
+      {avatarV2&&<><ReaderAvatarPicker value={avatar} onChange={setAvatar} locale={locale} disabled={isSubmitting}/>{customAvatar&&<p className="text-xs text-muted-foreground">{locale==='es'?'Puedes subir una foto desde tu perfil después de verificar tu cuenta. Las fotos requieren aprobación.':'You can upload your own picture from your profile after verifying your account. Custom pictures require approval.'}</p>}</>}
       <button
         type="submit"
         disabled={isSubmitting}

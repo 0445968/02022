@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import {
   MessageSquare,
   Share2,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import type { Locale } from '@/types';
 import type { Dictionary } from '@/lib/i18n/dictionaries';

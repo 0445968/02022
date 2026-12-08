@@ -13,7 +13,10 @@ import {
 
 import {
   X,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
 
 import {
   MediaPicker,
@@ -73,8 +76,12 @@ export function StoryEditor({
   editors,
   versions,
   assignmentHref,
+  pollPlacementHref,
+  translationHref,
   reviewHref,
   reviewedPublication=false,
+  ownerLaunch=false,
+  audioOptions,
 }: StoryEditorProps) {
   const router =
     useRouter();
@@ -114,6 +121,7 @@ export function StoryEditor({
     mobileSettingsOpen,
     setMobileSettingsOpen,
   ] = useState(false);
+  const [desktopSettingsOpen,setDesktopSettingsOpen]=useState(true);
 
   const [
     workflowError,
@@ -216,6 +224,14 @@ export function StoryEditor({
           : undefined,
     });
 
+  // A browser reload or tab close should not silently discard unsaved work.
+  useEffect(()=>{
+    if(autosave.saveState==='saved')return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);
+    return()=>window.removeEventListener('beforeunload',warn);
+  },[autosave.saveState]);
+
   /* ======================================================= */
   /* STABLE REVISION ADAPTERS */
   /* ======================================================= */
@@ -226,6 +242,7 @@ export function StoryEditor({
         setHeadline:
           editor.setHeadline,
 
+        setStoryType:editor.setStoryType,
         setShortTitle:
           editor.setShortTitle,
 
@@ -271,6 +288,7 @@ export function StoryEditor({
       }),
       [
         editor.setHeadline,
+        editor.setStoryType,
         editor.setShortTitle,
         editor.setSubheadline,
         editor.setSummary,
@@ -445,7 +463,9 @@ export function StoryEditor({
   /* ======================================================= */
 
   const settingsProps = {
+    ownerLaunch,
     reviewedPublication,
+    storyType:editor.storyType,setStoryType:editor.setStoryType,
     dict,
 
     locale,
@@ -624,6 +644,10 @@ export function StoryEditor({
   /* INITIAL REVISION LOADING */
   /* ======================================================= */
 
+  // Never expose editable live-copy state after a failed revision read.
+  if(revision.revisionLoadError){
+    return <div role="alert" className="mx-auto max-w-xl space-y-3 p-6 text-center"><p className="text-sm font-semibold text-deep">{locale==='es'?'No se pudieron cargar los cambios sin publicar.':'Unpublished changes could not be loaded.'}</p><p className="text-xs text-muted-foreground">{locale==='es'?'Para proteger el borrador guardado, vuelve a cargar el editor antes de editar.':'To protect the saved draft, reload the editor before editing.'}</p><button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white" onClick={()=>window.location.reload()}>{locale==='es'?'Recargar editor':'Reload editor'}</button></div>;
+  }
   if (
     !revision
       .revisionLoaded
@@ -661,6 +685,7 @@ export function StoryEditor({
       className="
         flex
         h-full
+        min-w-0
         flex-col
       "
     >
@@ -670,6 +695,8 @@ export function StoryEditor({
 
       <StoryEditorHeader
         assignmentHref={assignmentHref}
+        pollPlacementHref={pollPlacementHref}
+        translationHref={translationHref}
         reviewEnabled={Boolean(reviewHref)}
         reviewedPublication={reviewedPublication}
         onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
@@ -769,6 +796,7 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          audioOptions={audioOptions}
           dict={dict}
           language={
             editor.language
@@ -814,21 +842,14 @@ export function StoryEditor({
         {/* DESKTOP SETTINGS */}
         {/* ================================================= */}
 
-        <aside
-          className="
-            hidden
-            w-80
-            shrink-0
-            overflow-y-auto
-            border-l
-            border-border
-            bg-surface-muted
-            lg:block
-          "
-        >
-          <StorySettingsPanel
-            {...settingsProps}
-          />
+        <aside aria-label={locale==='es'?'Ajustes del artículo':'Article settings'} className={'hidden min-h-0 shrink-0 flex-col border-l border-border bg-surface-muted lg:flex '+(desktopSettingsOpen?'w-80 xl:w-[22rem]':'w-11')}>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-white p-2">
+            {desktopSettingsOpen&&<span className="min-w-0 truncate px-1 text-xs font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</span>}
+            <button type="button" aria-label={desktopSettingsOpen?(locale==='es'?'Ocultar ajustes del artículo':'Hide article settings'):(locale==='es'?'Mostrar ajustes del artículo':'Show article settings')} aria-expanded={desktopSettingsOpen} aria-controls="story-desktop-settings" onClick={()=>setDesktopSettingsOpen(v=>!v)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{desktopSettingsOpen?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</button>
+          </div>
+          <div id="story-desktop-settings" className={desktopSettingsOpen?'min-h-0 flex-1 overflow-y-auto overscroll-contain':'hidden'}>
+            <StorySettingsPanel {...settingsProps}/>
+          </div>
         </aside>
       </div>
 
@@ -837,6 +858,9 @@ export function StoryEditor({
       {/* =================================================== */}
 
       <button
+        id="story-mobile-settings-trigger"
+        aria-haspopup="dialog"
+        aria-expanded={mobileSettingsOpen}
         type="button"
         onClick={() =>
           setMobileSettingsOpen(
@@ -845,11 +869,11 @@ export function StoryEditor({
         }
         className="
           fixed
-          bottom-4
-          right-4
+          bottom-14
+          right-3
           z-30
           inline-flex
-          h-12
+          h-10
           items-center
           rounded-lg
           bg-deep
@@ -875,108 +899,18 @@ export function StoryEditor({
       {/* MOBILE SETTINGS DRAWER */}
       {/* =================================================== */}
 
-      {mobileSettingsOpen && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-50
-            lg:hidden
-          "
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            type="button"
-            onClick={() =>
-              setMobileSettingsOpen(
-                false
-              )
-            }
-            className="
-              absolute
-              inset-0
-              bg-deep/60
-            "
-            aria-label={
-              dict.nav.close
-            }
-          />
-
-          <div
-            className="
-              absolute
-              right-0
-              top-0
-              h-full
-              w-[90%]
-              max-w-md
-              overflow-y-auto
-              bg-surface-muted
-              shadow-xl
-            "
-          >
-            <div
-              className="
-                flex
-                items-center
-                justify-between
-                border-b
-                border-border
-                bg-white
-                px-4
-                py-3
-              "
-            >
-              <span
-                className="
-                  font-semibold
-                  text-deep
-                "
-              >
-                {locale === 'es'
-                  ? 'Ajustes'
-                  : 'Settings'}
-              </span>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setMobileSettingsOpen(
-                    false
-                  )
-                }
-                className="
-                  inline-flex
-                  h-8
-                  w-8
-                  items-center
-                  justify-center
-                  rounded-lg
-                  text-foreground
-                  transition-colors
-                  hover:bg-surface-muted
-                "
-                aria-label={
-                  dict.nav.close
-                }
-              >
-                <X
-                  className="
-                    h-5
-                    w-5
-                  "
-                  aria-hidden
-                />
-              </button>
-            </div>
-
-            <StorySettingsPanel
-              {...settingsProps}
-            />
-          </div>
-        </div>
-      )}
+      <Dialog.Root open={mobileSettingsOpen} onOpenChange={setMobileSettingsOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[70] bg-deep/50 lg:hidden"/>
+          <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();document.getElementById('story-mobile-settings-trigger')?.focus();}} className="fixed inset-y-0 right-0 z-[71] flex w-[90%] max-w-md flex-col overflow-hidden border-l border-border bg-surface-muted shadow-xl focus:outline-none lg:hidden">
+            <header className="flex shrink-0 items-center justify-between border-b border-border bg-white px-4 py-3">
+              <Dialog.Title className="text-sm font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</Dialog.Title>
+              <Dialog.Close asChild><button type="button" aria-label={dict.nav.close} className="rounded-md p-2 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><X size={18}/></button></Dialog.Close>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><StorySettingsPanel {...settingsProps}/></div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* =================================================== */}
       {/* FEATURED IMAGE PICKER */}

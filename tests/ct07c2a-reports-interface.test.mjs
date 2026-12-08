@@ -19,9 +19,9 @@ test('CT07c2a only current permitted report transitions and matching action',()=
 test('CT07c2a report-only permission discovery and independent comment access',()=>{
  const s=file('lib/services/comment-moderation.ts');
  assert.match(s,/mode==='reports'\?\['comment.manage_reports'\]/);
- assert.match(file('lib/services/newsroom-workspace.ts'),/access.allowed&&await canEnterReportManagement\(\)/);
+ {const workspace=file('lib/services/newsroom-workspace.ts');assert.ok(workspace.indexOf('if(!access.allowed)return access;')<workspace.indexOf('const [writer,comments,reports,calendar,polls,assignments]=await Promise.all'));assert.match(workspace,/canEnterReportManagement\(\)/);assert.match(workspace,/if\(reports\)access.nav.push\('reports'\)/);}
  const p=file('app/newsroom/(shell)/reports/page.tsx');
- assert.ok(p.indexOf('if(!await canEnterReportManagement())')<p.indexOf('await readReportQueue('));
+ assert.match(p,/Promise.all\(\[getCurrentUser\(\),canEnterReportManagement\(\)\]\)/);assert.ok(p.indexOf('if(!allowed)notFound();')>=0&&p.indexOf('if(!allowed)notFound();')<p.indexOf('readReportQueue(status,storyId,page)'));
  assert.match(p,/resolveStoryStaffPermissionsOnServer\(detail.report.storyId,\['comment.view_queue','comment.moderate'\]\)/);
  assert.match(file('app/newsroom/(shell)/comments/page.tsx'),/if\(id\)detail=await readCommentDetail\(id\)/);
 });

@@ -5,7 +5,7 @@ import {
   Search,
   SlidersHorizontal,
   X,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import { cn } from '@/lib/utils';
 

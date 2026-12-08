@@ -30,6 +30,7 @@ export interface AuthorProfileFormValues {
 
 interface AuthorProfileFormProps {
   author: EditorialProfile;
+  locale?:'en'|'es';
 
   headshot: MediaAsset | null;
 
@@ -37,6 +38,8 @@ interface AuthorProfileFormProps {
 
   onRemoveHeadshot: () => void;
 
+  onDirtyChange?: (dirty:boolean)=>void;
+  onSavingChange?: (saving:boolean)=>void;
   onSave: (
     values: AuthorProfileFormValues
   ) => Promise<void> | void;
@@ -58,11 +61,15 @@ function getInitials(
 
 export function AuthorProfileForm({
   author,
+  locale='en',
   headshot,
   onChooseHeadshot,
   onRemoveHeadshot,
+  onDirtyChange,
+  onSavingChange,
   onSave,
 }: AuthorProfileFormProps) {
+  const t=(en:string,es:string)=>locale==='es'?es:en;
   const [
     bylineName,
     setBylineName,
@@ -110,33 +117,17 @@ export function AuthorProfileForm({
     string | null
   >(null);
 
-  useEffect(() => {
-    setBylineName(
-      author.bylineName
-    );
-
-    setEditorialTitle(
-      author.editorialTitle ??
-        ''
-    );
-
-    setBio(
-      author.bio ?? ''
-    );
-
-    setBylineStatus(
-      author.bylineStatus
-    );
-
-    setSaved(false);
-    setError(null);
-  }, [
-    author.id,
-    author.bylineName,
-    author.editorialTitle,
-    author.bio,
-    author.bylineStatus,
-  ]);
+  // Reset edited fields only when the actual author snapshot changes.
+  const snapshot=JSON.stringify([author.id,author.bylineName,author.editorialTitle,author.bio,author.bylineStatus]);
+  const [previousSnapshot,setPreviousSnapshot]=useState(snapshot);
+  if(snapshot!==previousSnapshot){
+    setPreviousSnapshot(snapshot);
+    setBylineName(author.bylineName);
+    setEditorialTitle(author.editorialTitle??'');
+    setBio(author.bio??'');
+    setBylineStatus(author.bylineStatus);
+    setSaved(false);setError(null);
+  }
 
   const originalHeadshotId =
     author.headshot?.id ??
@@ -159,10 +150,13 @@ export function AuthorProfileForm({
     currentHeadshotId !==
       originalHeadshotId;
 
+  useEffect(()=>{onDirtyChange?.(hasChanges);},[hasChanges,onDirtyChange]);
+  useEffect(()=>{onSavingChange?.(saving);},[saving,onSavingChange]);
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
+    if(saving||!hasChanges)return;
 
     const trimmedName =
       bylineName.trim();
@@ -223,8 +217,9 @@ export function AuthorProfileForm({
       onSubmit={
         handleSubmit
       }
+      aria-busy={saving}
       className="
-        space-y-8
+        space-y-4
       "
     >
       {/* =====================================================
@@ -241,7 +236,7 @@ export function AuthorProfileForm({
               text-deep
             "
           >
-            Profile photo
+            {t('Profile photo','Foto de perfil')}
           </h3>
 
           <p
@@ -251,19 +246,16 @@ export function AuthorProfileForm({
               text-muted-foreground
             "
           >
-            This photo appears
-            beside the author
-            byline and on public
-            author pages.
+            {t('This photo appears beside the author byline and on public author pages.','Esta foto aparece junto a la firma y en las páginas públicas del autor.')}
           </p>
         </div>
 
         <div
           className="
-            mt-4
+            mt-2
             flex
             flex-col
-            gap-4
+            gap-3
             sm:flex-row
             sm:items-center
           "
@@ -271,8 +263,8 @@ export function AuthorProfileForm({
           <div
             className="
               flex
-              h-24
-              w-24
+              h-16
+              w-16
               shrink-0
               items-center
               justify-center
@@ -358,8 +350,8 @@ export function AuthorProfileForm({
               />
 
               {headshot
-                ? 'Change photo'
-                : 'Choose photo'}
+                ? t('Change photo','Cambiar foto')
+                : t('Choose photo','Elegir foto')}
             </button>
 
             {headshot && (
@@ -397,7 +389,7 @@ export function AuthorProfileForm({
                   aria-hidden
                 />
 
-                Remove
+                {t('Remove','Quitar')}
               </button>
             )}
           </div>
@@ -425,7 +417,7 @@ export function AuthorProfileForm({
             text-deep
           "
         >
-          Byline name
+          {t('Byline name','Nombre de firma')}
         </label>
 
         <p
@@ -435,8 +427,7 @@ export function AuthorProfileForm({
             text-muted-foreground
           "
         >
-          The public name shown
-          on stories.
+          {t('The public name shown on stories.','El nombre público que aparece en los artículos.')}
         </p>
 
         <input
@@ -454,8 +445,8 @@ export function AuthorProfileForm({
           }
           required
           className="
-            mt-3
-            h-11
+            mt-2
+            h-9
             w-full
             rounded-lg
             border
@@ -487,7 +478,7 @@ export function AuthorProfileForm({
             text-deep
           "
         >
-          Editorial title
+          {t('Editorial title','Cargo editorial')}
         </label>
 
         <p
@@ -497,9 +488,7 @@ export function AuthorProfileForm({
             text-muted-foreground
           "
         >
-          For example: Staff
-          Writer, Editor, or
-          Contributor.
+          {t('For example: Staff Writer, Editor, or Contributor.','Por ejemplo: periodista, editor o colaborador.')}
         </p>
 
         <input
@@ -517,8 +506,8 @@ export function AuthorProfileForm({
           }
           placeholder="Staff Writer"
           className="
-            mt-3
-            h-11
+            mt-2
+            h-9
             w-full
             rounded-lg
             border
@@ -551,7 +540,7 @@ export function AuthorProfileForm({
             text-deep
           "
         >
-          Biography
+          {t('Biography','Biografía')}
         </label>
 
         <p
@@ -561,8 +550,7 @@ export function AuthorProfileForm({
             text-muted-foreground
           "
         >
-          A short biography for
-          the author profile.
+          {t('A short biography for the author profile.','Una breve biografía para el perfil del autor.')}
         </p>
 
         <textarea
@@ -577,8 +565,8 @@ export function AuthorProfileForm({
               event.target.value
             )
           }
-          rows={6}
-          placeholder="Write a short author biography..."
+          rows={4}
+          placeholder={t("Write a short author biography…","Escriba una breve biografía…")}
           className="
             mt-3
             w-full
@@ -616,7 +604,7 @@ export function AuthorProfileForm({
             text-deep
           "
         >
-          Byline status
+          {t('Byline status','Estado de firma')}
         </label>
 
         <select
@@ -633,8 +621,8 @@ export function AuthorProfileForm({
             )
           }
           className="
-            mt-3
-            h-11
+            mt-2
+            h-9
             w-full
             max-w-xs
             rounded-lg
@@ -652,15 +640,15 @@ export function AuthorProfileForm({
           "
         >
           <option value="active">
-            Active
+            {t('Active','Activo')}
           </option>
 
           <option value="former">
-            Former
+            {t('Former','Anterior')}
           </option>
 
           <option value="hidden">
-            Hidden
+            {t('Hidden','Oculto')}
           </option>
         </select>
 
@@ -673,13 +661,7 @@ export function AuthorProfileForm({
             text-muted-foreground
           "
         >
-          Active profiles can be
-          displayed publicly.
-          Former preserves
-          historical bylines.
-          Hidden removes the
-          contributor from public
-          listings.
+          {t('Active profiles can be displayed publicly. Former preserves historical bylines. Hidden removes the contributor from public listings.','Los perfiles activos pueden mostrarse públicamente. Anterior conserva firmas históricas. Oculto excluye al colaborador de las listas públicas.')}
         </p>
       </div>
 
@@ -716,7 +698,7 @@ export function AuthorProfileForm({
           gap-3
           border-t
           border-border
-          pt-6
+          pt-3
         "
       >
         <button
@@ -756,12 +738,13 @@ export function AuthorProfileForm({
           />
 
           {saving
-            ? 'Saving...'
-            : 'Save changes'}
+            ? t('Saving…','Guardando…')
+            : t('Save changes','Guardar cambios')}
         </button>
 
-        {saved && (
-          <span
+        {hasChanges&&!saving&&<span role="status" className="text-xs text-muted-foreground">{t('Unsaved changes','Cambios sin guardar')}</span>}
+        {saved && !hasChanges && (
+          <span role="status" aria-live="polite"
             className="
               font-interface
               text-sm
@@ -769,7 +752,7 @@ export function AuthorProfileForm({
               text-muted-foreground
             "
           >
-            Saved
+            {t('Saved','Guardado')}
           </span>
         )}
       </div>

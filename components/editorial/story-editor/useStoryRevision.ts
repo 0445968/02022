@@ -1,4 +1,5 @@
 'use client';
+import type {StoryType} from '@/lib/permissions/story-types';
 
 import {
   useCallback,
@@ -21,6 +22,7 @@ import type {
 } from '@/lib/db/database.types';
 
 interface StoryRevisionData {
+  storyType?:StoryType;
   id: string;
 
   storyId: string;
@@ -103,6 +105,7 @@ interface StoryRevisionData {
 }
 
 interface RevisionStateSetters {
+  setStoryType:(value:StoryType|undefined)=>void;
   setHeadline:
     (value: string) => void;
 
@@ -260,6 +263,7 @@ export function useStoryRevision({
   media,
   onError,
 }: UseStoryRevisionOptions) {
+  const [revisionLoadError,setRevisionLoadError]=useState<string|null>(null);
   const [
     revisionLoaded,
     setRevisionLoaded,
@@ -281,7 +285,9 @@ export function useStoryRevision({
 
   const loadRevision =
     useCallback(
-      async () => {
+      async (signal?:AbortSignal) => {
+        if(signal?.aborted)return;
+        setRevisionLoadError(null);
         if (
           !isPublishedStory
         ) {
@@ -311,6 +317,7 @@ export function useStoryRevision({
               {
                 cache:
                   'no-store',
+                signal,
               }
             );
 
@@ -333,6 +340,7 @@ export function useStoryRevision({
           const data =
             await response.json();
 
+          if(signal?.aborted)return;
           const nextRevision =
             data.revision as
               | StoryRevisionData
@@ -368,6 +376,7 @@ export function useStoryRevision({
             nextRevision.headline
           );
 
+          state.setStoryType(nextRevision.storyType);
           state.setShortTitle(
             nextRevision.shortTitle ??
               ''
@@ -473,20 +482,17 @@ export function useStoryRevision({
         } catch (
           revisionError
         ) {
+          if(signal?.aborted)return;
           console.error(
             'Unable to load story revision:',
             revisionError
           );
 
-          onError(
-            revisionError instanceof
-              Error
-              ? revisionError.message
-              : dict.common
-                  .errorDesc
-          );
+          const message=revisionError instanceof Error?revisionError.message:dict.common.errorDesc;
+          setRevisionLoadError(message);
+          onError(message);
         } finally {
-          setRevisionLoaded(
+          if(!signal?.aborted)setRevisionLoaded(
             true
           );
         }
@@ -504,7 +510,9 @@ export function useStoryRevision({
     );
 
   useEffect(() => {
-    void loadRevision();
+    const controller=new AbortController();
+    const timer=setTimeout(()=>void loadRevision(controller.signal),0);
+    return ()=>{clearTimeout(timer);controller.abort();};
   }, [
     loadRevision,
   ]);
@@ -616,6 +624,7 @@ export function useStoryRevision({
     revision,
 
     revisionLoaded,
+    revisionLoadError,
 
     hasPendingRevision,
 

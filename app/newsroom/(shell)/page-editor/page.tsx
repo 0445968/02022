@@ -1,3 +1,6 @@
+import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
+import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
+import {canEnterPolls} from '@/lib/services/polls';
 import {homepageHistoryEnabled,readVersionedHomepage} from '@/lib/services/homepage-history';
 import {requireWorkspacePage,newsroomLocale} from '@/lib/services/newsroom-workspace';
 import {
@@ -5,7 +8,7 @@ import {
   } from '@/components/editorial/page-editor/PageEditorClient';
   
   import {
-    getCurrentUser,
+    getRenderUser as getCurrentUser,
   } from '@/lib/auth/session';
   import {
     defaultLocale,
@@ -24,13 +27,15 @@ import {
   } from '@/lib/services/taxonomy';
   
   export default async function PageEditorPage() {
-    await requireWorkspacePage('fullHomepage');
-    const user = await getCurrentUser();
+ const started=reviewPerformanceNow();
+    const [user]=await Promise.all([getCurrentUser(),requireWorkspacePage('fullHomepage')]);
+    const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
   
-    const locale=await newsroomLocale(user);
-    const versioned=homepageHistoryEnabled()?await readVersionedHomepage():null;
-    if(versioned?.legacyBlocked)return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'Las ubicaciones heredadas requieren revisión antes de editar.':'Legacy timed or inactive placements require reconciliation before editing.'}</p>;
-  
+    const gateReady=reviewPerformanceNow();
+    // Independent, permission-gated reads start together. Never mount the
+    // editor until the versioned response is verified and legacy gate passes.
+    const versionRequest=Promise.all([newsroomLocale(user),homepageHistoryEnabled()?readVersionedHomepage():Promise.resolve(null)]);
+    const dataStarted=reviewPerformanceNow();
     const [
       placements,
       layoutDraft,
@@ -38,6 +43,8 @@ import {
       stories,
       worldStories,
       categories,
+      canPlacePoll,
+      [locale,versioned],
     ] =
       await Promise.all([
         getHomepageSlots(),
@@ -54,14 +61,19 @@ import {
         ),
   
         getCategories(),
+        !ownerLaunch&&pollPlacementsEnabled()?canEnterPolls():Promise.resolve(false),
+        versionRequest,
       ]);
-  
+    if(versioned?.legacyBlocked)return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'Las ubicaciones heredadas requieren revisión antes de editar.':'Legacy timed or inactive placements require reconciliation before editing.'}</p>;
+ reviewPerformanceMark('page-editor',{totalMs:reviewPerformanceNow()-started,gateMs:gateReady-started,dataMs:reviewPerformanceNow()-dataStarted});
     return (
       <PageEditorClient
         locale={
           locale
         }
         versioned={versioned}
+        ownerLaunch={ownerLaunch}
+        pollPlacementHref={canPlacePoll?'/newsroom/polls?kind=homepage':undefined}
         placements={
           placements
         }

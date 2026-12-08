@@ -6,10 +6,11 @@ import { localizedPath } from '@/lib/i18n/config';
 import type { Locale } from '@/types';
 
 interface PageProps {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }
 
-export default async function SignUpPage({ params }: PageProps) {
+export default async function SignUpPage(props: PageProps) {
+  const params = await props.params;
   const locale = params.locale as Locale;
   const dict = getDictionary(locale);
 
@@ -21,7 +22,7 @@ export default async function SignUpPage({ params }: PageProps) {
       </div>
 
       <div className="border border-border bg-white p-6 sm:p-8">
-        <SignUpForm dict={dict} locale={locale} />
+        <SignUpForm dict={dict} locale={locale} avatarV2={process.env.CT_READER_AVATAR_V2_ENABLED==='true'} customAvatar={process.env.CT_READER_AVATAR_V2_ENABLED==='true'&&process.env.CT_READER_AVATAR_UPLOAD_ENABLED==='true'} />
       </div>
 
       <div className="text-center">

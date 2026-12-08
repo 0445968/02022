@@ -401,6 +401,9 @@ export async function POST(
   const file =
     fileValue;
 
+  // The optimized filename describes the encoded blob; retain original name separately.
+  const originalFileName = Array.from(getOptionalString(formData, 'originalFileName') ?? '').map(c=>c.charCodeAt(0)<32||c==='/'||c==='\\'?'_':c).join('').slice(0,255) || file.name;
+
   /* ------------------------------------------------------- */
   /* FILE VALIDATION */
   /* ------------------------------------------------------- */
@@ -774,8 +777,7 @@ export async function POST(
         fileName:
           file.name,
 
-        originalFileName:
-          file.name,
+        originalFileName,
 
         mimeType:
           file.type,

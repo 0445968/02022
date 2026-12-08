@@ -37,8 +37,8 @@ export function PageEditorNav({
         border-b
         border-border
         bg-white
-        px-4
-        sm:px-6
+        px-3
+        sm:px-4
       "
     >
       <div
@@ -47,6 +47,7 @@ export function PageEditorNav({
           min-w-0
           gap-1
           overflow-x-auto
+          py-1.5
         "
       >
         {pages.map(
@@ -63,6 +64,7 @@ export function PageEditorNav({
                   page.id
                 }
                 type="button"
+                aria-pressed={active}
                 onClick={() =>
                   onChangePage(
                     page.id
@@ -73,17 +75,17 @@ export function PageEditorNav({
                   flex
                   shrink-0
                   items-center
-                  gap-3
-                  border-b-2
+                  gap-2
+                  rounded-md
                   px-3
-                  py-3
+                  py-2
                   text-left
                   transition-colors
 
                   ${
                     active
-                      ? 'border-primary text-deep'
-                      : 'border-transparent text-muted-foreground hover:text-deep'
+                      ? 'bg-deep text-white'
+                      : 'text-muted-foreground hover:bg-surface-muted hover:text-deep'
                   }
                 `}
               >
@@ -136,11 +138,7 @@ export function PageEditorNav({
                   </div>
 
                   <p
-                    className="
-                      mt-0.5
-                      text-[10px]
-                      text-muted-foreground
-                    "
+                    className={'mt-0.5 text-[10px] '+(active?'text-white/80':'text-muted-foreground')}
                   >
                     {
                       page.assignedSlots

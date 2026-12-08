@@ -39,9 +39,9 @@ import {
 } from '@/lib/services/account-comments';
 
 interface CommentsPageProps {
-  searchParams?: {
+  searchParams?: Promise<{
     page?: string;
-  };
+  }>;
 }
 
 function parsePage(
@@ -81,9 +81,8 @@ function replacePageTokens(
     );
 }
 
-export default async function CommentsPage({
-  searchParams,
-}: CommentsPageProps) {
+export default async function CommentsPage(props: CommentsPageProps) {
+  const searchParams = await props.searchParams;
   const user =
     await getCurrentUser();
 
@@ -161,8 +160,8 @@ export default async function CommentsPage({
     )}`;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <header className="border-b border-border pb-6">
+    <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 lg:px-8">
+      <header className="border-b border-border pb-3">
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
           {
             dict.account
@@ -172,7 +171,7 @@ export default async function CommentsPage({
 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-headline text-3xl font-bold leading-tight text-deep sm:text-4xl">
+            <h1 className="font-headline text-2xl font-bold leading-tight text-deep sm:text-3xl">
               {
                 dict.account
                   .comments
@@ -204,7 +203,7 @@ export default async function CommentsPage({
 
       {commentsPage.items.length ===
       0 ? (
-        <section className="py-16 text-center">
+        <section className="py-10 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <MessageSquare
               aria-hidden="true"

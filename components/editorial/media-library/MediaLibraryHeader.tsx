@@ -1,4 +1,5 @@
 'use client';
+import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 
 import {
   Archive,
@@ -8,12 +9,11 @@ import {
   Images,
   LayoutGrid,
   List,
-  Plus,
   RotateCcw,
   Trash2,
   Upload,
   UserRound,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import { cn } from '@/lib/utils';
 
@@ -27,6 +27,7 @@ import type {
 /* ========================================================= */
 
 interface MediaLibraryHeaderProps {
+  locale?:'en'|'es';
   total: number;
 
   section: MediaLibrarySection;
@@ -123,6 +124,7 @@ const VIEW_MODES: {
 /* ========================================================= */
 
 export function MediaLibraryHeader({
+  locale='en',
   total,
   section,
   viewMode,
@@ -131,6 +133,9 @@ export function MediaLibraryHeader({
   onViewModeChange,
   onUpload,
 }: MediaLibraryHeaderProps) {
+  const t=(en:string,es:string)=>locale==='es'?es:en;
+  const labels:Record<string,string>={Library:'Biblioteca',Recent:'Recientes','My uploads':'Mis archivos',Favorites:'Favoritos',Unused:'Sin usar',Archived:'Archivados',Trash:'Papelera','Grid view':'Vista de cuadrícula','Compact view':'Vista compacta','List view':'Vista de lista'};
+  const localLabel=(label:string)=>t(label,labels[label]??label);
   return (
     <div
       className="
@@ -147,8 +152,8 @@ export function MediaLibraryHeader({
         className="
           flex
           flex-col
-          gap-5
-          pb-5
+          gap-3
+          pb-3
           lg:flex-row
           lg:items-end
           lg:justify-between
@@ -159,38 +164,10 @@ export function MediaLibraryHeader({
             min-w-0
           "
         >
-          <div
-            className="
-              flex
-              items-center
-              gap-2
-            "
-          >
-            <Images
-              className="
-                h-4
-                w-4
-                text-primary
-              "
-              aria-hidden
-            />
 
-            <span
-              className="
-                text-[10px]
-                font-black
-                uppercase
-                tracking-[0.16em]
-                text-primary
-              "
-            >
-              Newsroom
-            </span>
-          </div>
 
           <div
             className="
-              mt-2
               flex
               flex-wrap
               items-end
@@ -201,15 +178,14 @@ export function MediaLibraryHeader({
             <h1
               className="
                 font-headline
-                text-[2rem]
+                text-xl
                 font-bold
                 leading-none
                 tracking-[-0.035em]
                 text-deep
-                sm:text-[2.25rem]
               "
             >
-              Media Library
+              {t('Media Library','Biblioteca multimedia')}
             </h1>
 
             <span
@@ -223,27 +199,15 @@ export function MediaLibraryHeader({
               {total.toLocaleString()}
               {' '}
               {total === 1
-                ? 'asset'
-                : 'assets'}
+                ? t('asset','archivo')
+                : t('assets','archivos')}
             </span>
           </div>
 
-          <p
-            className="
-              mt-2
-              max-w-2xl
-              text-sm
-              leading-6
-              text-muted-foreground
-            "
-          >
-            Manage newsroom images, video, audio, documents,
-            rights, metadata, archive material, and reusable
-            media assets.
-          </p>
+
         </div>
 
-        <div
+        <NewsroomToolbarActions>        <div
           className="
             flex
             shrink-0
@@ -269,7 +233,7 @@ export function MediaLibraryHeader({
               "
             >
               {selectedCount}{' '}
-              selected
+              {t('selected','seleccionados')}
             </div>
           )}
 
@@ -303,51 +267,24 @@ export function MediaLibraryHeader({
               aria-hidden
             />
 
-            Upload media
+            {t('Upload media','Subir archivos')}
           </button>
 
-          <button
-            type="button"
-            onClick={onUpload}
-            aria-label="Add media"
-            title="Add media"
-            className="
-              inline-flex
-              h-10
-              w-10
-              items-center
-              justify-center
-              rounded-lg
-              border
-              border-border
-              bg-white
-              text-foreground
-              transition
-              hover:bg-surface-muted
-              sm:hidden
-            "
-          >
-            <Plus
-              className="
-                h-4
-                w-4
-              "
-              aria-hidden
-            />
-          </button>
-        </div>
+
+        </div></NewsroomToolbarActions>
       </div>
 
       {/* ================================================= */}
       {/* NAVIGATION ROW */}
       {/* ================================================= */}
 
+      <NewsroomToolbarActions>
       <div
         className="
           flex
           flex-col
-          gap-3
-          pb-4
+          gap-2
+          pb-2
           xl:flex-row
           xl:items-center
           xl:justify-between
@@ -380,6 +317,7 @@ export function MediaLibraryHeader({
                   <button
                     key={value}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onSectionChange(
                         value
@@ -417,7 +355,7 @@ export function MediaLibraryHeader({
                       aria-hidden
                     />
 
-                    {label}
+                    {localLabel(label)}
                   </button>
                 );
               }
@@ -461,8 +399,9 @@ export function MediaLibraryHeader({
                       value
                     )
                   }
-                  aria-label={label}
-                  title={label}
+                  aria-pressed={active}
+                  aria-label={localLabel(label)}
+                  title={localLabel(label)}
                   className={cn(
                     `
                       inline-flex
@@ -498,6 +437,7 @@ export function MediaLibraryHeader({
           )}
         </div>
       </div>
+      </NewsroomToolbarActions>
     </div>
   );
 }

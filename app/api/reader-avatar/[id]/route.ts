@@ -1,0 +1,3 @@
+import {avatarImage} from '@/lib/services/reader-avatar';
+export const dynamic='force-dynamic';
+export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){try{const {id}=await params;const bytes=await avatarImage(id,new URL(request.url).searchParams.get('private')==='1');return new Response(bytes,{headers:{'Content-Type':'image/png','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Referrer-Policy':'no-referrer'}});}catch{return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});}}

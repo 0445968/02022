@@ -7,8 +7,10 @@ import {
 
 import {
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 
 import type {
   FrontPageStoryOption,
@@ -49,6 +51,8 @@ export function StoryPicker({
     setSearch,
   ] = useState('');
 
+  const [language,setLanguage]=useState<'all'|'en'|'es'>('all');
+  const opener=useRef<HTMLElement|null>(null);
   const filteredStories =
     useMemo(() => {
       const query =
@@ -56,11 +60,12 @@ export function StoryPicker({
           .trim()
           .toLowerCase();
 
+      const eligible=stories.filter(story=>language==='all'||story.language===language);
       if (!query) {
-        return stories;
+        return eligible;
       }
 
-      return stories.filter(
+      return eligible.filter(
         (story) => {
           const category =
             story.primaryCategory
@@ -88,69 +93,25 @@ export function StoryPicker({
       );
     }, [
       locale,
+      language,
       search,
       stories,
     ]);
 
-  if (!open) {
-    return null;
-  }
+  function close(){setSearch('');setLanguage('all');onClose();}
 
   function handleSelect(
     story: FrontPageStoryOption
   ) {
     onSelect(story);
-    setSearch('');
-    onClose();
+    close();
   }
 
   return (
-    <div
-      className="
-        fixed
-        inset-0
-        z-[80]
-        flex
-        items-center
-        justify-center
-        bg-black/45
-        px-4
-        py-6
-      "
-      role="dialog"
-      aria-modal="true"
-      aria-label={
-        title ??
-        (locale === 'es'
-          ? 'Seleccionar historia'
-          : 'Select story')
-      }
-      onMouseDown={(
-        event
-      ) => {
-        if (
-          event.target ===
-          event.currentTarget
-        ) {
-          onClose();
-        }
-      }}
-    >
-      <div
-        className="
-          flex
-          max-h-[82vh]
-          w-full
-          max-w-3xl
-          flex-col
-          overflow-hidden
-          rounded-xl
-          border
-          border-border
-          bg-white
-          shadow-2xl
-        "
-      >
+    <Dialog.Root open={open} onOpenChange={next=>{if(!next)close();}}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[80] bg-black/45"/>
+        <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={event=>{opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;event.preventDefault();document.getElementById('ct-homepage-story-search')?.focus();}} onCloseAutoFocus={event=>{if(opener.current?.isConnected){event.preventDefault();opener.current.focus();}}} className="fixed left-1/2 top-1/2 z-[81] flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xl">
         {/* Header */}
         <div
           className="
@@ -179,7 +140,7 @@ export function StoryPicker({
                 : 'Front Page'}
             </p>
 
-            <h2
+            <Dialog.Title
               className="
                 mt-1
                 font-headline
@@ -192,12 +153,12 @@ export function StoryPicker({
                 (locale === 'es'
                   ? 'Seleccionar historia'
                   : 'Select Story')}
-            </h2>
+            </Dialog.Title>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="
               inline-flex
               h-9
@@ -263,6 +224,8 @@ export function StoryPicker({
             />
 
             <input
+              id="ct-homepage-story-search"
+              aria-label={locale==='es'?'Buscar historias publicadas':'Search published stories'}
               type="search"
               value={search}
               onChange={(
@@ -278,7 +241,6 @@ export function StoryPicker({
                   ? 'Buscar por titular, categoría o slug...'
                   : 'Search headline, category, or slug...'
               }
-              autoFocus
               className="
                 h-full
                 min-w-0
@@ -324,6 +286,7 @@ export function StoryPicker({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2" role="group" aria-label={locale==='es'?'Idioma':'Language'}>{(['all','en','es'] as const).map(value=><button key={value} type="button" aria-pressed={language===value} onClick={()=>setLanguage(value)} className={'rounded-md px-3 py-1.5 text-xs font-semibold '+(language===value?'bg-deep text-white':'text-muted-foreground hover:bg-surface-muted')}>{value==='all'?(locale==='es'?'Todos':'All'):value==='en'?'English':'Español'}</button>)}</div>
         {/* Results */}
         <div
           className="
@@ -375,7 +338,7 @@ export function StoryPicker({
                         border-b
                         border-border
                         px-5
-                        py-4
+                        py-2.5
                         text-left
                         transition-colors
                         last:border-b-0
@@ -394,8 +357,10 @@ export function StoryPicker({
                       {/* Image */}
                       <div
                         className="
-                          h-20
-                          w-28
+                          h-14
+                          w-20
+                          sm:h-20
+                          sm:w-28
                           shrink-0
                           overflow-hidden
                           rounded-lg
@@ -634,7 +599,7 @@ export function StoryPicker({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="
               inline-flex
               h-9
@@ -660,7 +625,8 @@ export function StoryPicker({
               : 'Cancel'}
           </button>
         </div>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

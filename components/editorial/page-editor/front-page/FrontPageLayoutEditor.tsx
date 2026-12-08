@@ -103,7 +103,7 @@ export function FrontPageLayoutEditor({
     <div
       className="
         min-w-0
-        space-y-6
+        space-y-3
       "
     >
       <FrontPageEditorSection

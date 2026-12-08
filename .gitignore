@@ -34,3 +34,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Disposable CT58 split candidates (source of truth remains tracked at root)
+/apps/web/generated/
+/apps/newsroom/generated/

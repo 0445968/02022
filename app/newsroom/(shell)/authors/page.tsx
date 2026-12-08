@@ -4,7 +4,7 @@ import {
   } from 'next/navigation';
   
   import {
-    getCurrentUser,
+    getRenderUser as getCurrentUser,
   } from '@/lib/auth/session';
   
   import {
@@ -24,8 +24,7 @@ import {
   } from '@/components/editorial/authors/AuthorManager';
   
   export default async function AuthorsPage() {
-    await requireWorkspacePage('manageBylines');
-    const user = await getCurrentUser();
+    const [user]=await Promise.all([getCurrentUser(),requireWorkspacePage('manageBylines')]);
   
     const locale=await newsroomLocale(user);
   
@@ -50,45 +49,37 @@ import {
     return (
       <div
         className="
-          mx-auto
-          max-w-7xl
-          px-6
-          py-8
+          w-full
+          min-w-0
+          px-3
+          py-3
+          sm:px-5
         "
       >
         <div
           className="
             border-b
             border-border
-            pb-5
+            pb-3
           "
         >
           <h1
             className="
               font-headline
-              text-2xl
+              text-xl
               font-bold
               text-deep
             "
           >
-            Authors
+            {dict.newsroom.authors}
           </h1>
   
-          <p
-            className="
-              mt-1
-              text-sm
-              text-muted-foreground
-            "
-          >
-            Manage author bylines,
-            biographies, titles, and
-            profile photos.
-          </p>
+
         </div>
   
         <AuthorManager
           authors={authors}
+          locale={locale}
           dict={dict}
           userId={user.id}
         />

@@ -30,6 +30,7 @@ const field='w-full rounded-md border border-border bg-white px-3 py-2 text-sm t
 const button='inline-flex items-center justify-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50';
 const endpoint='/api/newsroom/team/invitations';
 const day=86400000;
+function invitationClock(){return Date.now();}
 
 export function StaffInvitationManager({locale,presets}:{locale:Locale;presets:TeamPreset[]}){
   const t=copy[locale==='es'?'es':'en'];
@@ -37,6 +38,7 @@ export function StaffInvitationManager({locale,presets}:{locale:Locale;presets:T
     p.configuredGrants.some(g=>g.capability==='newsroom.access'&&g.scope==='all'));
   const [data,setData]=useState<StaffInviteDirectory|null>(null);
   const [page,setPage]=useState(0);
+  const [statusFilter,setStatusFilter]=useState('all');
   const [loading,setLoading]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -54,21 +56,24 @@ export function StaffInvitationManager({locale,presets}:{locale:Locale;presets:T
   const [target,setTarget]=useState<{row:StaffInviteRow;action:'replace'|'cancel'}|null>(null);
   const formRef=useRef<HTMLFormElement>(null);
   const selected=available.find(p=>p.key===role&&p.grantRevision===selectedRevision);
-  const refresh=useCallback(async()=>{
+  const refresh=useCallback(async(signal?:AbortSignal)=>{
+    if(signal?.aborted)return;
     setLoading(true);
     try{
-      const res=await fetch(endpoint+'?page='+page,{cache:'no-store'});
+      const res=await fetch(endpoint+'?page='+page,{cache:'no-store',signal});
       if(!res.ok)throw Error();
-      setData(await res.json() as StaffInviteDirectory);
-    }catch{setData(null);setError(t.failed);}
-    finally{setLoading(false);}
+      const next=await res.json() as StaffInviteDirectory;if(!signal?.aborted)setData(next);
+    }catch{if(!signal?.aborted){setData(null);setError(t.failed);}}
+    finally{if(!signal?.aborted)setLoading(false);}
   },[page,t.failed]);
-  useEffect(()=>{void refresh();},[refresh]);
+  useEffect(()=>{const controller=new AbortController();const timer=setTimeout(()=>void refresh(controller.signal),0);return()=>{clearTimeout(timer);controller.abort();};},[refresh]);
   function clearForm(){
     setTarget(null);setEmail('');setRole('');setSelectedRevision(null);
     setMemberType('employee');setReason('');setConfirmed(false);setDays(3);setContract(90);
   }
   function chooseTarget(row:StaffInviteRow,action:'replace'|'cancel'){
+    if(busy)return;
+    if((email.trim()||reason.trim()||role||confirmed||code)&&!window.confirm(locale==='es'?'¿Descartar la edición o el código mostrado?':'Discard the current edit or displayed code?'))return;
     clearForm();setTarget({row,action});setCode('');setCopied(false);setError('');setStatus('');
     formRef.current?.scrollIntoView({block:'nearest'});
   }
@@ -79,7 +84,7 @@ export function StaffInvitationManager({locale,presets}:{locale:Locale;presets:T
     e.preventDefault();if(!valid||busy)return;
     setBusy(true);setError('');setStatus('');setCode('');setCopied(false);
     try{
-      const now=Date.now();
+      const now=invitationClock();
       const payload=target?.action==='cancel'?{action:'cancel',id:target.row.invitationId,reason:reason.trim(),confirmed:true}:
         {action:target?.action==='replace'?'replace':'issue',
           ...(target?.action==='replace'?{replaceId:target.row.invitationId}:{}),
@@ -95,8 +100,9 @@ export function StaffInvitationManager({locale,presets}:{locale:Locale;presets:T
     }catch{setError(t.failed);}
     finally{setBusy(false);}
   }
+  const shown=data?.items.filter(row=>statusFilter==='all'||row.status===statusFilter)??[];
   const stamp=(value:string)=>new Date(value).toLocaleString(locale==='es'?'es-ES':'en-US');
-  return <section className="rounded-lg border border-border bg-white p-4 space-y-4" aria-label={t.title}>
+  return <section className="rounded-xl bg-white p-3 space-y-3" aria-label={t.title}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="flex items-center gap-2 text-base font-semibold text-deep"><MailPlus className="h-4 w-4 text-primary"/>{t.title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t.description}</p></div>
@@ -131,8 +137,10 @@ export function StaffInvitationManager({locale,presets}:{locale:Locale;presets:T
     <div className="border-t border-border pt-3">
       {loading&&!data&&<p role="status" className="text-sm">{t.loading}</p>}
       {data?.items.length===0&&<p className="text-sm text-muted-foreground">{t.noInvites}</p>}
-      <ul className="space-y-2">{data?.items.map(row=><li key={row.invitationId} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
-        <div className="min-w-0 break-all"><p className="text-sm font-medium">{row.emailHint} · {t[row.status]}</p><p className="text-xs text-muted-foreground">{presets.find(p=>p.key===row.roleKey)?.[locale==='es'?'nameEs':'nameEn']??row.roleKey} · {t.revision} {row.presetRevision} · {t.expires} {stamp(row.expiresAt)}</p></div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><label className="text-xs text-muted-foreground">{locale==='es'?'Estado (esta página)':'Status (current page)'} <select className="ml-2 rounded-md border border-border px-2 py-1 text-sm" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>{['all','pending','expired','canceled','redeemed','invalidated'].map(s=><option key={s} value={s}>{s==='all'?(locale==='es'?'Todos':'All'):t[s as StaffInviteRow['status']]}</option>)}</select></label><span className="text-xs tabular-nums text-muted-foreground">{shown.length} / {data?.items.length??0}</span></div>
+      {data?.items.length!==0&&data&&shown.length===0&&<p className="text-sm text-muted-foreground">{locale==='es'?'Sin coincidencias en esta página.':'No matches on this page.'}</p>}
+      <ul className="space-y-2">{shown.map(row=><li key={row.invitationId} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
+        <div className="min-w-0 break-all"><p className="text-sm font-medium">{row.emailHint} <span className={'inline-block rounded-full px-2 py-0.5 text-xs '+(row.status==='redeemed'?'bg-emerald-50 text-emerald-800':row.status==='pending'?'bg-blue-50 text-blue-800':'bg-surface-muted text-muted-foreground')}>{t[row.status]}</span></p><p className="text-xs text-muted-foreground">{presets.find(p=>p.key===row.roleKey)?.[locale==='es'?'nameEs':'nameEn']??row.roleKey} · {t.revision} {row.presetRevision} · {t.expires} {stamp(row.expiresAt)}</p></div>
         {['pending','expired','invalidated'].includes(row.status)&&<div className="flex gap-2"><button type="button" disabled={busy} className={button} onClick={()=>chooseTarget(row,'replace')}>{t.replace}</button><button type="button" disabled={busy} className={button} onClick={()=>chooseTarget(row,'cancel')}>{t.cancel}</button></div>}
       </li>)}</ul>
       <div className="mt-3 flex items-center gap-2"><button className={button} type="button" disabled={page===0||busy||loading} onClick={()=>setPage(p=>p-1)}>{t.previous}</button><span className="text-xs">{t.page} {page+1}</span><button className={button} type="button" disabled={!data?.hasMore||busy||loading} onClick={()=>setPage(p=>p+1)}>{t.next}</button></div>

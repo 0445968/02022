@@ -4,6 +4,9 @@ import {
   Save,
 } from 'lucide-react';
 
+import {ArticleAudioPicker} from '@/components/editorial/story-editor/ArticleAudioPicker';
+import type {AudioAsset} from '@/lib/permissions/article-audio';
+import {ARTICLE_LAYOUTS,articleLayout,isArticleLayout,withArticleLayout} from '@/lib/permissions/article-layout';
 import type {
   Dictionary,
 } from '@/lib/i18n/dictionaries';
@@ -26,6 +29,7 @@ import {
 
 interface StoryEditorContentProps {
   dict: Dictionary;
+  audioOptions?:AudioAsset[];
 
   userId: string;
 
@@ -72,6 +76,7 @@ interface StoryEditorContentProps {
 
 export function StoryEditorContent({
   dict,
+  audioOptions,
   userId,
   language,
   headline,
@@ -88,8 +93,10 @@ export function StoryEditorContent({
   return (
     <div
       className="
+        min-w-0
         flex-1
         overflow-y-auto
+        overscroll-contain
         bg-white
       "
     >
@@ -108,8 +115,10 @@ export function StoryEditorContent({
         setSummary={setSummary}
       />
 
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>
       {/* =================================================== */}
       {/* BODY EDITOR */}
+      {audioOptions!==undefined&&<ArticleAudioPicker body={body} onChange={setBody} locale={language} items={audioOptions} disabled={isSaving}/>}
       {/* =================================================== */}
 
       <div
@@ -119,6 +128,7 @@ export function StoryEditorContent({
         "
       >
         <RichTextEditor
+          locale={language==='es'?'es':'en'}
           content={body}
           onChange={setBody}
           placeholder={

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search } from '@/components/icons/solar-icons';
 
 interface UtilityBarProps {
   date: string;

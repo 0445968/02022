@@ -19,6 +19,6 @@ test('calendar page gates before scoped read and cancellation uses exact authori
  const p=file('app/newsroom/(shell)/schedule/page.tsx'),c=file('components/editorial/calendar/CancelCalendarSchedule.tsx');
  assert.ok(p.indexOf('await canEnterEditorialCalendar()')<p.indexOf('await readEditorialCalendar('));
  assert.match(p,/i\.canCancel&&scheduling/);assert.match(c,/scheduleId:item\.id/);assert.match(c,/kind:item\.source/);assert.match(c,/!confirm/);
- assert.match(file('lib/services/newsroom-workspace.ts'),/access\.allowed&&await canEnterEditorialCalendar\(\)/);
+ {const workspace=file('lib/services/newsroom-workspace.ts');assert.ok(workspace.indexOf('if(!access.allowed)return access;')<workspace.indexOf('const [writer,comments,reports,calendar,polls,assignments]=await Promise.all'));assert.match(workspace,/canEnterEditorialCalendar\(\)/);assert.match(workspace,/if\(calendar\)access.nav.push\('schedule'\)/);}
  assert.match(file('components/editorial/newsroom-sidebar.tsx'),/item\.key!=='schedule'/);
 });

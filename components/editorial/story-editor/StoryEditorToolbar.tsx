@@ -58,6 +58,7 @@ interface StoryEditorToolbarProps {
   editor: Editor;
 
   dict: Dictionary;
+  locale?:'en'|'es';
 
   onSetLink: () => void;
 
@@ -77,9 +78,11 @@ type ToolbarMode =
 export function StoryEditorToolbar({
   editor,
   dict,
+  locale='en',
   onSetLink,
   onOpenImagePicker,allowMedia=true,
 }: StoryEditorToolbarProps) {
+  const t=(en:string,es:string)=>locale==='es'?es:en;
   const toolbarRef =
     useRef<HTMLDivElement>(
       null
@@ -88,7 +91,7 @@ export function StoryEditorToolbar({
   const [
     toolbarWidth,
     setToolbarWidth,
-  ] = useState(1200);
+  ] = useState(0);
 
   useEffect(() => {
     const element =
@@ -161,6 +164,8 @@ export function StoryEditorToolbar({
   return (
     <div
       ref={toolbarRef}
+      role="group"
+      aria-label={t('Article formatting','Formato del artículo')}
       className="
         sticky
         top-12
@@ -177,8 +182,9 @@ export function StoryEditorToolbar({
         className="
           flex
           min-w-0
+          flex-wrap
           items-center
-          gap-1
+          gap-0.5
         "
       >
         {/* Core text */}
@@ -196,7 +202,7 @@ export function StoryEditorToolbar({
               'bold'
             )
           }
-          label="Bold"
+          label={t('Bold','Negrita')}
           icon={Bold}
         />
 
@@ -213,7 +219,7 @@ export function StoryEditorToolbar({
               'italic'
             )
           }
-          label="Italic"
+          label={t('Italic','Cursiva')}
           icon={Italic}
         />
 
@@ -232,7 +238,7 @@ export function StoryEditorToolbar({
                   'underline'
                 )
               }
-              label="Underline"
+              label={t('Underline','Subrayado')}
               icon={
                 UnderlineIcon
               }
@@ -251,7 +257,7 @@ export function StoryEditorToolbar({
                   'strike'
                 )
               }
-              label="Strikethrough"
+              label={t('Strikethrough','Tachado')}
               icon={
                 Strikethrough
               }
@@ -262,7 +268,7 @@ export function StoryEditorToolbar({
         {/* Text menu */}
 
         <ToolbarMenu
-          label="Text"
+          label={t('Text','Texto')}
           icon={
             UnderlineIcon
           }
@@ -270,7 +276,7 @@ export function StoryEditorToolbar({
           {mode !== 'wide' && (
             <>
               <MenuAction
-                label="Underline"
+                label={t('Underline','Subrayado')}
                 icon={
                   UnderlineIcon
                 }
@@ -289,7 +295,7 @@ export function StoryEditorToolbar({
               />
 
               <MenuAction
-                label="Strikethrough"
+                label={t('Strikethrough','Tachado')}
                 icon={
                   Strikethrough
                 }
@@ -312,7 +318,7 @@ export function StoryEditorToolbar({
           )}
 
           <MenuAction
-            label="Superscript"
+            label={t('Superscript','Superíndice')}
             icon={
               SuperscriptIcon
             }
@@ -331,7 +337,7 @@ export function StoryEditorToolbar({
           />
 
           <MenuAction
-            label="Subscript"
+            label={t('Subscript','Subíndice')}
             icon={
               SubscriptIcon
             }
@@ -350,7 +356,7 @@ export function StoryEditorToolbar({
           />
 
           <MenuAction
-            label="Inline code"
+            label={t('Inline code','Código en línea')}
             icon={Code2}
             active={
               editor.isActive(
@@ -369,7 +375,7 @@ export function StoryEditorToolbar({
           <MenuSeparator />
 
           <MenuAction
-            label="Highlight"
+            label={t('Highlight','Resaltar')}
             icon={
               Highlighter
             }
@@ -395,92 +401,19 @@ export function StoryEditorToolbar({
               text-muted-foreground
             "
           >
-            Text color
+            {t('Text color','Color del texto')}
           </DropdownMenu.Label>
 
-          <div
-            className="
-              flex
-              items-center
-              gap-2
-              px-2
-              pb-2
-            "
-            onPointerDown={(
-              event
-            ) =>
-              event.preventDefault()
-            }
-          >
-            <label
-              className="
-                flex
-                h-8
-                flex-1
-                cursor-pointer
-                items-center
-                gap-2
-                rounded-md
-                px-2
-                text-sm
-                text-foreground
-                hover:bg-surface-muted
-              "
-            >
-              <Palette
-                className="
-                  h-4
-                  w-4
-                "
-              />
-
-              Choose color
-
-              <span
-                className="
-                  ml-auto
-                  h-4
-                  w-4
-                  rounded-full
-                  border
-                  border-border
-                "
-                style={{
-                  backgroundColor:
-                    currentColor ??
-                    '#000000',
-                }}
-              />
-
-              <input
-                type="color"
-                value={
-                  currentColor ??
-                  '#000000'
-                }
-                onChange={(
-                  event
-                ) =>
-                  editor
-                    .chain()
-                    .focus()
-                    .setColor(
-                      event.target.value
-                    )
-                    .run()
-                }
-                className="
-                  absolute
-                  h-0
-                  w-0
-                  opacity-0
-                "
-              />
+          <div className="px-2 pb-2">
+            <label className="relative flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-foreground hover:bg-surface-muted focus-within:ring-2 focus-within:ring-primary">
+              <Palette className="h-4 w-4" aria-hidden/> {t('Choose color','Elegir color')}
+              <span className="ml-auto h-4 w-4 rounded-full border border-border" style={{backgroundColor:currentColor??'#000000'}}/>
+              <input aria-label={t('Choose color','Elegir color')} type="color" value={currentColor??'#000000'} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} onChange={e=>editor.chain().focus().setColor(e.target.value).run()} className="absolute inset-0 h-full w-full cursor-pointer opacity-0"/>
             </label>
           </div>
 
           <MenuAction
-            label="Remove text color"
+            label={t('Remove text color','Quitar color del texto')}
             icon={Eraser}
             onSelect={() =>
               editor
@@ -511,7 +444,7 @@ export function StoryEditorToolbar({
                   'paragraph'
                 )
               }
-              label="Paragraph"
+              label={t('Paragraph','Párrafo')}
               icon={Pilcrow}
             />
 
@@ -533,7 +466,7 @@ export function StoryEditorToolbar({
                   }
                 )
               }
-              label="Heading 2"
+              label={t('Heading 2','Título de sección')}
               icon={Heading2}
             />
 
@@ -555,17 +488,17 @@ export function StoryEditorToolbar({
                   }
                 )
               }
-              label="Heading 3"
+              label={t('Heading 3','Título de subsección')}
               icon={Heading3}
             />
           </>
         ) : (
           <ToolbarMenu
-            label="Styles"
+            label={t('Styles','Estilos')}
             icon={Pilcrow}
           >
             <MenuAction
-              label="Paragraph"
+              label={t('Paragraph','Párrafo')}
               icon={Pilcrow}
               active={
                 editor.isActive(
@@ -582,7 +515,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Heading 2"
+              label={t('Heading 2','Título de sección')}
               icon={Heading2}
               active={
                 editor.isActive(
@@ -604,7 +537,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Heading 3"
+              label={t('Heading 3','Título de subsección')}
               icon={Heading3}
               active={
                 editor.isActive(
@@ -649,7 +582,7 @@ export function StoryEditorToolbar({
                     'left',
                 })
               }
-              label="Align left"
+              label={t('Align left','Alinear a la izquierda')}
               icon={AlignLeft}
             />
 
@@ -669,7 +602,7 @@ export function StoryEditorToolbar({
                     'center',
                 })
               }
-              label="Align center"
+              label={t('Align center','Centrar')}
               icon={
                 AlignCenter
               }
@@ -691,7 +624,7 @@ export function StoryEditorToolbar({
                     'right',
                 })
               }
-              label="Align right"
+              label={t('Align right','Alinear a la derecha')}
               icon={AlignRight}
             />
 
@@ -711,7 +644,7 @@ export function StoryEditorToolbar({
                     'justify',
                 })
               }
-              label="Justify"
+              label={t('Justify','Justificar')}
               icon={
                 AlignJustify
               }
@@ -719,11 +652,11 @@ export function StoryEditorToolbar({
           </>
         ) : (
           <ToolbarMenu
-            label="Alignment"
+            label={t('Alignment','Alineación')}
             icon={AlignLeft}
           >
             <MenuAction
-              label="Align left"
+              label={t('Align left','Alinear a la izquierda')}
               icon={AlignLeft}
               active={
                 editor.isActive({
@@ -743,7 +676,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Align center"
+              label={t('Align center','Centrar')}
               icon={
                 AlignCenter
               }
@@ -765,7 +698,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Align right"
+              label={t('Align right','Alinear a la derecha')}
               icon={AlignRight}
               active={
                 editor.isActive({
@@ -785,7 +718,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Justify"
+              label={t('Justify','Justificar')}
               icon={
                 AlignJustify
               }
@@ -827,7 +760,7 @@ export function StoryEditorToolbar({
                   'bulletList'
                 )
               }
-              label="Bullet list"
+              label={t('Bullet list','Lista con viñetas')}
               icon={List}
             />
 
@@ -844,7 +777,7 @@ export function StoryEditorToolbar({
                   'orderedList'
                 )
               }
-              label="Numbered list"
+              label={t('Numbered list','Lista numerada')}
               icon={
                 ListOrdered
               }
@@ -863,7 +796,7 @@ export function StoryEditorToolbar({
                   'blockquote'
                 )
               }
-              label="Block quote"
+              label={t('Block quote','Cita')}
               icon={Quote}
             />
 
@@ -880,7 +813,7 @@ export function StoryEditorToolbar({
                   'codeBlock'
                 )
               }
-              label="Code block"
+              label={t('Code block','Bloque de código')}
               icon={Code2}
             />
 
@@ -893,17 +826,17 @@ export function StoryEditorToolbar({
                   .run()
               }
               active={false}
-              label="Divider"
+              label={t('Divider','Separador')}
               icon={Minus}
             />
           </>
         ) : (
           <ToolbarMenu
-            label="Blocks"
+            label={t('Blocks','Bloques')}
             icon={List}
           >
             <MenuAction
-              label="Bullet list"
+              label={t('Bullet list','Lista con viñetas')}
               icon={List}
               active={
                 editor.isActive(
@@ -920,7 +853,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Numbered list"
+              label={t('Numbered list','Lista numerada')}
               icon={
                 ListOrdered
               }
@@ -939,7 +872,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Block quote"
+              label={t('Block quote','Cita')}
               icon={Quote}
               active={
                 editor.isActive(
@@ -956,7 +889,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Code block"
+              label={t('Code block','Bloque de código')}
               icon={Code2}
               active={
                 editor.isActive(
@@ -973,7 +906,7 @@ export function StoryEditorToolbar({
             />
 
             <MenuAction
-              label="Divider"
+              label={t('Divider','Separador')}
               icon={Minus}
               onSelect={() =>
                 editor
@@ -993,11 +926,11 @@ export function StoryEditorToolbar({
         {mode ===
           'compact' ? (
           <ToolbarMenu
-            label="Insert"
+            label={t('Insert','Insertar')}
             icon={LinkIcon}
           >
             <MenuAction
-              label="Link"
+              label={t('Link','Enlace')}
               icon={LinkIcon}
               active={
                 editor.isActive(
@@ -1033,7 +966,7 @@ export function StoryEditorToolbar({
                   'link'
                 )
               }
-              label="Link"
+              label={t('Link','Enlace')}
               icon={LinkIcon}
             />
 
@@ -1063,11 +996,11 @@ export function StoryEditorToolbar({
         {/* More */}
 
         <ToolbarMenu
-          label="More"
+          label={t('More','Más')}
           icon={Eraser}
         >
           <MenuAction
-            label="Clear formatting"
+            label={t('Clear formatting','Borrar formato')}
             icon={Eraser}
             onSelect={
               clearFormatting
@@ -1088,7 +1021,7 @@ export function StoryEditorToolbar({
               .run()
           }
           active={false}
-          label="Undo"
+          label={t('Undo','Deshacer')}
           icon={Undo}
           disabled={
             !editor
@@ -1106,7 +1039,7 @@ export function StoryEditorToolbar({
               .run()
           }
           active={false}
-          label="Redo"
+          label={t('Redo','Rehacer')}
           icon={Redo}
           disabled={
             !editor
@@ -1144,6 +1077,7 @@ function ToolbarButton({
   return (
     <button
       type="button"
+      onMouseDown={event=>event.preventDefault()}
       onClick={onClick}
       disabled={disabled}
       title={label}
@@ -1253,9 +1187,13 @@ function ToolbarMenu({
         <DropdownMenu.Content
           sideOffset={6}
           align="start"
+          collisionPadding={8}
           className="
             z-[100]
             min-w-[190px]
+            max-w-[calc(100vw-16px)]
+            max-h-[var(--radix-dropdown-menu-content-available-height)]
+            overflow-y-auto
             rounded-lg
             border
             border-border

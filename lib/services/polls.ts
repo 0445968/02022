@@ -6,6 +6,8 @@ import {resolveGlobalStaffPermissionsOnServer} from '@/lib/permissions/server';
 import {DraftHttpError} from '@/lib/permissions/assigned-draft-http';
 import {DRAFT_UUID} from '@/lib/permissions/assigned-draft-contract';
 import {parseStaffPollPage,parseStaffPoll,parsePublicPollPage,parseVoteReceipt,type PollCommand} from '@/lib/permissions/polls-contract';
+import {parsePollWorkspace,type PollBypassCommand} from '@/lib/permissions/poll-review-tools';
+export function pollReviewToolsEnabled(){return staffPollsEnabled()&&process.env.CT_POLL_REVIEW_TOOLS_ENABLED==='true';}
 export function staffPollsEnabled(){return !isDevAuthBypass()&&process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_POLLS_ENABLED==='true';}
 export function publicPollsEnabled(){return staffPollsEnabled()&&process.env.CT_PUBLIC_POLLS_ENABLED==='true';}
 export async function canEnterPolls(){
@@ -26,6 +28,17 @@ export async function listStaffPolls(page:number){
  if(!Number.isInteger(page)||page<0||page>100)throw new DraftHttpError(422);
  const client=await staffClient(),{data,error}=await client.rpc('staff_list_polls',{p_page:page});
  if(error)fail(error.code);try{return parseStaffPollPage(data);}catch{throw new DraftHttpError(503);}
+}
+export async function readPollWorkspace(page:number,reviewOnly:boolean){
+ if(!pollReviewToolsEnabled())return {page:await listStaffPolls(page),bypassIds:[] as string[],filtered:false};
+ if(!Number.isInteger(page)||page<0||page>100)throw new DraftHttpError(422);
+ const client=await staffClient(),{data,error}=await client.rpc('staff_read_poll_workspace',{p_page:page,p_review_only:reviewOnly});
+ if(error)fail(error.code);try{return {...parsePollWorkspace(data),filtered:reviewOnly};}catch{throw new DraftHttpError(503);}
+}
+export async function publishPollWithoutReview(c:PollBypassCommand){
+ if(!pollReviewToolsEnabled())throw new DraftHttpError(404);
+ const client=await staffClient(),{data,error}=await client.rpc('staff_publish_poll_without_review',{p_id:c.id,p_version:c.version,p_reason:c.reason});
+ if(error)fail(error.code);try{const p=parseStaffPoll(data);if(p.id!==c.id||p.version!==c.version+1||p.status!=='published')throw Error();return p;}catch{throw new DraftHttpError(503);}
 }
 export async function changePoll(c:PollCommand){
  const client=await staffClient(),{data,error}=await client.rpc('staff_change_poll',{p_action:c.action,p_id:c.id,p_version:c.version,p_copy:c.copy});
