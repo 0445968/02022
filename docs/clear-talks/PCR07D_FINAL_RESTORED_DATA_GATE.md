@@ -1,0 +1,12 @@
+# PCR-07D — final restored-data gate
+
+GitHub Actions run 48316709224 completed successfully at exact source 951292a8258af5a943ef8c18024c301ec901d54a; 90 PASS log entries, all 60 forward and five staged SQL applied. Actual synthetic Auth/REST/Storage, owner publication and revision audit, archive chronology and notice suppression, manual translations, personal tasks, production compilation and real browser publication, public English/Spanish content and counterpart links, homepage exclusion, reader denial and zero collected page errors passed. No production data used.
+
+Operator-local recovery_check_v17 extends the SHA-verified v16 (c282257027b2eb99bba076fbc1fa838ddacf1b09ac53d69c754f75f1902e319d), using the same private existing backup and local network-none database. v17 SHA256 ba1ff484689712b8b68d8e0f68789688a09d911c00134c889afa1e20e2b09075. Python compilation and inherited offline regression tests passed; actual v17 execution pending. Pin original 60 migrations to immutable 6218651f8f3d3b99037571e4635a65173abb7f9d, byte-compare with accepted source; pin the five staged files to 951292a8258af5a943ef8c18024c301ec901d54a in the same successful CI order. Compare original protected columns after each of the 65 files; exact original policy recovery and verified local owner bootstrap retained. Validate staged RLS/ACL/legacy chronology/empty provenance and audit; test explicit restored-owner identity and wrong actor with transaction-local claims and activation rolled back. No hosted connection or change; no private backup or email in GitHub. Actual restored Auth/Storage API recovery remains untested by socket-only runner.
+
+Operator commands (after downloading v17 into Downloads):
+```sh
+git -C "$HOME/clear-talks-pcr-rehearsal" fetch origin release/pcr-modern-owner-2026-12-08
+python3 "$HOME/Downloads/clear_talks_recovery_check_v17.py" --repo "$HOME/clear-talks-pcr-rehearsal"
+```
+Use existing verified backup, privately enter confirmed Owner email and REHEARSE LOCAL. Send safe receipt only. No fresh backup until final controlled cutover planning; production drift and backup coverage, actual hosted Auth/Storage compatibility, production environment/rollback and new explicit authorization remain separate. Keep hosted build guard. No uploads approved. Preview untouched.
