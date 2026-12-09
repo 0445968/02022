@@ -43,6 +43,7 @@ interface StoryEditorHeaderProps {
   pollPlacementHref?:string;
   translationHref?:string;
   reviewEnabled?:boolean;
+  ownerPublicationMode?:boolean;
   reviewedPublication?:boolean;
   onOpenReview?:()=>void;
 
@@ -113,6 +114,7 @@ export function StoryEditorHeader({
   pollPlacementHref,
   translationHref,
   reviewEnabled=false,
+  ownerPublicationMode=false,
   reviewedPublication=false,
   onOpenReview,
   locale,
@@ -338,7 +340,7 @@ export function StoryEditorHeader({
             {[[translationHref,locale==='es'?'Traducciones':'Translations'],[pollPlacementHref,locale==='es'?'Encuestas':'Polls'],[assignmentHref,locale==='es'?'Asignaciones':'Assignments']].map(([href,label])=>href&&<DropdownMenu.Item key={href} asChild><Link href={href} target="_blank" rel="noopener noreferrer" className="block cursor-pointer rounded-md px-3 py-2 text-xs outline-none hover:bg-surface-muted focus:bg-surface-muted">{label}</Link></DropdownMenu.Item>)}
             </DropdownMenu.Content></DropdownMenu.Portal>
           </DropdownMenu.Root>}
-          {reviewEnabled&&onOpenReview&&(!isPublishedStory||hasPendingRevision||saveState==='unsaved')&&<button type="button" onClick={onOpenReview} disabled={isSaving} className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-2 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50">{locale==='es'?'Revisión y comentarios':'Review & feedback'}</button>}
+          {reviewEnabled&&onOpenReview&&(!isPublishedStory||hasPendingRevision||saveState==='unsaved')&&<button type="button" onClick={onOpenReview} disabled={isSaving} className="inline-flex h-8 items-center rounded-lg border border-border bg-white px-2 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50">{ownerPublicationMode?(locale==='es'?'Publicación':'Publication'):(locale==='es'?'Revisión y comentarios':'Review & feedback')}</button>}
           {/* Preview */}
           <button
             type="button"

@@ -61,6 +61,7 @@ export default async function EditStoryPage(props: PageProps) {
     <StoryEditor
       key={story.id+':'+story.status}
       ownerLaunch={ownerLaunch}
+      ownerPublicationMode={modernOwner}
       audioOptions={audioOptions}
       dict={dict}
       translationHref={!ownerLaunch&&storyTranslationsEnabled()&&await readStoryTranslation(params.id).catch(()=>null)?'/newsroom/stories/'+params.id+'/translation':undefined}

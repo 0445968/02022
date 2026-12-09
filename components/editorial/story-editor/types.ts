@@ -52,6 +52,7 @@ export interface StoryEditorProps {
   pollPlacementHref?:string;
   translationHref?:string;
   reviewHref?:string;
+  ownerPublicationMode?:boolean;
   reviewedPublication?:boolean;
   audioOptions?:import('@/lib/permissions/article-audio').AudioAsset[];
 

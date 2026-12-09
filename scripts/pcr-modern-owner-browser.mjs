@@ -33,7 +33,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
     await page.waitForURL(u=>u.origin===appOrigin&&u.pathname==='/account',{timeout:25000});
     await page.locator('#account-main').waitFor({state:'visible'});
     const profile=await ctx.request.get(appOrigin+'/api/account/profile');
-    check(role+' real browser authenticated profile',profile.ok()&&(await profile.json()).email===users[role].email);
+    check(role+' real browser authenticated profile (HTTP '+profile.status()+')',profile.ok()&&(await profile.json()).email===users[role].email);
    }
    return {ctx,page};
   }
@@ -69,7 +69,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    const mine=await owner.rpc('staff_read_work_assignments',{p_mode:'personal',p_page:0,p_id:taskPayload.id});
    check('browser task persisted to owner personal list',!mine.error&&mine.data?.items?.some(x=>x.title==='PCR browser personal task'));
    await page.goto(appOrigin+'/newsroom/stories/'+browserDraft+'/edit',{waitUntil:'load'});
-   const review=page.getByRole('button',{name:'Review & feedback',exact:true});
+   const review=page.getByRole('button',{name:'Publication',exact:true});
    await review.waitFor({state:'visible'});await review.click();
    await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+browserDraft+'/review');
    await page.getByRole('heading',{name:'Publication',exact:true}).waitFor({state:'visible'});

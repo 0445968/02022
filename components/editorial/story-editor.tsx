@@ -79,6 +79,7 @@ export function StoryEditor({
   pollPlacementHref,
   translationHref,
   reviewHref,
+  ownerPublicationMode=false,
   reviewedPublication=false,
   ownerLaunch=false,
   audioOptions,
@@ -698,6 +699,7 @@ export function StoryEditor({
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
         reviewEnabled={Boolean(reviewHref)}
+        ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
         onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
         dict={dict}
