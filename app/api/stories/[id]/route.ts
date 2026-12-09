@@ -208,6 +208,13 @@ export async function PUT(
   if(process.env.CT_OWNER_LAUNCH_MODE==='true'){
     if(body.accessLevel!==undefined&&body.accessLevel!=='public')return NextResponse.json({error:'Only public stories are supported in the initial release.'},{status:422});
     if(story.status==='published'&&!(body.workflowOnly===true&&(body.status==='archived'||body.status==='draft')))return NextResponse.json({error:'Save changes as an unpublished revision first.'},{status:409});
+    // PCR: historical content may be prepared as drafts, but must not
+    // enter current-news publication/scheduling before archive acceptance.
+    // Include the stored date even on workflow-only or date-clearing requests.
+    if((body.status==='published'||body.status==='scheduled') &&
+      (story.originallyPublishedAt!=null||body.originallyPublishedAt!=null)){
+      return NextResponse.json({error:'Historical articles can be saved as drafts. Historical publishing is not yet enabled.'},{status:409});
+    }
     if(body.status==='published')body.scheduledAt=null;
   }
 
