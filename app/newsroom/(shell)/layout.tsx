@@ -60,12 +60,19 @@ export default async function NewsroomLayout({
   const onboarding=scoped?await onboardingRequest:null;
   locale=onboarding?.profile?.locale??locale;
   const dict = getDictionary(locale);
-  const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
-  const showTeamNav = !ownerLaunch&&(scoped?.viewTeam??false);
+  // Legacy owner mode reduces the shell to the old launch UI. Keep the modern
+  // scoped dashboard and approved sidebar design for the modern release.
+  const modernOwner=!!scoped&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+  const ownerLaunch=!modernOwner&&process.env.CT_OWNER_LAUNCH_MODE==='true';
+  const showTeamNav = !modernOwner&&!ownerLaunch&&(scoped?.viewTeam??false);
   const authorizedNav=scoped?[...scoped.nav,'notifications' as const,'help' as const,...(scoped.fullHomepage?['ads' as const]:[]),...(reviewInboxEnabled()?['reviewInbox' as const]:[])]:undefined;
-  const launchNav=ownerLaunch&&authorizedNav?ownerLaunchNavigation(authorizedNav):authorizedNav;
+  const deferred=new Set(['team','reviewInbox','contributor','contributorNew']);
+  const launchNav=modernOwner&&authorizedNav?authorizedNav.filter(key=>!deferred.has(key)):
+    ownerLaunch&&authorizedNav?ownerLaunchNavigation(authorizedNav):authorizedNav;
+  // Presentation only; every route and RPC retains its existing access checks.
+  // Keep Assignments, Schedule, Page Editor, quick links and current widgets.
 
-  const [unread,quickLinks,messages]=await Promise.all([scoped&&!ownerLaunch?newsroomUnreadCounts():Promise.resolve(null),scoped&&!ownerLaunch&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&!ownerLaunch&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
+  const [unread,quickLinks,messages]=await Promise.all([scoped&&!ownerLaunch?newsroomUnreadCounts():Promise.resolve(null),scoped&&!ownerLaunch&&quickLinksEnabled()?readQuickLinks().catch(()=>null):Promise.resolve(null),scoped&&!modernOwner&&!ownerLaunch&&directMessagesEnabled()?readDirectInbox().catch(()=>null):Promise.resolve(null)]);
   reviewPerformanceMark('shell',{identityMs:identityAt-started,accessMs:accessAt-identityAt,totalMs:reviewPerformanceNow()-started});
   const previewBookmarks=!!scoped&&!ownerLaunch&&!quickLinks&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   return (
@@ -74,7 +81,7 @@ export default async function NewsroomLayout({
   reviewNavigationExperiment={!!scoped?.allowed&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF})}
   reviewVersionedEditorPrefetch={!!scoped?.fullHomepage&&homepageHistoryEnabled()}
   canCreateStory={scoped?scoped.createStory:await mayCreateStory(user)} storyTypesEnabled={storyTypesEnabled()}
-  liveStatus={!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
+  liveStatus={!modernOwner&&!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
   globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}
   notificationCount={unread?.total??null}
   quickLinks={quickLinks} previewBookmarks={previewBookmarks}
