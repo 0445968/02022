@@ -53,6 +53,8 @@ const service=createClient(apiOrigin,values.SERVICE_ROLE_KEY,{auth:{persistSessi
 const client=()=>createClient(apiOrigin,values.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const password='Ct15!'+randomBytes(24).toString('hex');
 creds.push(password);
+const modern=process.env.PCR_MODERN_OWNER_ACCEPTANCE==='yes';
+assert.ok(!modern||process.env.CT19_LEGACY_ONLY!=='yes');
 const roles=['owner','editor','staff_writer','freelancer','moderator','reader','legacy'];
 const users={};
 let browser,app;
@@ -94,8 +96,8 @@ try{
  // Verify the actual legacy Auth/REST publishing path before the full
  // forward migration. The isolated candidate is installed and removed
  // only in this disposable local stack; no production identity is used.
+ if(!modern){
  mark('CT19 legacy-only real Auth, public draft and revision lifecycle');
- {
   const legacyOwner=client(),readerBefore=client(),anonBefore=client();
   for(const [role,c] of [['legacy',legacyOwner],['reader',readerBefore]]){
    const login=await c.auth.signInWithPassword({email:users[role].email,password});
@@ -177,8 +179,8 @@ try{
  }
  if(process.env.CT19_LEGACY_ONLY!=='yes'){
  const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
- const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/202611[^\x60]+\.sql)\x60$/gm)].map(m=>m[1]);
- assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^202611.*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,59);
+ const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/20(?:2611|2612)[^\x60]+\.sql)\x60(?: —.*)?$/gm)].map(m=>m[1]);
+ assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^20(?:2611|2612).*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,60);
  function grantSql(role){
   const grants=PROPOSED_STAFF_ROLE_GRANTS[role];
   assert.ok(grants?.length);
@@ -194,7 +196,12 @@ try{
   }
   apply(path);
  }
- assert.equal(readFileSync(forward.at(-1),'utf8'),readFileSync('supabase/staged/ct18_poll_review_tools.sql','utf8'),'CT18 adopted migration drift');
+ assert.equal(readFileSync(forward.at(-2),'utf8'),readFileSync('supabase/staged/ct18_poll_review_tools.sql','utf8'),'CT18 adopted migration drift');
+ if(modern){
+  const {runModernOwnerAcceptance}=await import('./pcr-modern-owner-acceptance.mjs');
+  await runModernOwnerAcceptance({sql,apply,quote,uuid,users,password,client,service,check,mark,apiOrigin,appOrigin,values,output,redact});
+  report.success=true;
+ }else{
  apply('supabase/staged/ct18_notification_receipts.sql');
  apply('supabase/staged/ct18_dashboard_metrics.sql');
  apply('supabase/staged/ct21_dashboard_history.sql');
@@ -2099,6 +2106,7 @@ try{
  }finally{const disable=await owner.rpc('staff_save_owner_editorial_controls',{p_expected:1,p_editorial:false,p_poll:false,p_reason:'Restore disabled isolated poll bypass'});check('Owner restores workflow gate',!disable.error&&disable.data.revision===2&&!disable.data.pollBypassEnabled);}
  check('Owner changes audited and unrelated public gate preserved',sql('owner controls audit',['-Atc',"select ((select count(*) from newsroom_private.owner_editorial_control_events)=2 and not (select public_enabled from newsroom_private.poll_settings where singleton))::text"])==='true');
  report.success=true;
+ }
  }
 }catch(e){report.error=redact(e instanceof Error?e.message:String(e)).slice(0,500);throw new Error(report.error);}
 finally{
