@@ -139,4 +139,25 @@ revoke all on function newsroom_private.pcr_read_owner_publish(uuid,text),public
 grant execute on function newsroom_private.pcr_read_owner_publish(uuid,text),public.staff_pcr_can_publish(uuid,text),
  newsroom_private.pcr_publish_owner_story(uuid,text,uuid,text,text),public.staff_pcr_publish_story(uuid,text,uuid,text,text)
  to authenticated;
+
+-- When the explicit sole-owner activation row exists, the old delegated path
+-- must not be usable as an alternative Data API entry point. Keep all final
+-- CT16 own-scope/translation/scheduling checks, restore ordinary behavior
+-- when an authorized DBA removes the activation row during team transition.
+create or replace function newsroom_private.may_self_publish(p_story uuid,p_kind text)
+returns boolean language sql stable security invoker set search_path='' as $fn$
+ select not exists(select 1 from newsroom_private.pcr_owner_release_settings where singleton)
+ and newsroom_private.editorial_own_privilege(auth.uid(),'story.publish_own_without_review')
+ and newsroom_private.publication_actor_permission(auth.uid(),'story.publish',p_story)
+ and newsroom_private.publication_actor_permission(auth.uid(),'story.edit_all',p_story)
+ and newsroom_private.publication_actor_permission(auth.uid(),'story.view_all',p_story)
+ and exists(select 1 from public.stories s where s.id=p_story and s.author_id=auth.uid() and s.created_by=auth.uid()
+ and ((p_kind='draft' and s.status='draft') or (p_kind='revision' and s.status='published' and newsroom_private.publication_actor_permission(auth.uid(),'revision.view',p_story) and newsroom_private.publication_actor_permission(auth.uid(),'revision.publish',p_story)
+ and exists(select 1 from public.story_revisions r where r.story_id=s.id and r.status='draft' and r.author_id=auth.uid() and r.created_by=auth.uid()))))
+ and not exists(select 1 from newsroom_private.story_translation_links l where l.target_id=p_story)
+ and not exists(select 1 from newsroom_private.story_translation_events a where a.source_id=p_story and a.action='access'
+  and not exists(select 1 from newsroom_private.publication_events e where e.story_id=p_story and e.published_at>=a.created_at))
+ and not exists(select 1 from newsroom_private.reviewed_publication_schedules q where q.story_id=p_story and q.state in ('pending','blocked'))
+$fn$;
+revoke all on function newsroom_private.may_self_publish(uuid,text) from public,anon,authenticated,service_role;
 commit;
