@@ -90,6 +90,31 @@ returns boolean language sql stable security invoker set search_path='' as $fn$
 $fn$;
 revoke all on function newsroom_private.pcr_owner_publish_scope(uuid,uuid,text) from public,anon,authenticated,service_role;
 
+-- Linked manual translations may be published only after the source is live,
+-- current, public, in the expected language, and has the same original date.
+-- The existing translation trigger independently checks the saved body and
+-- locks/revalidates the source when the target is published.
+create function newsroom_private.pcr_linked_translation_ready(p_story uuid)
+returns boolean language sql stable security invoker set search_path='' set timezone='UTC' as $fn$
+ select not exists(select 1 from newsroom_private.story_translation_links where target_id=p_story)
+ or exists(
+  select 1 from newsroom_private.story_translation_links l
+  join public.stories src on src.id=l.source_id
+  join public.stories tgt on tgt.id=l.target_id
+  where l.target_id=p_story and l.retired_at is null
+   and src.status='published' and src.published_at<=statement_timestamp()
+   and src.access_level='public' and tgt.access_level='public'
+   and src.language=l.source_language and tgt.language=l.target_language
+   and tgt.originally_published_at is not distinct from src.originally_published_at
+   and newsroom_private.translation_source_fingerprint(src.id)=l.draft_fingerprint
+   and newsroom_private.publication_actor_permission(auth.uid(),'story.view_all',src.id)
+   and not exists(select 1 from newsroom_private.story_translation_events a
+     where a.source_id=src.id and a.action='access'
+     and not exists(select 1 from newsroom_private.publication_events e where e.story_id=src.id and e.published_at>=a.created_at))
+ );
+$fn$;
+revoke all on function newsroom_private.pcr_linked_translation_ready(uuid) from public,anon,authenticated,service_role;
+
 create function newsroom_private.pcr_owner_publish_eligible(p_story uuid,p_kind text)
 returns boolean language sql stable security invoker set search_path='' as $fn$
  select newsroom_private.pcr_owner_publish_scope(auth.uid(),p_story,p_kind)
@@ -100,8 +125,8 @@ returns boolean language sql stable security invoker set search_path='' as $fn$
    or (p_kind='revision' and s.status='published' and exists(
     select 1 from public.story_revisions r where r.story_id=s.id and r.status='draft'
     and r.access_level::text='public' and r.originally_published_at is not distinct from s.originally_published_at))))
- -- Preserve final CT16 translation restrictions and scheduling isolation.
- and not exists(select 1 from newsroom_private.story_translation_links l where l.target_id=p_story)
+ -- Keep final CT16 source/target integrity and scheduling isolation.
+ and newsroom_private.pcr_linked_translation_ready(p_story)
  and not exists(select 1 from newsroom_private.story_translation_events a where a.source_id=p_story and a.action='access'
   and not exists(select 1 from newsroom_private.publication_events e where e.story_id=p_story and e.published_at>=a.created_at))
  and not exists(select 1 from newsroom_private.reviewed_publication_schedules q where q.story_id=p_story and q.state in ('pending','blocked'))
@@ -232,4 +257,124 @@ begin
  end if;
  return new;
 end;$fn$;
+-- Preserve existing archive-only comparison, excluding the new generated
+-- value just as the existing generated search_vector is excluded. Abort the
+-- rehearsal if the exact existing guard does not contain both expected clauses.
+do $pcr$
+declare body text; needle text:='array[''status'',''updated_at'',''updated_by'',''search_vector'']';
+ replacement text:='array[''status'',''updated_at'',''updated_by'',''search_vector'',''pcr_feed_at'']';
+begin
+ body:=pg_get_functiondef('newsroom_private.guard_reviewed_live_story()'::regprocedure);
+ if (length(body)-length(replace(body,needle,'')))/length(needle)<>2 then
+  raise exception 'Unexpected live story guard definition; stop and inspect';
+ end if;
+ execute replace(body,needle,replacement);
+end;$pcr$;
+
+-- Preserve the existing manual translation creation contract, copying the
+-- original publication date only for an explicitly activated sole Owner.
+create or replace function newsroom_private.create_story_translation(p_source uuid,p_expected text,p_headline text,p_request uuid,p_reason text)
+returns jsonb language plpgsql security definer set search_path='' set timezone='UTC' as $fn$
+declare actor uuid:=auth.uid(); s public.stories%rowtype; target uuid; lang public.story_language; prior newsroom_private.story_translation_events%rowtype; cmd_hash text;
+begin
+ if p_source is null or p_request is null or p_expected is null or p_expected!~'^[a-f0-9]{64} or p_headline is null or length(btrim(p_headline)) not between 1 and 300 or p_headline~'[[:cntrl:]]' or p_reason is null or length(btrim(p_reason)) not between 12 and 500 or p_reason~'[[:cntrl:]]' then raise exception 'Invalid translation request' using errcode='22023';end if;
+ perform pg_advisory_xact_lock(202611,2302);
+ if not newsroom_private.translation_editor_allowed(p_source) or not newsroom_private.publication_actor_permission(actor,'story.create') then raise exception 'Translation creation denied' using errcode='42501';end if;
+ cmd_hash:=encode(sha256(convert_to(jsonb_build_array('create',p_source,p_expected,btrim(p_headline),btrim(p_reason))::text,'UTF8')),'hex');
+ select * into prior from newsroom_private.story_translation_events where request_id=p_request;
+ if found then
+  if prior.actor is distinct from actor or prior.source_id is distinct from p_source or prior.command_hash is distinct from cmd_hash then raise exception 'Request conflict' using errcode='40001';end if;
+  return newsroom_private.read_story_translation(p_source);
+ end if;
+ select * into s from public.stories where id=p_source for update;
+ if not found or s.status not in ('draft','published') or s.access_level not in ('public','registered') then raise exception 'Source unavailable' using errcode='42501';end if;
+ if newsroom_private.translation_source_fingerprint(p_source) is distinct from p_expected then raise exception 'Source changed' using errcode='40001';end if;
+ if exists(select 1 from newsroom_private.story_translation_links where source_id=p_source or target_id=p_source) then raise exception 'Story already linked' using errcode='40001';end if;
+ lang:=case when s.language='en' then 'es'::public.story_language else 'en'::public.story_language end;
+ -- A manual starting draft is deliberately blank, not a fake translation.
+ -- Copy classification and rights metadata, preserve original attribution.
+ target:=gen_random_uuid();
+ insert into public.stories(id,slug,headline,body,language,status,access_level,story_type,author_id,editor_id,primary_category_id,island,featured_image_id,image_credit,originally_published_at,created_by,updated_by)
+ values(target,'translation-'||target::text,btrim(p_headline),'{"type":"doc","content":[{"type":"paragraph"}]}'::jsonb,lang,'draft',s.access_level,s.story_type,s.author_id,s.editor_id,s.primary_category_id,s.island,s.featured_image_id,s.image_credit,case when newsroom_private.pcr_owner_release_allowed(actor) then s.originally_published_at else null end,actor,actor);
+ insert into public.story_categories(story_id,category_id) select target,category_id from public.story_categories where story_id=p_source;
+ insert into public.story_tags(story_id,tag_id) select target,tag_id from public.story_tags where story_id=p_source;
+ insert into newsroom_private.story_translation_links(source_id,target_id,source_language,target_language,draft_fingerprint,created_by) values(p_source,target,s.language,lang,p_expected,actor);
+ insert into newsroom_private.story_translation_events(request_id,source_id,actor,action,source_fingerprint,revision,reason,command_hash) values(p_request,p_source,actor,'create',p_expected,1,btrim(p_reason),cmd_hash);
+ return newsroom_private.read_story_translation(p_source);
+end;$fn$;
+
+-- Scheduling is deliberately not part of initial owner activation. Keep
+-- existing cancellation/health operations and normal team behavior unchanged.
+create or replace function newsroom_private.create_reviewed_schedule(p_story uuid,p_kind text,p_request uuid,p_fingerprint text,p_due timestamptz)
+returns jsonb language plpgsql security definer set search_path=''
+as $fn$
+begin
+ if p_kind is null or p_kind not in ('draft','revision') or p_due is null or not isfinite(p_due)
+ or p_due<=clock_timestamp() or p_due>clock_timestamp()+interval '1 year' then
+  raise exception 'Invalid schedule time' using errcode='22023';end if;
+ perform pg_advisory_xact_lock(202611,2302);
+ if exists(select 1 from newsroom_private.pcr_owner_release_settings where singleton) then
+  raise exception 'Owner scheduling is not enabled' using errcode='42501';end if;
+ if not coalesce(newsroom_private.schedule_manager_allowed(p_story,p_kind),false) then
+  raise exception 'Schedule unavailable' using errcode='42501';end if;
+ if exists(select 1 from newsroom_private.reviewed_publication_schedules where story_id=p_story and state in ('pending','blocked')) then
+  raise exception 'Cancel existing schedule first' using errcode='40001';end if;
+ perform newsroom_private.validate_reviewed_publication(p_story,p_kind,p_request,p_fingerprint,(select auth.uid()));
+ insert into newsroom_private.reviewed_publication_schedules(story_id,kind,request_id,fingerprint,due_at,authorized_by)
+ values(p_story,p_kind,p_request,p_fingerprint,p_due,(select auth.uid()));
+ return newsroom_private.read_reviewed_schedule(p_story,p_kind);
+end;
+$fn$;
+
+create or replace function newsroom_private.run_due_reviewed_publications(p_limit integer default 5)
+returns jsonb language plpgsql security invoker set search_path='' set lock_timeout='3s'
+as $fn$
+declare item newsroom_private.reviewed_publication_schedules%rowtype;
+ done integer:=0; blocked integer:=0; retried integer:=0; code text; retryable boolean; started timestamptz;
+begin
+ if current_user<>'postgres' or session_user<>'postgres' or (select auth.uid()) is not null then
+  raise exception 'Scheduler unavailable' using errcode='42501';end if;
+ if p_limit is null or p_limit not between 1 and 10 then raise exception 'Invalid batch size' using errcode='22023';end if;
+ if not pg_try_advisory_xact_lock(202611,2302) then
+  return jsonb_build_object('published',0,'blocked',0,'retried',0,'busy',true,'paused',false);end if;
+ if exists(select 1 from newsroom_private.pcr_owner_release_settings where singleton)
+ or not coalesce((select enabled from newsroom_private.scheduler_control where singleton),false) then
+  return jsonb_build_object('published',0,'blocked',0,'retried',0,'busy',false,'paused',true);end if;
+ started:=clock_timestamp();
+ for item in select * from newsroom_private.reviewed_publication_schedules
+ where state='pending' and due_at<=clock_timestamp()
+ and (next_attempt_at is null or next_attempt_at<=clock_timestamp())
+ order by due_at,id limit p_limit for update skip locked loop
+  begin
+   perform newsroom_private.apply_validated_publication(item.story_id,item.kind,item.request_id,item.fingerprint,item.authorized_by,item.id);
+   update newsroom_private.reviewed_publication_schedules set next_attempt_at=null where id=item.id and state='published';
+   done:=done+1;
+  exception when others then
+   -- All publication effects rolled back in this subtransaction. Never retry
+   -- 40001: the shared validator intentionally uses it for stale approval.
+   -- Query cancellation/transaction-wide failures still abort the whole run.
+   get stacked diagnostics code=returned_sqlstate;
+   retryable:=code in ('40P01','55P03');
+   if retryable and item.retry_count<3 then
+    update newsroom_private.reviewed_publication_schedules
+     set retry_count=item.retry_count+1,last_retry_code=code,
+         next_attempt_at=clock_timestamp()+make_interval(mins=>case item.retry_count when 0 then 1 when 1 then 2 else 4 end)
+     where id=item.id and state='pending';
+    retried:=retried+1;
+   else
+    update newsroom_private.reviewed_publication_schedules
+     set state='blocked',ended_at=clock_timestamp(),failure_code=code,next_attempt_at=null,
+         retry_count=item.retry_count+case when retryable then 1 else 0 end,
+         last_retry_code=case when retryable then code else item.last_retry_code end
+     where id=item.id and state='pending';
+    blocked:=blocked+1;
+   end if;
+  end;
+ end loop;
+ insert into newsroom_private.scheduler_run_history(started_at,finished_at,batch_limit,published,blocked,retried)
+ values(started,clock_timestamp(),p_limit,done,blocked,retried);
+ return jsonb_build_object('published',done,'blocked',blocked,'retried',retried,'busy',false,'paused',false);
+end;
+$fn$;
+
 commit;

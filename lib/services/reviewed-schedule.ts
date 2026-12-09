@@ -8,7 +8,7 @@ import {DRAFT_UUID} from '@/lib/permissions/assigned-draft-contract';
 import {DraftHttpError} from '@/lib/permissions/assigned-draft-http';
 import {parseReviewedSchedule,type ScheduleCommand} from '@/lib/permissions/reviewed-schedule-contract';
 import type {ReviewKind} from '@/lib/permissions/story-review-contract';
-export function reviewedSchedulingEnabled(){return reviewedPublicationEnabled()&&process.env.CT_REVIEWED_SCHEDULING_ENABLED==='true';}
+export function reviewedSchedulingEnabled(){return process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED!=='true'&&reviewedPublicationEnabled()&&process.env.CT_REVIEWED_SCHEDULING_ENABLED==='true';}
 export async function canManageReviewedSchedule(id:string,kind:ReviewKind){
  return reviewedSchedulingEnabled()&&await canPublishReviewed(id,kind)&&(await resolveStoryStaffPermissionsOnServer(id,['story.schedule'])).has('story.schedule');
 }
