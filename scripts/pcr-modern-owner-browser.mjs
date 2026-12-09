@@ -104,14 +104,32 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    const pubCtx=await contextFor(null);
    try{
     const slug=id=>{const value=sql('synthetic article slug',['-Atc','select slug from public.stories where id='+uuid(id)]);assert.match(value,/^[a-z0-9-]+$/);return value;};
-    const browserLive=await pubCtx.page.goto(appOrigin+'/en/article/'+slug(browserDraft),{waitUntil:'domcontentloaded',timeout:20000});
-    check('browser-published article publicly visible',!!browserLive?.ok()&&await pubCtx.page.getByRole('heading',{name:'Synthetic PCR article',exact:true}).first().isVisible());
-    const sourcePath='/en/article/'+slug(historical),targetPath='/es/article/'+slug(tid);
-    const sourcePage=await pubCtx.page.goto(appOrigin+sourcePath,{waitUntil:'load'});
-    check('historical article public browser page',!!sourcePage?.ok());
-    check('English article offers Spanish counterpart',await pubCtx.page.locator('a[href="'+targetPath+'"]').count()>0);
-    const targetPage=await pubCtx.page.goto(appOrigin+targetPath,{waitUntil:'load'});
-    check('Spanish article public browser page',!!targetPage?.ok()&&await pubCtx.page.locator('a[href="'+sourcePath+'"]').count()>0);
+    async function verifyArticle(id,locale,label){
+     const expected=sql('synthetic published headline',['-Atc','select headline from public.stories where id='+uuid(id)]);
+     assert.ok(expected.length>0);
+     const path='/'+locale+'/article/'+slug(id);
+     const res=await pubCtx.page.goto(appOrigin+path,{waitUntil:'load',timeout:20000});
+     const headline=pubCtx.page.getByRole('heading',{level:1,name:expected,exact:true});
+     try{
+      await headline.waitFor({state:'visible',timeout:15000});
+      await pubCtx.page.getByText('Synthetic editorial acceptance copy',{exact:true}).first().waitFor({state:'visible',timeout:10000});
+     }catch(e){
+      console.error('PUBLIC ARTICLE diagnostic '+JSON.stringify({label,http:res?.status(),pathname:new URL(pubCtx.page.url()).pathname,expectedHeadlineMatches:await headline.count(),h1Count:await pubCtx.page.locator('h1').count(),titleMatches:(await pubCtx.page.title()).includes(expected),headings:(await pubCtx.page.locator('h1').allTextContents()).map(x=>redact(x.trim()).slice(0,160))}));
+      throw e;
+     }
+     check(label,!!res?.ok()&&new URL(pubCtx.page.url()).pathname===path&&await headline.isVisible());
+     return path;
+    }
+    await verifyArticle(browserDraft,'en','browser-published article publicly visible');
+    const sourcePath=await verifyArticle(historical,'en','historical article public browser page');
+    const targetPath='/es/article/'+slug(tid);
+    const spanish=pubCtx.page.locator('a[href="'+targetPath+'"]').filter({hasText:'Leer en español'});
+    await spanish.waitFor({state:'visible',timeout:15000});
+    check('English article offers Spanish counterpart',await spanish.isVisible());
+    await verifyArticle(tid,'es','Spanish article public browser page');
+    const english=pubCtx.page.locator('a[href="'+sourcePath+'"]').filter({hasText:'Read in English'});
+    await english.waitFor({state:'visible',timeout:15000});
+    check('Spanish article offers English counterpart',await english.isVisible());
     const home=await pubCtx.page.goto(appOrigin+'/en',{waitUntil:'load'});
     check('historical article excluded from automatic homepage',!!home?.ok()&&await pubCtx.page.locator('a[href="'+sourcePath+'"],a[href="'+targetPath+'"]').count()===0);
    }finally{await bounded('close public context',pubCtx.ctx.close(),10000);}
