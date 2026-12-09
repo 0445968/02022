@@ -1,3 +1,9 @@
+// PCR-04: this branch is an isolated migration rehearsal, not a deployable release.
+// Earlier PCR production approval applies only to the legacy candidate.
+if (process.env.VERCEL === '1' || process.env.VERCEL_ENV || process.env.VERCEL_TARGET_ENV) {
+  throw new Error('PCR modern release: hosted builds blocked until isolated migration and acceptance gates pass.');
+}
+
 /** @type {import('next').NextConfig} */
 const reviewNavigationExperiment = process.env.VERCEL_ENV === 'preview' &&
   process.env.VERCEL_GIT_COMMIT_REF === 'feature/ct15-framework-rehearsal-2026-11-24';
