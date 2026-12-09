@@ -1,0 +1,5 @@
+# PCR-07C functional acceptance receipt
+
+Exact successful commit 47acb953e00de298460b8a5201089a311302187c, GitHub Actions run 48237958389, completed success. Real disposable local Supabase Auth/PostgREST/Storage, synthetic accounts. All 60 forward and five staged SQL applied. Owner other-byline publishing, revision publication and history, stale and replay guards, archive date/notice behavior, linked manual Spanish publication and both public translation pair projections, personal assignment, Storage round-trip and reader denial, dashboard/quick links RPCs, exact Next production build passed. This is synthetic service acceptance, not restored production data or browser proof.
+
+New browser runner tests cookie sign-in, onboarding, actual route mounts, personal task form, saved-copy preview and publication confirmation, public translation links and homepage exclusion. Its results are pending. Keep hosted build guard; no production approval. Actual-backup staged rehearsal and final authorization remain required.

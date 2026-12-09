@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
-export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,password,client,check,mark,apiOrigin,values,output,redact}){
+export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,password,client,check,mark,apiOrigin,appOrigin,values,output,redact}){
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.match(apiOrigin,/^http:\/\/(localhost|127\.0\.0\.1):54321$/);
@@ -124,5 +124,9 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  const build=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build','--webpack'],{env,encoding:'utf8',timeout:300000,maxBuffer:16*1024*1024});
  writeFileSync(resolve(output,'pcr-build.log'),redact((build.stdout??'')+(build.stderr??'')));
  check('modern owner Next application build',build.status===0);
- // Browser acceptance and actual-backup staged rehearsal are separate gates.
+ mark('PCR modern owner browser acceptance');
+ const browserDraft=await draft();
+ const {runModernOwnerBrowser}=await import('./pcr-modern-owner-browser.mjs');
+ await runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,fresh,owner,anonymous});
+ // Actual-backup staged rehearsal remains a separate gate.
 }
