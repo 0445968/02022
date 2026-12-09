@@ -22,7 +22,8 @@ import {DashboardDesignWidgets} from '@/components/editorial/dashboard/Dashboard
 
 export default async function NewsroomDashboard({searchParams}:{searchParams:Promise<{mode?:string;calendarMonth?:string}>}) {
   const started=reviewPerformanceNow();
-  const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
+  const modernOwner=scopedNewsroomEnabled()&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+  const ownerLaunch=!modernOwner&&process.env.CT_OWNER_LAUNCH_MODE==='true';
   const params=await searchParams;
   const requested=params.mode;
   const [user,access,onboarding]:[Awaited<ReturnType<typeof getCurrentUser>>,Awaited<ReturnType<typeof getWorkspaceAccess>>|null,StaffOnboardingState|null]=await Promise.all([
@@ -35,7 +36,7 @@ export default async function NewsroomDashboard({searchParams}:{searchParams:Pro
   if(access&&!access.viewStories)redirect('/newsroom/contributor');
   const owner=!!access&&!!onboarding?.roles.some(r=>r.key==='owner');
   const mode:OwnerDashboardMode=!ownerLaunch&&requested==='personal'?'personal':'team';
-  const demo=dashboardReviewDemo(owner&&!ownerLaunch,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
+  const demo=dashboardReviewDemo(owner&&!ownerLaunch&&!modernOwner,mode==='personal',{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF});
   // Start independent authorized read paths together; analytics still depends
   // on a successful owner dashboard read, exactly as before.
   const dataStarted=reviewPerformanceNow();
