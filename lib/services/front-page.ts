@@ -1239,7 +1239,8 @@ export async function reorderHomepagePlacements(
  */
 export async function getFrontPageStoryOptions(
   search?: string,
-  limit = 100
+  limit = 100,
+  recentOnly=false
 ): Promise<
   FrontPageStoryOption[]
 > {
@@ -1292,6 +1293,7 @@ export async function getFrontPageStoryOptions(
 
   if(process.env.CT_OWNER_LAUNCH_MODE==='true')query=query.eq('access_level','public');
 
+  if(recentOnly&&process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true')query=query.is('pcr_archive_original_at',null);
   const trimmedSearch =
     search?.trim();
 
@@ -1406,6 +1408,7 @@ export async function getPublishedStoriesByCategory(
     .order('published_at', { ascending: false })
     .limit(limit);
 
+  if(process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true')query=query.is('pcr_archive_original_at',null);
   query = relatedStoryIds.length > 0
     ? query.or(
         `primary_category_id.eq.${categoryId},id.in.(${relatedStoryIds.join(',')})`

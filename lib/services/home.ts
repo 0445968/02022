@@ -202,7 +202,8 @@ export async function getPublishedStoriesByIsland(
   const {
     data,
     error,
-  } = await supabase
+  } = await (async()=>{
+  let query=supabase
     .from('stories')
     .select(publicImageSelection(`
       id,
@@ -245,6 +246,9 @@ export async function getPublishedStoriesByIsland(
     .limit(
       limit
     );
+  if(process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true')query=query.is('pcr_archive_original_at',null);
+  return await query;
+  })();
 
   if (error) {
     console.error(

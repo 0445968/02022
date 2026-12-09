@@ -25,7 +25,8 @@ export default async function EditStoryPage(props: PageProps) {
   const params = await props.params;
   await requireWorkspacePage('fullEditor');
   const scoped=scopedNewsroomEnabled();
-  const ownerLaunch=process.env.CT_OWNER_LAUNCH_MODE==='true';
+  const modernOwner=scoped&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+  const ownerLaunch=!modernOwner&&process.env.CT_OWNER_LAUNCH_MODE==='true';
   if(scoped&&!(await mayMountFullStoryEditor(params.id)))notFound();
   const user = await getCurrentUser();
   const locale = await newsroomLocale(user);

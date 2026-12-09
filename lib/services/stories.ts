@@ -1270,6 +1270,16 @@ const PUBLIC_STORY_SELECT_SAFE = PUBLIC_STORY_SELECT.replace(
   '\n  featured_image_id,'
 ).replace(/author:profiles!stories_author_id_fkey\(\s*id,\s*name\s*\)/,'author_id');
 
+// Modern owner release only; staged SQL must exist before enabling.
+function archiveFeedEnabled():boolean {
+ return process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+}
+function publicStorySelection(){
+ return securePublicMediaEnabled()?(archiveFeedEnabled()?PUBLIC_STORY_SELECT_SAFE+',pcr_feed_at':PUBLIC_STORY_SELECT_SAFE):PUBLIC_STORY_SELECT;
+}
+function publicFeedDate(row:Record<string,unknown>):string|null{
+ return (archiveFeedEnabled()?row.pcr_feed_at:row.published_at) as string|null??null;
+}
 function securePublicMediaEnabled(): boolean {
   return process.env.CT_STAFF_ACCESS_V2_ENABLED === 'true';
 }
@@ -1318,7 +1328,7 @@ async function fetchPublicStories(
     supabase
       .from('stories')
       .select(
-        securePublicMediaEnabled() ? PUBLIC_STORY_SELECT_SAFE : PUBLIC_STORY_SELECT,
+        publicStorySelection(),
         {
           count:
             'exact',
@@ -1333,7 +1343,7 @@ async function fetchPublicStories(
         new Date().toISOString()
       )
       .order(
-        'published_at',
+        archiveFeedEnabled()?'pcr_feed_at':'published_at',
         {
           ascending:
             false,
@@ -1450,10 +1460,7 @@ async function fetchPublicStories(
             r.island as IslandScope,
 
           publishedAt:
-            (r.published_at as
-              | string
-              | null) ??
-            null,
+            publicFeedDate(r),
 
           primaryCategorySlug:
             (category?.slug as
@@ -1673,10 +1680,7 @@ export async function getRelatedStories(
         row.island as IslandScope,
 
       publishedAt:
-        (row.published_at as
-          | string
-          | null) ??
-        null,
+        publicFeedDate(row),
 
       primaryCategorySlug:
         (category?.slug as
@@ -1755,7 +1759,7 @@ export async function getRelatedStories(
       } = await supabase
         .from('stories')
         .select(
-          securePublicMediaEnabled() ? PUBLIC_STORY_SELECT_SAFE : PUBLIC_STORY_SELECT
+          publicStorySelection()
         )
         .eq(
           'status',
@@ -1779,7 +1783,7 @@ export async function getRelatedStories(
           ).id as string
         )
         .order(
-          'published_at',
+          archiveFeedEnabled()?'pcr_feed_at':'published_at',
           {
             ascending:
               false,
@@ -1836,7 +1840,7 @@ export async function getRelatedStories(
       supabase
         .from('stories')
         .select(
-          securePublicMediaEnabled() ? PUBLIC_STORY_SELECT_SAFE : PUBLIC_STORY_SELECT
+          publicStorySelection()
         )
         .eq(
           'status',
@@ -1847,7 +1851,7 @@ export async function getRelatedStories(
           now
         )
         .order(
-          'published_at',
+          archiveFeedEnabled()?'pcr_feed_at':'published_at',
           {
             ascending:
               false,
