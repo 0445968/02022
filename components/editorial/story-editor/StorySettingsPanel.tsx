@@ -414,6 +414,14 @@ export function StorySettingsPanel({
           )}
         </Field>
 
+        {ownerLaunch && !reviewedPublication && hasOriginalPublication && (
+          <p role="note" className="text-xs leading-relaxed text-muted-foreground">
+            {locale === 'es'
+              ? 'Puedes guardar el artículo histórico como borrador con su fecha original. La publicación inicial o reprogramación de artículos históricos estará disponible después de validar el archivo.'
+              : 'You can save historical articles as drafts with their original date. Initial publication or rescheduling of historical articles will be available after archive validation.'}
+          </p>
+        )}
+
         {ownerLaunch&&!reviewedPublication?<Field label={dict.story.scheduledDate}><p className="text-xs text-muted-foreground">{locale==='es'?'La publicación es inmediata. La programación avanzada se habilitará más adelante.':'Publish directly when ready. Advanced scheduling will be enabled later.'}</p></Field>:reviewedPublication?<Field label={dict.story.scheduledDate}>
           <p className="text-sm text-muted-foreground">{locale==='es'?'La programación se gestiona desde la revisión editorial de una versión aprobada.':'Scheduling is managed from editorial review of an approved version.'}</p>
         </Field>:(
