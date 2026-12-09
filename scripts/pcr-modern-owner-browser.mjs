@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {writeFileSync} from 'node:fs';
 
-export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,fresh,owner,anonymous}){
+export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid}){
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.equal(appOrigin,'http://localhost:3016');
@@ -13,6 +13,10 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
  const app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3016'],{env,stdio:['ignore','pipe','pipe']});
  let browser;
  const runtime=[],timings=[];
+ // All browser waits are bounded; avoid waiting on response bodies from a
+ // mutation that triggers immediate UI navigation or revalidation.
+ async function bounded(label,promise,ms=15000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out')),ms);})]);}finally{clearTimeout(timer);}}
+ const json=(label,response)=>bounded(label,response.json());
  const log=c=>{const msg=redact(c);if(msg.trim())console.log(msg.slice(0,1000));};
  app.stdout.on('data',log);app.stderr.on('data',log);
  try{
@@ -33,7 +37,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
     await page.waitForURL(u=>u.origin===appOrigin&&u.pathname==='/account',{timeout:25000});
     await page.locator('#account-main').waitFor({state:'visible'});
     const profile=await ctx.request.get(appOrigin+'/api/account/profile');
-    check(role+' real browser authenticated profile (HTTP '+profile.status()+')',profile.ok()&&(await profile.json()).email===users[role].email);
+    check(role+' real browser authenticated profile (HTTP '+profile.status()+')',profile.ok()&&(await json('account profile response',profile)).email===users[role].email);
    }
    return {ctx,page};
   }
@@ -41,10 +45,10 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
   try{
    const setup=await ctx.request.get(appOrigin+'/api/newsroom/onboarding');
    check('owner onboarding API available',setup.ok());
-   const state=await setup.json();
+   const state=await json('onboarding state',setup);
    if(!state.profile){
     const saved=await ctx.request.post(appOrigin+'/api/newsroom/onboarding',{headers:{Origin:appOrigin},data:{expectedRevision:0,displayName:'Synthetic PCR Owner',locale:'en',bylineRequested:false,acknowledgedVersion:1,confirmed:true}});
-    check('cookie-authenticated owner onboarding',saved.ok()&&(await saved.json()).profile?.locale==='en');
+    check('cookie-authenticated owner onboarding',saved.ok()&&(await json('onboarding save response',saved)).profile?.locale==='en');
    }
    for(const path of ['/newsroom','/newsroom/stories','/newsroom/media','/newsroom/authors','/newsroom/assignments','/newsroom/schedule','/newsroom/page-editor']){
     const start=performance.now();
@@ -65,9 +69,15 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    check('personal task auto-assignee selected',await save.isEnabled());
    const [taskResponse]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/assignments'&&r.request().method()==='POST'),save.click()]);
    check('personal task form saved through real browser API',taskResponse.ok());
-   const taskPayload=await taskResponse.json();
-   const mine=await owner.rpc('staff_read_work_assignments',{p_mode:'personal',p_page:0,p_id:taskPayload.id});
-   check('browser task persisted to owner personal list',!mine.error&&mine.data?.items?.some(x=>x.title==='PCR browser personal task'));
+   // The prior run stalled after the response headers. Independently verify
+   // the committed row, then use the actual personal list rather than read
+   // the original mutation response or reuse an older Auth client.
+   check('browser task persisted to database',sql('browser task persistence',['-Atc',"select (count(*)=1)::text from newsroom_private.work_assignments where title='PCR browser personal task' and created_by="+uuid(users.owner.id)])==='true');
+   console.log('STAGE PCR browser personal-list verification');
+   await page.goto(appOrigin+'/newsroom/assignments?mode=personal',{waitUntil:'domcontentloaded',timeout:20000});
+   await page.getByText('PCR browser personal task',{exact:true}).first().waitFor({state:'visible',timeout:20000});
+   check('browser task persisted to owner personal list',true);
+   console.log('STAGE PCR browser publication confirmation');
    await page.goto(appOrigin+'/newsroom/stories/'+browserDraft+'/edit',{waitUntil:'load'});
    const review=page.getByRole('button',{name:'Publication',exact:true});
    await review.waitFor({state:'visible'});await review.click();
@@ -82,21 +92,21 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    await page.getByLabel('Publication reason',{exact:true}).fill('Synthetic browser publication approval');
    page.once('dialog',d=>void d.accept());
    const [pub]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/stories/'+browserDraft+'/publish-own'&&r.request().method()==='POST'),page.getByRole('button',{name:'Publish',exact:true}).click()]);
-   check('actual browser owner publication API (HTTP '+pub.status()+')',pub.ok()&&(await pub.json()).status==='published');
-   const live=await anonymous.from('stories').select('id,status,slug').eq('id',browserDraft).single();
-   check('browser-published article publicly visible',!live.error&&live.data?.status==='published');
+   check('actual browser owner publication API (HTTP '+pub.status()+')',pub.ok());
+   check('browser publication committed in database',sql('browser publication persistence',['-Atc',"select (status='published' and access_level='public')::text from public.stories where id="+uuid(browserDraft)])==='true');
+   console.log('STAGE PCR browser reader boundary and public pages');
    const reader=await contextFor('reader');
    try{
     await reader.page.goto(appOrigin+'/newsroom',{waitUntil:'load'});
     await reader.page.waitForURL(u=>u.pathname==='/newsroom/denied');
     check('reader denied newsroom browser shell',await reader.page.locator('#newsroom-main').count()===0);
-   }finally{await reader.ctx.close();}
+   }finally{await bounded('close reader context',reader.ctx.close(),10000);}
    const pubCtx=await contextFor(null);
    try{
-    const source=await anonymous.from('stories').select('slug').eq('id',historical).single();
-    const target=await anonymous.from('stories').select('slug').eq('id',tid).single();
-    assert.ok(!source.error&&!target.error);
-    const sourcePath='/en/article/'+source.data.slug,targetPath='/es/article/'+target.data.slug;
+    const slug=id=>{const value=sql('synthetic article slug',['-Atc','select slug from public.stories where id='+uuid(id)]);assert.match(value,/^[a-z0-9-]+$/);return value;};
+    const browserLive=await pubCtx.page.goto(appOrigin+'/en/article/'+slug(browserDraft),{waitUntil:'domcontentloaded',timeout:20000});
+    check('browser-published article publicly visible',!!browserLive?.ok()&&await pubCtx.page.getByRole('heading',{name:'Synthetic PCR article',exact:true}).first().isVisible());
+    const sourcePath='/en/article/'+slug(historical),targetPath='/es/article/'+slug(tid);
     const sourcePage=await pubCtx.page.goto(appOrigin+sourcePath,{waitUntil:'load'});
     check('historical article public browser page',!!sourcePage?.ok());
     check('English article offers Spanish counterpart',await pubCtx.page.locator('a[href="'+targetPath+'"]').count()>0);
@@ -104,12 +114,11 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
     check('Spanish article public browser page',!!targetPage?.ok()&&await pubCtx.page.locator('a[href="'+sourcePath+'"]').count()>0);
     const home=await pubCtx.page.goto(appOrigin+'/en',{waitUntil:'load'});
     check('historical article excluded from automatic homepage',!!home?.ok()&&await pubCtx.page.locator('a[href="'+sourcePath+'"],a[href="'+targetPath+'"]').count()===0);
-   }finally{await pubCtx.ctx.close();}
+   }finally{await bounded('close public context',pubCtx.ctx.close(),10000);}
    check('browser runtime errors absent',runtime.length===0);
-  }finally{await ctx.close();}
+  }finally{await bounded('close owner context',ctx.close(),10000);}
  }finally{
   writeFileSync(resolve(output,'pcr-browser-timings.json'),JSON.stringify({environment:'synthetic local platform; not hosted latency',timings,runtime},null,2));
-  if(browser)await browser.close();
-  if(app.exitCode===null)app.kill('SIGTERM');
+  try{if(browser)await bounded('close browser',browser.close(),10000);}finally{if(app.exitCode===null)app.kill('SIGTERM');}
  }
 }

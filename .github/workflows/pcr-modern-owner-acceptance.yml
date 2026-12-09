@@ -18,7 +18,7 @@ concurrency:
 jobs:
   acceptance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       CI: 'true'
       CT15_REAL_LOCAL_PLATFORM: 'yes'
@@ -56,6 +56,7 @@ jobs:
           "$CLI" status -o env > "$RUNNER_TEMP/pcr-status.env"
           chmod 600 "$RUNNER_TEMP/pcr-status.env"
       - name: Run synthetic database, Auth, REST, Storage and build acceptance
+        timeout-minutes: 9
         run: |
           export CT15_LOCAL_STATUS_FILE="$RUNNER_TEMP/pcr-status.env"
           export CT15_PLAYWRIGHT_MODULE="$RUNNER_TEMP/pcr-browser/node_modules/playwright/index.mjs"

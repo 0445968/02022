@@ -127,6 +127,6 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  mark('PCR modern owner browser acceptance');
  const browserDraft=await draft();
  const {runModernOwnerBrowser}=await import('./pcr-modern-owner-browser.mjs');
- await runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,fresh,owner,anonymous});
+ await runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid});
  // Actual-backup staged rehearsal remains a separate gate.
 }
