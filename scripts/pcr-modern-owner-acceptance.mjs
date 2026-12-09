@@ -82,7 +82,7 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  check('current translated historical article publishes',!tp.error&&tp.data?.status==='published');
  check('linked archive inherits original date',sql('translation date',['-Atc',"select (pcr_archive_original_at='2001-01-01T00:00:00Z'::timestamptz)::text from public.stories where id="+uuid(tid)])==='true');
  const pairs=await anonymous.rpc('public_story_translation_pairs',{p_ids:[historical,tid]});
- check('public bilingual relationship available',!pairs.error&&Array.isArray(pairs.data)&&pairs.data.length>0);
+ check('public bilingual relationship available',!pairs.error&&Array.isArray(pairs.data)&&pairs.data.length===2&&pairs.data.some(p=>p.storyId===historical&&p.counterpart?.id===tid&&p.counterpart?.language==='es')&&pairs.data.some(p=>p.storyId===tid&&p.counterpart?.id===historical&&p.counterpart?.language==='en'));
  mark('PCR standalone task, real Storage and dashboard');
  const member=await owner.from('staff_memberships').select('id').eq('auth_user_id',ownerId).single();
  check('verified owner membership',!member.error&&!!member.data?.id);

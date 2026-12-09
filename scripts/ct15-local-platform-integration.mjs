@@ -43,6 +43,10 @@ const redact=x=>creds.reduce((v,k)=>v.split(k).join('[redacted]'),String(x)).rep
 function sql(label,args,input){
  const p=spawnSync('psql',['-X','-w','-h',db.hostname,'-p','54322','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1',...args],{env:dbEnv,encoding:'utf8',input,timeout:90000,maxBuffer:8*1024*1024});
  writeFileSync(resolve(output,'sql-'+String(report.stages.length).padStart(3,'0')+'.log'),redact((p.stdout??'')+(p.stderr??'')));
+ if(p.status!==0&&process.env.PCR_MODERN_OWNER_ACCEPTANCE==='yes'){
+  // Synthetic-only SQL failures: print only SQLSTATE/error lines from the already-redacted log.
+  console.error(redact(p.stderr??'').split('\n').filter(l=>/ERROR:|FATAL:|SQLSTATE/.test(l)).map(l=>l.slice(0,500)).slice(-5).join('\n'));
+ }
  assert.equal(p.status,0,label+' failed; inspect redacted SQL stage log');
  return p.stdout.trim();
 }

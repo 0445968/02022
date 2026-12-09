@@ -277,7 +277,7 @@ create or replace function newsroom_private.create_story_translation(p_source uu
 returns jsonb language plpgsql security definer set search_path='' set timezone='UTC' as $fn$
 declare actor uuid:=auth.uid(); s public.stories%rowtype; target uuid; lang public.story_language; prior newsroom_private.story_translation_events%rowtype; cmd_hash text;
 begin
- if p_source is null or p_request is null or p_expected is null or p_expected!~'^[a-f0-9]{64} or p_headline is null or length(btrim(p_headline)) not between 1 and 300 or p_headline~'[[:cntrl:]]' or p_reason is null or length(btrim(p_reason)) not between 12 and 500 or p_reason~'[[:cntrl:]]' then raise exception 'Invalid translation request' using errcode='22023';end if;
+ if p_source is null or p_request is null or p_expected is null or p_expected!~'^[a-f0-9]{64}$' or p_headline is null or length(btrim(p_headline)) not between 1 and 300 or p_headline~'[[:cntrl:]]' or p_reason is null or length(btrim(p_reason)) not between 12 and 500 or p_reason~'[[:cntrl:]]' then raise exception 'Invalid translation request' using errcode='22023';end if;
  perform pg_advisory_xact_lock(202611,2302);
  if not newsroom_private.translation_editor_allowed(p_source) or not newsroom_private.publication_actor_permission(actor,'story.create') then raise exception 'Translation creation denied' using errcode='42501';end if;
  cmd_hash:=encode(sha256(convert_to(jsonb_build_array('create',p_source,p_expected,btrim(p_headline),btrim(p_reason))::text,'UTF8')),'hex');
@@ -377,4 +377,28 @@ begin
 end;
 $fn$;
 
+-- Owner publication has its own audit trail, never a fabricated independent
+-- review. Public pairs recognize both valid publication histories while
+-- retaining the original current-source, language, audience and live checks.
+create or replace function newsroom_private.public_story_translation_pairs(p_ids uuid[])
+returns jsonb language plpgsql stable security definer set search_path='' set timezone='UTC' as $fn$
+declare result jsonb;
+begin
+ if p_ids is null or cardinality(p_ids)>100 or array_position(p_ids,null) is not null then raise exception 'Invalid translation lookup' using errcode='22023';end if;
+ with pairs as (
+  select l.*,s.slug source_slug,t.slug target_slug,
+   l.published_fingerprint is not null and l.published_fingerprint=newsroom_private.translation_source_fingerprint(s.id) as is_current
+  from newsroom_private.story_translation_links l join public.stories s on s.id=l.source_id join public.stories t on t.id=l.target_id
+  where l.retired_at is null and (l.source_id=any(p_ids) or l.target_id=any(p_ids)) and s.status='published' and t.status='published'
+   and s.access_level='public' and t.access_level='public' and s.published_at<=statement_timestamp() and t.published_at<=statement_timestamp()
+   and s.language=l.source_language and t.language=l.target_language
+   and (exists(select 1 from newsroom_private.publication_events e where e.story_id=t.id and e.kind='draft')
+     or exists(select 1 from newsroom_private.pcr_owner_publication_events e where e.story_id=t.id and e.kind='draft'))
+ ), items as (
+  select source_id story_id,source_id,case when is_current then jsonb_build_object('id',target_id,'slug',target_slug,'language',target_language) else null end counterpart from pairs where source_id=any(p_ids)
+  union all select target_id,source_id,case when is_current then jsonb_build_object('id',source_id,'slug',source_slug,'language',source_language) else null end from pairs where target_id=any(p_ids)
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('storyId',story_id,'sourceId',source_id,'counterpart',counterpart) order by story_id),'[]'::jsonb) into result from items;
+ return result;
+end;$fn$;
 commit;
