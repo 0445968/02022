@@ -1278,7 +1278,8 @@ function publicStorySelection(){
  return securePublicMediaEnabled()?(archiveFeedEnabled()?PUBLIC_STORY_SELECT_SAFE+',pcr_feed_at':PUBLIC_STORY_SELECT_SAFE):PUBLIC_STORY_SELECT;
 }
 function publicFeedDate(row:Record<string,unknown>):string|null{
- return (archiveFeedEnabled()?row.pcr_feed_at:row.published_at) as string|null??null;
+ const value=archiveFeedEnabled()?row.pcr_feed_at:row.published_at;
+ return typeof value==='string'?value:null;
 }
 function securePublicMediaEnabled(): boolean {
   return process.env.CT_STAFF_ACCESS_V2_ENABLED === 'true';
@@ -1315,7 +1316,8 @@ async function fetchPublicStories(
     unknown
   >,
   page: number,
-  perPage: number
+  perPage: number,
+  recentOnly=false
 ): Promise<PublicListResult> {
   const supabase =
     securePublicMediaEnabled()?createDataClient():await getDataClient();
@@ -1358,6 +1360,7 @@ async function fetchPublicStories(
           1
       );
 
+  if(recentOnly&&archiveFeedEnabled())query=query.is('pcr_archive_original_at',null);
   for (
     const [
       key,
@@ -1520,12 +1523,14 @@ async function fetchPublicStories(
 
 export async function getLatestStories(
   page = 1,
-  perPage = 12
+  perPage = 12,
+  recentOnly=false
 ): Promise<PublicListResult> {
   return fetchPublicStories(
     {},
     page,
-    perPage
+    perPage,
+    recentOnly
   );
 }
 

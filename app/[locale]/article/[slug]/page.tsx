@@ -244,7 +244,8 @@ export default async function ArticlePage(props: PageProps) {
 
     getLatestStories(
       1,
-      8
+      8,
+      true
     ).catch(
       (error) => {
         console.error(

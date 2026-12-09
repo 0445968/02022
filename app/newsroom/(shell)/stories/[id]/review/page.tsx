@@ -32,11 +32,12 @@ export default async function StoryReviewPage(props:{params: Promise<{id:string}
  const grants=assignedEnabled?await resolveStoryStaffPermissionsOnServer(params.id,keys):new Set<string>();
  const canEdit=full||assignedEnabled&&keys.every(k=>grants.has(k));
  const backHref=full?'/newsroom/stories/'+params.id+'/edit':canEdit?'/newsroom/contributor/stories/'+params.id+(state.kind==='revision'?'/revision':''):'/newsroom/stories/'+params.id+'/preview'+(state.kind==='revision'?'?revision=1':'');
- const scheduling=reviewedSchedulingEnabled();
+ const ownerMode=full&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+ const scheduling=!ownerMode&&reviewedSchedulingEnabled();
  let schedule=null;
  if(scheduling){
   try{schedule=await readReviewedSchedule(params.id,state.kind);}
   catch{return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'No se pudo verificar la programación. Actualice la página.':'Unable to verify scheduling. Refresh the page.'}</p>;}
  }
- return <StoryReviewPanel key={state.storyId+state.kind} initial={state} locale={locale} backHref={backHref} canEdit={canEdit} canPublish={await canPublishReviewed(params.id,state.kind)} canSelfPublish={!schedule&&await canSelfPublish(params.id,state.kind)} scheduling={scheduling} schedule={schedule} canSchedule={scheduling&&(await canManageReviewedSchedule(params.id,state.kind))}/>;
+ return <StoryReviewPanel key={state.storyId+state.kind} initial={state} locale={locale} backHref={backHref} canEdit={canEdit} ownerMode={ownerMode} canPublish={!ownerMode&&await canPublishReviewed(params.id,state.kind)} canSelfPublish={!schedule&&await canSelfPublish(params.id,state.kind)} scheduling={scheduling} schedule={schedule} canSchedule={scheduling&&(await canManageReviewedSchedule(params.id,state.kind))}/>;
 }

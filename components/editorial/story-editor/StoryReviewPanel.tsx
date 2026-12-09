@@ -6,7 +6,7 @@ import {ReviewedSchedulePanel} from './ReviewedSchedulePanel';
 import type {ReviewedSchedule} from '@/lib/permissions/reviewed-schedule-contract';
 import {parseReviewState,type ReviewState,type ReviewAction} from '@/lib/permissions/story-review-contract';
 const btn='rounded-md border border-border bg-white px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50';
-export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=false,canSelfPublish=false,scheduling=false,schedule=null,canSchedule=false}:{initial:ReviewState;locale:Locale;backHref:string;canEdit:boolean;canPublish?:boolean;canSelfPublish?:boolean;scheduling?:boolean;schedule?:ReviewedSchedule|null;canSchedule?:boolean}){
+export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=false,canSelfPublish=false,scheduling=false,schedule=null,canSchedule=false,ownerMode=false}:{initial:ReviewState;locale:Locale;backHref:string;canEdit:boolean;canPublish?:boolean;canSelfPublish?:boolean;scheduling?:boolean;schedule?:ReviewedSchedule|null;canSchedule?:boolean;ownerMode?:boolean}){
  const es=locale==='es';
  const [state,setState]=useState(initial),[note,setNote]=useState(''),[action,setAction]=useState<ReviewAction>('approve');
  const [confirmed,setConfirmed]=useState(false),[opened,setOpened]=useState(false),[busy,setBusy]=useState(false),[blocked,setBlocked]=useState(false);
@@ -21,7 +21,7 @@ export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=fal
  function reset(){setNote('');setConfirmed(false);setOpened(false);setAction('approve');}
  async function refresh(){
   if(inFlight.current)return;
-  if(scheduling){window.location.reload();return;}
+  if(scheduling||ownerMode){window.location.reload();return;}
   inFlight.current=true;setBusy(true);setError('');setNotice('');
   try{const r=await fetch(url+'?kind='+state.kind,{cache:'no-store'});if(!r.ok)throw Error();
    setState(parseReviewState(await r.json(),state.storyId,state.kind));setBlocked(false);reset();
@@ -72,7 +72,7 @@ export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=fal
  return <div className="mx-auto max-w-4xl space-y-5 px-6 py-8">
   <header className="flex flex-wrap justify-between gap-3 border-b border-border pb-4">
    <div><a href={backHref} className="text-sm text-primary underline">{canEdit?(es?'Volver al editor':'Back to editor'):(es?'Volver a la vista previa':'Back to preview')}</a>
-    <h1 className="mt-2 font-headline text-2xl font-bold text-deep">{es?'Revisión editorial':'Editorial review'}</h1>
+    <h1 className="mt-2 font-headline text-2xl font-bold text-deep">{ownerMode?(es?'Publicación':'Publication'):(es?'Revisión editorial':'Editorial review')}</h1>
     <p className="mt-1 break-words text-sm text-muted-foreground">{state.headline}</p></div>
    <button type="button" className={btn} disabled={busy} onClick={()=>void refresh()}>{es?'Actualizar':'Refresh'}</button>
   </header>
@@ -88,9 +88,10 @@ export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=fal
    <p className="text-sm text-muted-foreground">{es?'Se comprobará la aprobación vigente y los derechos de las imágenes antes de publicar.':'Current approval and image rights will be checked before publication.'}</p>
    <button type="button" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy||blocked} onClick={()=>void publish()}>{es?'Publicar':'Publish'}</button>
   </section>}
-  {canSelfPublish&&state.status==='draft'&&!schedule&&<section className="space-y-3 rounded-lg border border-border bg-white p-4"><h2 className="font-semibold">{es?'Publicación de artículo propio':'Own-article publication'}</h2><label className="flex gap-2 text-sm"><input type="checkbox" checked={bypass} disabled={busy||blocked} onChange={e=>setBypass(e.target.checked)}/>{es?'Publicar sin revisión independiente':'Publish without independent review'}</label><p className="text-xs text-muted-foreground">{es?'La excepción se registra con motivo y versión exacta; no es una aprobación independiente. Desmarque para solicitar revisión normal.':'The exception is logged with reason and exact saved version; it is not independent approval. Uncheck for the normal review workflow.'}</p>{bypass&&<><label className="block text-sm">{es?'Motivo de la excepción':'Reason for exception'}<textarea className="mt-1 w-full rounded-md border border-border p-2" value={bypassReason} onChange={e=>setBypassReason(e.target.value)} maxLength={1000} disabled={busy||blocked}/></label><button type="button" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy||blocked||!opened||bypassReason.trim().length<12} onClick={()=>void selfPublish()}>{es?'Publicar versión propia':'Publish own version'}</button></>}</section>}
+  {canSelfPublish&&state.status==='draft'&&!schedule&&<section className="space-y-3 rounded-lg border border-border bg-white p-4"><h2 className="font-semibold">{ownerMode?(es?'Publicar versión guardada':'Publish saved version'):(es?'Publicación de artículo propio':'Own-article publication')}</h2>{!ownerMode&&<label className="flex gap-2 text-sm"><input type="checkbox" checked={bypass} disabled={busy||blocked} onChange={e=>setBypass(e.target.checked)}/>{es?'Publicar sin revisión independiente':'Publish without independent review'}</label>}<p className="text-xs text-muted-foreground">{ownerMode?(es?'Verifique la vista previa y registre el motivo de publicación.':'Verify the preview and record the publication reason.'):(es?'La excepción se registra con motivo y versión exacta; no es una aprobación independiente. Desmarque para solicitar revisión normal.':'The exception is logged with reason and exact saved version; it is not independent approval. Uncheck for the normal review workflow.')}</p>{bypass&&<><label className="block text-sm">{ownerMode?(es?'Motivo de publicación':'Publication reason'):(es?'Motivo de la excepción':'Reason for exception')}<textarea className="mt-1 w-full rounded-md border border-border p-2" value={bypassReason} onChange={e=>setBypassReason(e.target.value)} maxLength={1000} disabled={busy||blocked}/></label><button type="button" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy||blocked||!opened||bypassReason.trim().length<12} onClick={()=>void selfPublish()}>{ownerMode?(es?'Publicar':'Publish'):(es?'Publicar versión propia':'Publish own version')}</button></>}</section>}
   {scheduling&&<ReviewedSchedulePanel state={state} schedule={schedule} canManage={canSchedule} locale={locale}/>}
-  {(state.canRequest||state.canDecide)&&!(canSelfPublish&&bypass&&state.status==='draft'&&!schedule)&&<section className="space-y-3 rounded-lg border border-border bg-white p-4">
+  {ownerMode&&!canSelfPublish&&<p role="status" className="rounded-lg border border-border p-3 text-sm text-muted-foreground">{es?'La publicación aún no está disponible para esta copia. Revise su estado, fechas y permisos.':'Publication is not available for this saved copy. Check its status, dates, and permissions.'}</p>}
+  {!ownerMode&&(state.canRequest||state.canDecide)&&!(canSelfPublish&&bypass&&state.status==='draft'&&!schedule)&&<section className="space-y-3 rounded-lg border border-border bg-white p-4">
    <h2 className="font-semibold">{state.canRequest?(es?'Solicitar revisión':'Request review'):(es?'Decisión editorial':'Editorial decision')}</h2>
    {state.canRequest?<p className="text-sm text-muted-foreground">{es?'Se solicitará la revisión de la copia guardada. Los cambios posteriores invalidarán la solicitud.':'Review will be requested for the saved copy. Later changes will invalidate the request.'}</p>:
     <><label className="block text-sm">{es?'Decisión':'Decision'}<select value={action} onChange={e=>{setAction(e.target.value as ReviewAction);setConfirmed(false);}} disabled={busy||blocked} className="mt-1 w-full rounded-md border border-border px-3 py-2">
@@ -100,7 +101,7 @@ export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=fal
    <button type="button" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy||blocked||!valid||(!state.canRequest&&(!opened||!confirmed))} onClick={()=>void submit(state.canRequest?'request':action)}>{busy?(es?'Guardando…':'Saving…'):state.canRequest?(es?'Enviar solicitud':'Send request'):(es?'Registrar decisión':'Record decision')}</button>
    {!state.canRequest&&<p className="text-xs text-muted-foreground">{es?'La aprobación no publica el artículo. Solicitar cambios o rechazar devuelve la copia a borrador.':'Approval does not publish the article. Requested changes or rejection returns the copy to draft.'}</p>}
   </section>}
-  {state.status==='in_review'&&!state.canRequest&&!state.canDecide&&!state.decision&&<p className="text-sm text-muted-foreground">{es?'La decisión debe ser de un revisor autorizado e independiente.':'A decision requires an authorized independent reviewer.'}</p>}
+  {!ownerMode&&state.status==='in_review'&&!state.canRequest&&!state.canDecide&&!state.decision&&<p className="text-sm text-muted-foreground">{es?'La decisión debe ser de un revisor autorizado e independiente.':'A decision requires an authorized independent reviewer.'}</p>}
   <section className="space-y-3 rounded-lg border border-border bg-white p-4">
    <h2 className="font-semibold">{es?'Historial de revisión':'Review history'}</h2>
    {!state.history.length&&<p className="text-sm text-muted-foreground">{es?'No hay solicitudes registradas.':'No requests recorded.'}</p>}
