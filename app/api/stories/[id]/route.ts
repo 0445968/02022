@@ -205,7 +205,24 @@ export async function PUT(
 
   if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid request'},{status:400});
   if(body.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(body.storyType)))return NextResponse.json({error:'Invalid or unavailable story type'},{status:422});
-  if(process.env.CT_OWNER_LAUNCH_MODE==='true'){
+  const modernOwner=process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+  if(modernOwner&&body.originallyPublishedAt!==undefined&&body.originallyPublishedAt!==null){
+    const value=body.originallyPublishedAt;
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/.test(value)){
+      return NextResponse.json({error:'Invalid original publication date.'},{status:422});
+    }
+    const date=new Date(value);
+    if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value.slice(0,10)||date.getTime()>Date.now()){
+      return NextResponse.json({error:'Original publication date must be a valid past or current date.'},{status:422});
+    }
+  }
+  // Do not permit a status-only call or clearing the historical date in the
+  // same publication request to bypass the staged archive acceptance gate.
+  if(modernOwner&&(body.status==='published'||body.status==='scheduled')&&
+    (story.originallyPublishedAt!=null||body.originallyPublishedAt!=null)){
+    return NextResponse.json({error:'Save the historical article as a draft. Archive publication is not enabled yet.'},{status:409});
+  }
+  if(modernOwner||process.env.CT_OWNER_LAUNCH_MODE==='true'){
     if(body.accessLevel!==undefined&&body.accessLevel!=='public')return NextResponse.json({error:'Only public stories are supported in the initial release.'},{status:422});
     if(story.status==='published'&&!(body.workflowOnly===true&&(body.status==='archived'||body.status==='draft')))return NextResponse.json({error:'Save changes as an unpublished revision first.'},{status:409});
     if(body.status==='published')body.scheduledAt=null;
