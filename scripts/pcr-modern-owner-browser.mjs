@@ -79,9 +79,9 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    check('browser task persisted to owner personal list',true);
    console.log('STAGE PCR browser publication confirmation');
    await page.goto(appOrigin+'/newsroom/stories/'+browserDraft+'/edit',{waitUntil:'load'});
-   const review=page.getByRole('button',{name:'Publication',exact:true});
+   const review=page.getByRole('button',{name:'Publish article',exact:true});
    await review.waitFor({state:'visible'});await review.click();
-   await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+browserDraft+'/review');
+   await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+browserDraft+'/review'&&u.searchParams.get('kind')==='draft',{timeout:20000});
    await page.getByRole('heading',{name:'Publication',exact:true}).waitFor({state:'visible'});
    const popupPromise=page.waitForEvent('popup');
    await page.getByRole('link',{name:'Preview this version',exact:true}).click();
