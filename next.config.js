@@ -1,8 +1,6 @@
-// PCR-04: this branch is an isolated migration rehearsal, not a deployable release.
-// Earlier PCR production approval applies only to the legacy candidate.
-if (process.env.VERCEL === '1' || process.env.VERCEL_ENV || process.env.VERCEL_TARGET_ENV) {
-  throw new Error('PCR modern release: hosted builds blocked until isolated migration and acceptance gates pass.');
-}
+// Production-only cutover approval is separate from the legacy release.
+const {assertHostedRelease,verifyHostedKeys}=require('./scripts/pcr-production-hosted-gate.cjs');
+const hosted=assertHostedRelease(process.env);
 
 /** @type {import('next').NextConfig} */
 const reviewNavigationExperiment = process.env.VERCEL_ENV === 'preview' &&
@@ -21,4 +19,9 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = async (phase) => {
+  if (hosted && phase === 'phase-production-build') {
+    await verifyHostedKeys(process.env,require('@supabase/supabase-js').createClient);
+  }
+  return nextConfig;
+};
