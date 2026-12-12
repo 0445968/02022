@@ -56,7 +56,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
               <Menu className="h-5 w-5" aria-hidden/>
             </button>
             <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <ListSearch className="h-5 w-5" aria-hidden/>
+              <ListSearch className="h-7 w-7" aria-hidden/>
             </button>
           </div>
           <div className="flex max-w-[104px] items-center justify-center justify-self-center sm:max-w-none">

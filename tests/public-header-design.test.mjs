@@ -54,3 +54,5 @@ test('public controls use newsroom Solar Linear adapter',()=>{
 });
 
 test('requested header glyphs and icon-only language control',()=>{const h=read('components/layout/header.tsx'),l=read('components/navigation/language-switcher.tsx');assert.match(h,/<ListSearch /);assert.match(h,/<ListenHeadset /);assert.match(l,/<LanguageTranslator /);assert.doesNotMatch(l,/<span>/);assert.match(l,/aria-label=\{label\}/);});
+
+test('header search optical sizing compensates for Phosphor glyph padding',()=>{assert.match(read('components/layout/header.tsx'),/<ListSearch className="h-7 w-7"/);const icons=read('components/icons/public-header-icons.tsx');for(const name of ['GuestAvatar','LanguageTranslator'])assert.match(icons,new RegExp('function '+name+'.*viewBox="0 0 14 14"'));});
