@@ -44,7 +44,7 @@ export function MobileNav({ open, onClose, dict, locale, user, canOpenNewsroom }
             <ul>
               {items.map(item=>{
                 const active=pathname===item.href;
-                return <li key={item.key}><Link href={item.href} onClick={onClose} aria-current={active?'page':undefined} className={'block border-b border-border/60 px-4 py-3 text-base font-medium transition-colors hover:bg-surface-muted hover:text-primary focus-visible:bg-surface-muted focus-visible:outline-none '+(active?'bg-primary/10 text-primary':'text-foreground')}>{item.label}</Link></li>;
+                return <li key={item.key}><Link href={item.href} onClick={onClose} aria-current={active?'page':undefined} className={'block border-b border-border/60 px-4 py-3 text-base font-medium transition-colors hover:bg-surface-muted hover:text-primary focus-visible:bg-surface-muted focus-visible:outline-none '+'text-foreground'}>{item.label}</Link></li>;
               })}
             </ul>
           </nav>

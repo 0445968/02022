@@ -46,7 +46,7 @@ export function Masthead({
         priority
         className={
           publicHeader
-  ? 'h-auto max-h-8 w-auto max-w-full object-contain lg:max-h-10'
+  ? 'h-auto max-h-7 w-auto max-w-full object-contain lg:max-h-9'
   : compact
   ? 'h-auto max-h-6 w-auto max-w-full object-contain'
   : 'h-12 w-auto object-contain sm:h-14'

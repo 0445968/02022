@@ -360,8 +360,6 @@ export function SearchMegaMenu({
         overscroll-contain
         lg:max-h-[calc(100dvh-120px)]
         z-50
-        border-t
-        border-border
         bg-white
         shadow-[0_18px_40px_rgba(15,23,42,0.14)]
       "
