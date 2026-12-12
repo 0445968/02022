@@ -28,31 +28,61 @@ export async function safePublishedBody(body:unknown){
  for(let i=0;i<urls.length;i+=5){const {data,error}=await db.from('media_public_assets').select('id,url').in('url',urls.slice(i,i+5));if(!error)for(const row of data??[])if(safeImageUrl(row.url)&&typeof row.id==='string')allowed.set(row.url,row.id);}
  return projectPublicBody(body,allowed);
 }
+type DisplayLink={editorial_profile_id:string;legacy_account_id:string;display_account_id:string};
+/** Optional public presentation association, never used to grant access or change attribution. */
+async function readDisplayLinks(ids:readonly string[]){
+ const result=new Map<string,DisplayLink>();
+ if(!ids.length)return result;
+ const db=createDataClient() as unknown as SupabaseClient;
+ const keys=[...new Set(ids)];
+ const [legacy,display]=await Promise.all([
+  db.from('author_display_links').select('editorial_profile_id,legacy_account_id,display_account_id').in('legacy_account_id',keys),
+  db.from('author_display_links').select('editorial_profile_id,legacy_account_id,display_account_id').in('display_account_id',keys)
+ ]);
+ if(legacy.error||display.error)return result;
+ for(const row of [...(legacy.data??[]),...(display.data??[])] as DisplayLink[]){
+  if(typeof row.editorial_profile_id==='string'&&typeof row.legacy_account_id==='string'&&typeof row.display_account_id==='string'){
+   result.set(row.legacy_account_id,row);result.set(row.display_account_id,row);
+  }
+ }
+ return result;
+}
 /** Read only the existing public reader projection; never expose private profiles. */
-export async function publicReaderAvatarMap(ids:readonly string[]){
+export async function publicReaderAvatarMap(ids:readonly string[],links?:Map<string,DisplayLink>){
  const result=new Map<string,string>();
  if(!ids.length)return result;
+ const associations=links??await readDisplayLinks(ids);
  const db=createDataClient();
- const {data,error}=await db.from('reader_public_profiles').select('id,avatar_url').in('id',[...new Set(ids)]);
+ const keys=[...new Set(ids.map(id=>associations.get(id)?.display_account_id??id))];
+ const {data,error}=await db.from('reader_public_profiles').select('id,avatar_url').in('id',keys);
  if(error)return result;
- for(const row of data??[]){const avatar=safeAvatar(row.avatar_url);if(avatar&&(!avatar.startsWith('/api/reader-avatar/')||process.env.CT_READER_AVATAR_V2_ENABLED==='true'))result.set(row.id,avatar);}
+ const choices=new Map<string,string>();
+ for(const row of data??[]){const avatar=safeAvatar(row.avatar_url);if(avatar&&(!avatar.startsWith('/api/reader-avatar/')||process.env.CT_READER_AVATAR_V2_ENABLED==='true'))choices.set(row.id,avatar);}
+ for(const id of ids){const choice=choices.get(associations.get(id)?.display_account_id??id);if(choice)result.set(id,choice);}
  return result;
 }
 export async function readPublicBylines(ids:readonly string[]){
  const result=new Map<string,{id:string;bylineName:string;editorialTitle:string|null;headshot:{url:string}|null;fallbackHeadshot:string|null}>();
  if(!ids.length)return result;
+ const links=await readDisplayLinks(ids);
  const db=createDataClient();
- const {data,error}=await db.from('editorial_profiles').select('id,account_id,byline_name,editorial_title,headshot_media_id,byline_status').in('account_id',[...new Set(ids)]).in('byline_status',['active','former']);
+ const keys=[...new Set(ids.map(id=>links.get(id)?.legacy_account_id??id))];
+ const {data,error}=await db.from('editorial_profiles').select('id,account_id,byline_name,editorial_title,headshot_media_id,byline_status').in('account_id',keys).in('byline_status',['active','former']);
  if(error)return result;
- const [media,readerAvatars]=await Promise.all([publicImageMap((data??[]).map(row=>row.headshot_media_id).filter((id):id is string=>typeof id==='string')),publicReaderAvatarMap(ids)]);
-
- for(const row of data??[]){if(row.account_id){const fallbackHeadshot=media.get(row.headshot_media_id??'')?.url??null;result.set(row.account_id,{id:row.id,bylineName:row.byline_name,editorialTitle:row.editorial_title,headshot:{url:sharedAvatar(readerAvatars.get(row.account_id),fallbackHeadshot)},fallbackHeadshot});}}
+ const [media,readerAvatars]=await Promise.all([publicImageMap((data??[]).map(row=>row.headshot_media_id).filter((id):id is string=>typeof id==='string')),publicReaderAvatarMap(ids,links)]);
+ const byAccount=new Map((data??[]).map(row=>[row.account_id,row]));
+ for(const id of ids){
+  const link=links.get(id),row=byAccount.get(link?.legacy_account_id??id);
+  if(!row||(link&&link.editorial_profile_id!==row.id))continue;
+  const fallbackHeadshot=media.get(row.headshot_media_id??'')?.url??null;
+  result.set(id,{id:row.id,bylineName:row.byline_name,editorialTitle:row.editorial_title,headshot:{url:sharedAvatar(readerAvatars.get(id),fallbackHeadshot)},fallbackHeadshot});
+ }
  return result;
 }
 
 export async function readSharedAvatarUrls(ids:readonly string[]){
  const [bylines,readerAvatars]=await Promise.all([readPublicBylines(ids),publicReaderAvatarMap(ids)]);
- return new Map(ids.map(id=>[id,sharedAvatar(readerAvatars.get(id),bylines.get(id)?.fallbackHeadshot)]));
+ return new Map(ids.map(id=>[id,bylines.get(id)?.headshot?.url??sharedAvatar(readerAvatars.get(id),null)]));
 }
 export async function readOwnAvatarFallback(id:string){
  return (await readPublicBylines([id])).get(id)?.fallbackHeadshot??null;
