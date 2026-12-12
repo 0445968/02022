@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { defaultLocale, isLocale, LOCALE_HEADER } from '@/lib/i18n/config';
 
 import {
+  Archivo,
   Figtree,
   IBM_Plex_Sans,
   Inter,
@@ -11,6 +12,8 @@ import {
 } from 'next/font/google';
 
 import './globals.css';
+
+const mastheadFont = Archivo({subsets:['latin'],variable:'--font-masthead',display:'swap'});
 
 const headlineFont = Figtree({
   subsets: ['latin'],
@@ -73,7 +76,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className={`${headlineFont.variable} ${subheadlineFont.variable} ${bodyFont.variable} ${interfaceFont.variable} font-body antialiased`}
+        className={`${mastheadFont.variable} ${headlineFont.variable} ${subheadlineFont.variable} ${bodyFont.variable} ${interfaceFont.variable} font-body antialiased`}
       >
         {children}
       </body>

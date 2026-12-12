@@ -39,19 +39,17 @@ export function Masthead({
       "
       aria-label={BRAND_NAME}
     >
-      <Image
-        src={publicHeader ? '/images/CT-Masthead.svg' : BRAND_LOGO} unoptimized
+      {publicHeader ? <span className="whitespace-nowrap text-[17px] font-black uppercase leading-none tracking-[-0.055em] text-black sm:text-[30px] lg:text-[42px]" style={{fontFamily:"var(--font-masthead), sans-serif"}}>CLEAR TALKS</span> : <Image
+        src={BRAND_LOGO} unoptimized
         alt={BRAND_NAME}
-        width={publicHeader ? 1490 : BRAND_LOGO_WIDTH} height={publicHeader ? 330 : BRAND_LOGO_HEIGHT}
+        width={BRAND_LOGO_WIDTH} height={BRAND_LOGO_HEIGHT}
         priority
         className={
-          publicHeader
-  ? 'h-auto max-h-7 w-auto max-w-full object-contain lg:max-h-9'
-  : compact
+          compact
   ? 'h-auto max-h-6 w-auto max-w-full object-contain'
   : 'h-12 w-auto object-contain sm:h-14'
         }
-      />
+      />}
     </Link>
   );
 }

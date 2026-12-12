@@ -8,7 +8,6 @@ import {
 } from '@/components/icons/solar-icons';
 
 import Link from 'next/link';
-import {BRAND_NAME} from '@/lib/brand';
 
 import {
   useEffect,
@@ -361,7 +360,7 @@ export function SearchMegaMenu({
         lg:max-h-[calc(100dvh-120px)]
         z-50
         bg-white
-        shadow-[0_18px_40px_rgba(15,23,42,0.14)]
+        border-b border-border
       "
     >
       <div
@@ -378,95 +377,18 @@ export function SearchMegaMenu({
             max-w-[1180px]
           "
         >
-          {/* Header */}
-          <div
-            className="
-              flex
-              items-center
-              justify-between
-              gap-4
-            "
-          >
-            <div>
-              <p
-                className="
-                  text-[11px]
-                  font-semibold
-                  uppercase
-                  tracking-[0.15em]
-                  text-muted-foreground
-                "
-              >
-                {locale === 'es'
-                  ? 'Buscar'
-                  : 'Search'}
-              </p>
-
-              <h2
-                className="
-                  mt-1
-                  font-headline
-                  text-2xl
-                  font-bold
-                  tracking-tight
-                  text-foreground
-                  sm:text-3xl
-                "
-              >
-                {locale === 'es'
-                  ? 'Buscar en '+BRAND_NAME
-                  : 'Search '+BRAND_NAME}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={
-                onClose
-              }
-              className="
-                inline-flex
-                h-10
-                w-10
-                shrink-0
-                items-center
-                justify-center
-                rounded-lg
-                text-foreground
-                transition-colors
-                hover:bg-surface-muted
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-ring
-              "
-              aria-label={
-                locale === 'es'
-                  ? 'Cerrar búsqueda'
-                  : 'Close search'
-              }
-            >
-              <X
-                className="
-                  h-5
-                  w-5
-                "
-                aria-hidden
-              />
-            </button>
-          </div>
-
           {/* Search form */}
           <form
             onSubmit={
               handleSubmit
             }
-            className="
-              mt-6
-            "
+            className="flex items-center gap-2"
           >
             <div
               className="
                 flex
+                min-w-0
+                flex-1
                 items-center
                 gap-3
                 border-b-2
@@ -564,6 +486,41 @@ export function SearchMegaMenu({
                 />
               </button>
             </div>
+            <button
+              type="button"
+              onClick={
+                onClose
+              }
+              className="
+                inline-flex
+                h-10
+                w-10
+                shrink-0
+                items-center
+                justify-center
+                rounded-lg
+                text-foreground
+                transition-colors
+                hover:bg-surface-muted
+                focus-visible:outline-none
+                focus-visible:ring-2
+                focus-visible:ring-ring
+              "
+              aria-label={
+                locale === 'es'
+                  ? 'Cerrar búsqueda'
+                  : 'Close search'
+              }
+            >
+              <X
+                className="
+                  h-5
+                  w-5
+                "
+                aria-hidden
+              />
+            </button>
+
           </form>
 
           {/* ==================================================

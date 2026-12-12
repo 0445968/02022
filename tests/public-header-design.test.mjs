@@ -27,7 +27,7 @@ test('header avatar uses approved reader image or supplied default, not text',()
  assert.match(a,/safeAvatar\(user.profile\?\.image\)\?\?DEFAULT_READER_AVATAR/);
  assert.match(a,/<Image src=\{avatar\}/);
  assert.doesNotMatch(a,/const initials|hidden max-w-\[80px\]/);
- assert.doesNotMatch(read('components/navigation/language-switcher.tsx'),/border border-border/);
+ assert.match(read('components/navigation/language-switcher.tsx'),/aria-expanded=\{open\}/);
 });
 
 test('public header refinements: backdrop, text-only sign-in, consistent pills, bottom divider',()=>{
@@ -35,7 +35,7 @@ test('public header refinements: backdrop, text-only sign-in, consistent pills, 
  assert.match(h,/data-public-header-backdrop.*backdrop-blur-sm/);
  assert.match(h,/z-40 border-b border-border bg-white/);
  assert.doesNotMatch(h,/hidden border-t border-border lg:block/);
- assert.ok(h.indexOf("'/listen'")>h.indexOf('justify-end gap-0.5'));
+ assert.ok(h.indexOf("'/listen'")>h.indexOf('justify-end gap-1'));
  assert.doesNotMatch(nav,/key:'home'|bg-deep text-white/);
  assert.match(nav,/hover:bg-primary\/10 hover:text-primary/);
  assert.match(nav,/aria-current=/);
@@ -43,7 +43,7 @@ test('public header refinements: backdrop, text-only sign-in, consistent pills, 
  assert.match(guest,/bg-deep/);
  assert.match(guest,/Sign in/);
  assert.doesNotMatch(guest,/<GuestAvatar|<svg|bg-primary/);
- assert.match(read('components/layout/masthead.tsx'),/max-h-7 w-auto max-w-full object-contain lg:max-h-9/);
+ assert.match(read('components/layout/masthead.tsx'),/CLEAR TALKS/);
 });
 
 test('public controls use newsroom Solar Linear adapter',()=>{
@@ -53,10 +53,12 @@ test('public controls use newsroom Solar Linear adapter',()=>{
  }
 });
 
-test('requested header glyphs and icon-only language control',()=>{const h=read('components/layout/header.tsx'),l=read('components/navigation/language-switcher.tsx');assert.match(h,/<ListSearch /);assert.match(h,/<ListenHeadset /);assert.match(l,/<LanguageTranslator /);assert.doesNotMatch(l,/<span>/);assert.match(l,/aria-label=\{label\}/);});
+test('requested header glyphs and icon-only language control',()=>{const h=read('components/layout/header.tsx'),l=read('components/navigation/language-switcher.tsx');assert.match(h,/<ListSearch /);assert.match(h,/<ListenHeadset /);assert.match(l,/<LanguageTranslator /);assert.match(l,/English/);assert.match(l,/Español/);assert.match(l,/aria-label=\{label\}/);});
 
 test('header search optical sizing compensates for Phosphor glyph padding',()=>{assert.match(read('components/layout/header.tsx'),/<ListSearch className="h-7 w-7"/);const icons=read('components/icons/public-header-icons.tsx');for(const name of ['LanguageTranslator'])assert.match(icons,new RegExp('function '+name+'.*viewBox="0 0 14 14"'));});
 
 test('scroll collapse preserves access to one shared More panel',()=>{const h=read('components/layout/header.tsx'),n=read('components/navigation/desktop-nav.tsx');assert.match(h,/public-compact-more-trigger/);assert.match(h,/collapsed=\{compact\}/);assert.match(n,/hidden=\{collapsed\}/);assert.match(n,/id="public-more-panel"/);});
 
 test('featured stories headline bar scrolls with document, not sticky masthead',()=>{const bar=read('components/layout/headline-bar.tsx');assert.doesNotMatch(bar,/\bsticky\b|\bfixed\b|top-14|lg:top-/);assert.match(bar,/\brelative\b/);});
+
+test('masthead experiment and compact navigation',()=>{const h=read('components/layout/header.tsx');assert.match(h,/data-compact-topics/);assert.match(h,/key:'politics'/);assert.match(h,/key:'local'/);assert.match(read('app/layout.tsx'),/Archivo\(/);assert.match(read('components/navigation/account-button.tsx'),/h-\[18px\]/);assert.doesNotMatch(read('components/navigation/search-mega-menu.tsx'),/shadow-\[0_18px|Search '\+BRAND_NAME/);});

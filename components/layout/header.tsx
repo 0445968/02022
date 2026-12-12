@@ -39,6 +39,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   const activePanel=panel?.path===pathname?panel.kind:null;
   const searchOpen=activePanel==='search';
   const moreOpen=activePanel==='more';
+  const compactTopics=[{key:'politics',label:dict.nav.politics,href:'/category/politics'},{key:'sports',label:dict.nav.sports,href:'/category/sports'},{key:'world',label:dict.nav.world,href:'/category/world'},{key:'local',label:locale==='es'?'Local':'Local',href:'/category/community'}];
   const closeSearch=useCallback(()=>{setPanel(null);searchTrigger.current?.focus({preventScroll:true});},[]);
   const closeMore=useCallback(()=>{setPanel(null);},[]);
   useEffect(()=>{
@@ -66,19 +67,19 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
             <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ListSearch className="h-7 w-7" aria-hidden/>
             </button>
-            {compact&&<button ref={compactMore} id="public-compact-more-trigger" type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} className="hidden min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
+            {compact&&<div className="hidden min-w-0 items-center gap-1 lg:flex" data-compact-topics>{compactTopics.map((topic,index)=><Link key={topic.key} href={localizedPath(locale,topic.href)} onClick={()=>setPanel(null)} className={(index===3?'hidden 2xl:inline-flex ':index===2?'hidden xl:inline-flex ':'inline-flex ')+'min-h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'}>{topic.label}</Link>)}<button ref={compactMore} id="public-compact-more-trigger" type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} className="hidden min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
               {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>
-            </button>}
+            </button></div>}
           </div>
-          <div className="flex max-w-[104px] items-center justify-center justify-self-center sm:max-w-none">
+          <div className="flex max-w-[112px] items-center justify-center justify-self-center sm:max-w-none">
             <Masthead locale={locale} compact publicHeader/>
           </div>
-          <div className="flex min-w-0 items-center justify-end gap-0.5 sm:gap-2">
-            <Link href={localizedPath(locale,'/listen')} onClick={()=>setPanel(null)} className="hidden h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-foreground hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
+          <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-1.5">
+            <Link href={localizedPath(locale,'/listen')} onClick={()=>setPanel(null)} className="hidden h-9 items-center gap-1 rounded-full px-1 text-sm font-semibold text-foreground hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
               <ListenHeadset className="h-5 w-5" aria-hidden/>
               <span>{locale==='es'?'Escuchar':'Listen'}</span>
             </Link>
-            <LanguageSwitcher locale={locale} label={dict.utility.language}/>
+            <LanguageSwitcher locale={locale} label={dict.utility.language} onOpen={()=>setPanel(null)}/>
             <AccountButton canOpenNewsroom={canOpenNewsroom} user={user} dict={dict} locale={locale}/>
           </div>
         </div>
