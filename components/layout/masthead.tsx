@@ -13,11 +13,13 @@ import type {
 interface MastheadProps {
   locale: Locale;
   compact?: boolean;
+  publicHeader?: boolean;
 }
 
 export function Masthead({
   locale,
   compact = false,
+  publicHeader = false,
 }: MastheadProps) {
   return (
     <Link
@@ -38,12 +40,14 @@ export function Masthead({
       aria-label={BRAND_NAME}
     >
       <Image
-        src={BRAND_LOGO} unoptimized
+        src={publicHeader ? '/images/CT-Masthead.svg' : BRAND_LOGO} unoptimized
         alt={BRAND_NAME}
-        width={BRAND_LOGO_WIDTH} height={BRAND_LOGO_HEIGHT}
+        width={publicHeader ? 1490 : BRAND_LOGO_WIDTH} height={publicHeader ? 330 : BRAND_LOGO_HEIGHT}
         priority
         className={
-          compact
+          publicHeader
+  ? 'h-auto max-h-8 w-auto max-w-full object-contain lg:max-h-10'
+  : compact
   ? 'h-auto max-h-6 w-auto max-w-full object-contain'
   : 'h-12 w-auto object-contain sm:h-14'
         }

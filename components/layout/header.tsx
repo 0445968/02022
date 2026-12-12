@@ -61,8 +61,8 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
               <span>{locale==='es'?'Escuchar':'Listen'}</span>
             </Link>
           </div>
-          <div className="flex max-w-[108px] items-center justify-center justify-self-center sm:max-w-none">
-            <Masthead locale={locale} compact/>
+          <div className="flex max-w-[112px] items-center justify-center justify-self-center sm:max-w-none">
+            <Masthead locale={locale} compact publicHeader/>
           </div>
           <div className="flex min-w-0 items-center justify-end gap-0.5 sm:gap-2">
             <LanguageSwitcher locale={locale} label={dict.utility.language}/>
