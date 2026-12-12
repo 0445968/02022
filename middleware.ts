@@ -19,6 +19,11 @@ import {
  *     tool with a single interface language, set per user).
  */
 export async function middleware(request: NextRequest) {
+  // The design preview is anonymous and read-only; no account, newsroom, or mutation endpoints.
+  if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='design/public-header-2026-12-12'){
+    const path=request.nextUrl.pathname;
+    if(!['GET','HEAD'].includes(request.method)||/^\/(?:api|newsroom|account)(?:\/|$)/.test(path)||/^\/(?:en|es)\/(?:auth|account|staff-invite|newsletter-preference)(?:\/|$)/.test(path))return new NextResponse('Read-only design preview',{status:403});
+  }
   // Derive the locale from the route, never from a caller-supplied header.
   // The refreshed middleware response forwards the same request headers.
   const segment=request.nextUrl.pathname.split('/').filter(Boolean)[0];
