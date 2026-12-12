@@ -1,6 +1,7 @@
 'use client';
 
-import {Headphones,Menu,Search} from '@/components/icons/solar-icons';
+import {Menu} from '@/components/icons/solar-icons';
+import {ListSearch,ListenHeadset} from '@/components/icons/public-header-icons';
 import Link from 'next/link';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
@@ -48,14 +49,14 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   return (
     <>
       {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/10 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();document.getElementById('public-more-trigger')?.focus({preventScroll:true});}}}/>}
-      <header ref={headerRef} className="sticky top-0 z-40 bg-white">
+      <header ref={headerRef} className="sticky top-0 z-40 border-b border-border bg-white">
         <div className="container-wide grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 lg:h-[76px] lg:gap-3">
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
             <button id="public-mobile-menu-trigger" type="button" aria-expanded={mobileOpen} aria-haspopup="dialog" aria-controls={mobileOpen?'public-mobile-navigation':undefined} onClick={()=>{setPanel(null);setMobileOpen(true);}} aria-label={dict.nav.menu} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
               <Menu className="h-5 w-5" aria-hidden/>
             </button>
             <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <Search className="h-5 w-5" aria-hidden/>
+              <ListSearch className="h-5 w-5" aria-hidden/>
             </button>
           </div>
           <div className="flex max-w-[104px] items-center justify-center justify-self-center sm:max-w-none">
@@ -63,7 +64,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
           </div>
           <div className="flex min-w-0 items-center justify-end gap-0.5 sm:gap-2">
             <Link href={localizedPath(locale,'/listen')} onClick={()=>setPanel(null)} className="hidden h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-foreground hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
-              <Headphones className="h-[17px] w-[17px]" aria-hidden/>
+              <ListenHeadset className="h-5 w-5" aria-hidden/>
               <span>{locale==='es'?'Escuchar':'Listen'}</span>
             </Link>
             <LanguageSwitcher locale={locale} label={dict.utility.language}/>

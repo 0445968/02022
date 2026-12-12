@@ -5,7 +5,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {safeAvatar} from '@/lib/permissions/reader-account-contract';
 import {DEFAULT_READER_AVATAR} from '@/lib/public-reader-avatar';
-import { LogIn, LogOut, User, LayoutDashboard } from '@/components/icons/solar-icons';
+import { GuestAvatar } from '@/components/icons/public-header-icons';
+import { LogOut, User, LayoutDashboard } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import { localizedPath } from '@/lib/i18n/config';
 import { isStaff } from '@/lib/permissions';
@@ -49,7 +50,7 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='
         title={dict.nav.signIn}
         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-transparent text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <LogIn className="h-5 w-5" aria-hidden />
+        <GuestAvatar className="h-5 w-5" aria-hidden />
       </Link>
     );
   }

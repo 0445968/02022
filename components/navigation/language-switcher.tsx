@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe } from '@/components/icons/solar-icons';
+import { LanguageTranslator } from '@/components/icons/public-header-icons';
 import { useSyncExternalStore } from 'react';
 const subscribe=()=>()=>{};
 const clientReady=()=>true;
@@ -37,12 +37,11 @@ export function LanguageSwitcher({ locale, label }: LanguageSwitcherProps) {
       type="button"
       disabled={!ready}
       onClick={switchLocale}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-transparent px-1.5 sm:px-2.5 text-xs font-semibold uppercase tracking-wide text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-transparent text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       aria-label={label}
       title={label}
     >
-      <Globe className="h-3.5 w-3.5" aria-hidden />
-      <span>{target === 'en' ? 'EN' : 'ES'}</span>
+      <LanguageTranslator className="h-5 w-5" aria-hidden />
     </button>
   );
 }
