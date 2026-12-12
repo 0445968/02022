@@ -57,7 +57,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
 
   return (
     <>
-      {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/10 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();(compact?compactMore.current:document.getElementById('public-more-trigger'))?.focus({preventScroll:true});}}}/>}
+      {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/40 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();(compact?compactMore.current:document.getElementById('public-more-trigger'))?.focus({preventScroll:true});}}}/>}
       <header ref={headerRef} className="sticky top-0 z-40 border-b border-border bg-white">
         <div className="container-wide grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 lg:h-[76px] lg:gap-3">
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">

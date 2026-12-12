@@ -361,6 +361,7 @@ export function SearchMegaMenu({
         z-50
         bg-white
         border-b border-border
+        shadow-[0_3px_8px_-3px_rgba(0,0,0,0.16)]
       "
     >
       <div

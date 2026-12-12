@@ -48,7 +48,7 @@ export function DesktopNav({dict,locale,inline=false,collapsed=false,moreOpen,on
     {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>
    </button>
   </div>
-  {moreOpen&&<div id="public-more-panel" role="region" aria-label={dict.nav.more} className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-150px)] overflow-y-auto overscroll-contain bg-white shadow-lg">
+  {moreOpen&&<div id="public-more-panel" role="region" aria-label={dict.nav.more} className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-150px)] overflow-y-auto overscroll-contain bg-white border-b border-border shadow-[0_3px_8px_-3px_rgba(0,0,0,0.16)]">
    <div className="container-wide grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-6 py-7 xl:gap-8 xl:py-9">
     {groups.map(group=><section key={group.label} className="min-w-0">
      <h2 className="border-b border-border pb-2 text-[11px] font-medium tracking-wide text-muted-foreground">{group.label}</h2>
