@@ -50,12 +50,9 @@ export function HeadlineBar({
   return (
     <div
       className="
-        sticky
-        top-14
-        z-30
+        relative
         bg-white
         shadow-[0_8px_18px_rgba(15,23,42,0.08)]
-        lg:top-[64px]
       "
     >
       <div

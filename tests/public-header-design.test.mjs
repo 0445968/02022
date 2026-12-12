@@ -58,3 +58,5 @@ test('requested header glyphs and icon-only language control',()=>{const h=read(
 test('header search optical sizing compensates for Phosphor glyph padding',()=>{assert.match(read('components/layout/header.tsx'),/<ListSearch className="h-7 w-7"/);const icons=read('components/icons/public-header-icons.tsx');for(const name of ['LanguageTranslator'])assert.match(icons,new RegExp('function '+name+'.*viewBox="0 0 14 14"'));});
 
 test('scroll collapse preserves access to one shared More panel',()=>{const h=read('components/layout/header.tsx'),n=read('components/navigation/desktop-nav.tsx');assert.match(h,/public-compact-more-trigger/);assert.match(h,/collapsed=\{compact\}/);assert.match(n,/hidden=\{collapsed\}/);assert.match(n,/id="public-more-panel"/);});
+
+test('featured stories headline bar scrolls with document, not sticky masthead',()=>{const bar=read('components/layout/headline-bar.tsx');assert.doesNotMatch(bar,/\bsticky\b|\bfixed\b|top-14|lg:top-/);assert.match(bar,/\brelative\b/);});
