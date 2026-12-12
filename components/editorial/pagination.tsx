@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@/components/icons/solar-icons';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 interface PaginationProps {

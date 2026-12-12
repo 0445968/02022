@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/icons/solar-icons';
 import { SignUpForm } from '@/components/forms/sign-up-form';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localizedPath } from '@/lib/i18n/config';

@@ -12,8 +12,8 @@ import {ReaderReportControl} from './reader-report-control';
 import {
   LoaderCircle,
   MessageSquare,
-  Reply,
-} from 'lucide-react';
+  ArrowLeft as Reply,
+} from '@/components/icons/solar-icons';
 
 import type {
   PublicComment,

@@ -45,3 +45,10 @@ test('public header refinements: backdrop, icon-only sign-in, consistent pills, 
  assert.doesNotMatch(guest,/<span|bg-primary/);
  assert.match(read('components/layout/masthead.tsx'),/max-h-7 w-auto max-w-full object-contain lg:max-h-9/);
 });
+
+test('public controls use newsroom Solar Linear adapter',()=>{
+ for(const path of ["components/editorial/pagination.tsx","components/comments/story-comments.tsx","components/comments/reader-report-control.tsx","app/[locale]/(auth)/auth/sign-up/page.tsx","app/[locale]/(auth)/auth/sign-in/page.tsx","app/[locale]/search/page.tsx","app/account/comments/page.tsx","app/account/page.tsx","app/account/saved/page.tsx","components/account/comment-history-list.tsx"]){
+  assert.match(read(path),/@\/components\/icons\/solar-icons/);
+  assert.doesNotMatch(read(path),/from ['"]lucide-react['"]/);
+ }
+});

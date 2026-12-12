@@ -7,7 +7,7 @@ import {
 
 import {
   MessageSquare,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   CommentHistoryList,

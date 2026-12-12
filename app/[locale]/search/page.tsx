@@ -3,11 +3,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Headphones,
-  Layers3,
+  LayoutGrid as Layers3,
   Newspaper,
   Search,
-  Video,
-} from 'lucide-react';
+  FileVideo as Video,
+} from '@/components/icons/solar-icons';
 
 import Link from 'next/link';
 

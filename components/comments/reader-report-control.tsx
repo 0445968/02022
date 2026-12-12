@@ -1,7 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
-import {Flag} from 'lucide-react';
+import {Flag} from '@/components/icons/solar-icons';
 import type {Locale} from '@/types';
 import {parseReaderReportCommand,parseReaderReportReceipt,type ReaderReportReceipt} from '@/lib/permissions/reader-report-contract';
 const btn='inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-interface text-xs font-bold text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50';

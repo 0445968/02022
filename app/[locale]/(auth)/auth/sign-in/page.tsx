@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {readerAccountEnabled} from '@/lib/services/reader-account';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/icons/solar-icons';
 import { SignInForm } from '@/components/forms/sign-in-form';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localizedPath } from '@/lib/i18n/config';

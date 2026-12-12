@@ -13,7 +13,7 @@ import {
   MessageSquare,
   Pencil,
   Trash2,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import type {
   CommentStatus,

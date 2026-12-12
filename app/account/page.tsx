@@ -19,7 +19,7 @@ import {
   MessageSquare,
   Shield,
   User,
-} from 'lucide-react';
+} from '@/components/icons/solar-icons';
 
 import {
   getRenderUser as getCurrentUser,
