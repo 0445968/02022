@@ -2,6 +2,9 @@
 
 import {useEffect,useId,useRef,useState} from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import {safeAvatar} from '@/lib/permissions/reader-account-contract';
+import {DEFAULT_READER_AVATAR} from '@/lib/public-reader-avatar';
 import { LogIn, LogOut, User, LayoutDashboard } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import { localizedPath } from '@/lib/i18n/config';
@@ -51,30 +54,20 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='
     );
   }
 
-  const initials = (user.profile?.name ?? user.email ?? '?')
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  const avatar=safeAvatar(user.profile?.image)??DEFAULT_READER_AVATAR;
 
   return (
     <div ref={root} className="relative" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setOpen(false);}} onKeyDown={event=>{if(event.key==='Escape'&&open){event.preventDefault();setOpen(false);trigger.current?.focus();}}}>
       <button
         type="button"
-        className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border bg-white px-2 text-xs font-semibold text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-transparent transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         ref={trigger}
         aria-controls={panelId}
         aria-expanded={open}
         onClick={()=>setOpen(value=>!value)}
         aria-label={dict.nav.account}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-deep text-[0.625rem] font-bold text-white">
-          {initials}
-        </span>
-        <span className="hidden max-w-[80px] truncate sm:inline">
-          {user.profile?.name ?? user.email}
-        </span>
+        <Image src={avatar} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full object-cover"/>
       </button>
 
       <div id={panelId} hidden={!open} className={"absolute right-0 z-50 w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-white shadow-lg "+(placement==='above'?'bottom-full mb-1':'top-full mt-1')}>

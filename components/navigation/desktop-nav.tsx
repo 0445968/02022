@@ -1,401 +1,63 @@
 'use client';
+
+import {useEffect,useRef} from 'react';
 import {usePathname} from 'next/navigation';
-import {localizedPath} from '@/lib/i18n/config';
-import {
-  ChevronDown,
-} from '@/components/icons/solar-icons';
-
 import Link from 'next/link';
-
-import {
-  getPrimaryNav,
-  type NavItem,
-} from '@/lib/navigation/nav-config';
-
-import type {
-  Dictionary,
-} from '@/lib/i18n/dictionaries';
-
-import type {
-  Locale,
-} from '@/types';
+import {ChevronDown} from '@/components/icons/solar-icons';
+import {localizedPath} from '@/lib/i18n/config';
+import {getPrimaryNav,type NavItem} from '@/lib/navigation/nav-config';
+import type {Dictionary} from '@/lib/i18n/dictionaries';
+import type {Locale} from '@/types';
 
 interface DesktopNavProps {
-  dict: Dictionary;
-  locale: Locale;
-  inline?: boolean;
+  dict:Dictionary;
+  locale:Locale;
+  inline?:boolean;
+  moreOpen:boolean;
+  onToggleMore:()=>void;
+  onCloseMore:()=>void;
 }
 
-const PRIMARY_KEYS = [
-  'latest',
-  'news',
-  'sanAndres',
-  'oldProvidence',
-  'sports',
-  'politics',
-  'opinion',
-  'colombia',
-  'caribbean',
-  'world',
-];
+const PRIMARY_KEYS=['latest','news','sanAndres','oldProvidence','politics','sports','colombia','world','opinion','caribbean'];
+const SECTION_KEYS=['latest','news','politics','opinion','business','sports','environment','health','culture','education','community','religion','entertainment'];
+const LOCAL_KEYS=['sanAndres','oldProvidence','saintCatalina','raizal','colombia','caribbean','world'];
+const MEDIA_KEYS=['watch','listen','music','vault'];
+const FEATURE_KEYS=['travel','tourism','wellness','events'];
 
-const MORE_KEYS = [
-  'saintCatalina',
-  'raizal',
-  'environment',
-  'business',
-  'health',
-  'culture',
-  'religion',
-  'music',
-  'community',
-  'education',
-  'entertainment',
-  'travel',
-  'tourism',
-  'wellness',
-  'events',
-  'watch',
-  'listen',
-  'vault',
-];
-
-function getPrimaryVisibilityClass(
-  key: string
-) {
-  switch (key) {
-    case 'world':
-      return 'hidden min-[1700px]:inline-flex';
-
-    case 'caribbean':
-      return 'hidden min-[1570px]:inline-flex';
-
-    case 'colombia':
-      return 'hidden min-[1460px]:inline-flex';
-
-    case 'opinion':
-      return 'hidden min-[1360px]:inline-flex';
-
-    case 'politics':
-      return 'hidden min-[1260px]:inline-flex';
-
-    case 'sports':
-      return 'hidden min-[1160px]:inline-flex';
-
-    default:
-      return 'inline-flex';
-  }
-}
-
-function shouldAppearInMore(
-  key: string
-) {
-  return PRIMARY_KEYS.includes(
-    key
-  );
-}
-
-function getMoreVisibilityClass(
-  key: string
-) {
-  switch (key) {
-    case 'world':
-      return 'min-[1700px]:hidden';
-
-    case 'caribbean':
-      return 'min-[1570px]:hidden';
-
-    case 'colombia':
-      return 'min-[1460px]:hidden';
-
-    case 'opinion':
-      return 'min-[1360px]:hidden';
-
-    case 'politics':
-      return 'min-[1260px]:hidden';
-
-    case 'sports':
-      return 'min-[1160px]:hidden';
-
-    case 'latest':
-    case 'news':
-    case 'sanAndres':
-    case 'oldProvidence':
-      return 'hidden';
-
-    default:
-      return '';
-  }
-}
-
-export function DesktopNav({
-  dict,
-  locale,
-  inline = false,
-}: DesktopNavProps) {
-  const all =
-    getPrimaryNav(
-      dict,
-      locale
-    );
-
-  const primary = PRIMARY_KEYS.map(key=>all.find(item=>item.key===key)).filter((item):item is NavItem=>!!item);
-
-  const standardMore =
-    all.filter(
-      (item) =>
-        MORE_KEYS.includes(
-          item.key
-        )
-    );
-
-  const responsiveMore =
-    primary.filter(
-      (item) =>
-        shouldAppearInMore(
-          item.key
-        )
-    );
-
-  const content = (
-    <div
-      className="
-        flex
-        h-full
-        min-w-0
-        items-center
-      "
-    >
-      <NavLink item={{key:'home',label:locale==='es'?'Inicio':'Home',href:localizedPath(locale,'/')}} className="inline-flex"/>
-      {primary.map(
-        (item) => (
-          <NavLink
-            key={
-              item.key
-            }
-            item={item}
-            className={getPrimaryVisibilityClass(
-              item.key
-            )}
-          />
-        )
-      )}
-
-      <div
-        className="
-          group
-          relative
-          flex
-          h-full
-          shrink-0
-          items-center
-        "
-      >
-        <button
-          type="button"
-          className="
-            inline-flex
-            h-full
-            items-center
-            gap-1
-            whitespace-nowrap
-            px-2.5
-            text-[14px]
-            font-semibold
-            text-foreground
-            transition-colors
-            hover:text-primary
-            focus-visible:outline-none
-            focus-visible:ring-2
-            focus-visible:ring-ring
-          "
-          aria-haspopup="true"
-        >
-          {dict.nav.more}
-
-          <ChevronDown
-            className="
-              h-3.5
-              w-3.5
-              transition-transform
-              group-hover:rotate-180
-            "
-            aria-hidden
-          />
-        </button>
-
-        <div
-          className="
-            invisible
-            absolute
-            right-0
-            top-full
-            z-50
-            w-72
-            border
-            border-border
-            bg-white
-            opacity-0
-            shadow-lg
-            transition-all
-            group-hover:visible
-            group-hover:opacity-100
-            group-focus-within:visible
-            group-focus-within:opacity-100
-          "
-        >
-          <ul
-            className="
-              grid
-              grid-cols-2
-              py-1
-            "
-          >
-            {responsiveMore.map(
-              (item) => (
-                <li
-                  key={
-                    `responsive-${item.key}`
-                  }
-                  className={getMoreVisibilityClass(
-                    item.key
-                  )}
-                >
-                  <Link
-                    href={
-                      item.href
-                    }
-                    className="
-                      block
-                      px-3
-                      py-2.5
-                      text-sm
-                      font-medium
-                      text-foreground
-                      transition-colors
-                      hover:bg-surface-muted
-                      hover:text-primary
-                      focus-visible:bg-surface-muted
-                      focus-visible:outline-none
-                    "
-                  >
-                    {
-                      item.label
-                    }
-                  </Link>
-                </li>
-              )
-            )}
-
-            {standardMore.map(
-              (item) => (
-                <li
-                  key={
-                    item.key
-                  }
-                >
-                  <Link
-                    href={
-                      item.href
-                    }
-                    className="
-                      block
-                      px-3
-                      py-2.5
-                      text-sm
-                      font-medium
-                      text-foreground
-                      transition-colors
-                      hover:bg-surface-muted
-                      hover:text-primary
-                      focus-visible:bg-surface-muted
-                      focus-visible:outline-none
-                    "
-                  >
-                    {
-                      item.label
-                    }
-                  </Link>
-                </li>
-              )
-            )}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
-
-  if (inline) {
-    return (
-      <nav
-        className="
-          hidden
-          h-full
-          min-w-0
-          lg:block
-        "
-        aria-label="Primary"
-      >
-        {content}
-      </nav>
-    );
-  }
-
-  return (
-    <nav
-      className="
-        hidden
-        border-b
-        border-border
-        bg-white
-        lg:block
-      "
-      aria-label="Primary"
-    >
-      <div
-        className="
-          container-wide
-          h-11
-        "
-      >
-        {content}
-      </div>
-    </nav>
-  );
-}
-
-function NavLink({
-  item,
-  className = '',
-}: {
-  item: NavItem;
-  className?: string;
-}) {
-  const pathname=usePathname();
-  const active=pathname===item.href;
-  return (
-    <Link aria-current={active?'page':undefined}
-      href={
-        item.href
-      }
-      className={`
-        h-full
-        items-center
-        whitespace-nowrap
-        px-2.5
-        text-[14px]
-        font-semibold
-        text-foreground
-        transition-colors
-        hover:text-primary
-        focus-visible:outline-none
-        focus-visible:ring-2
-        focus-visible:ring-ring
-        border-b-2 ${active?'border-deep text-deep':'border-transparent'}
-        ${className}
-      `}
-    >
-      {item.label}
-    </Link>
-  );
+export function DesktopNav({dict,locale,inline=false,moreOpen,onToggleMore,onCloseMore}:DesktopNavProps){
+ const pathname=usePathname();
+ const trigger=useRef<HTMLButtonElement>(null);
+ const all=getPrimaryNav(dict,locale);
+ const items=(keys:string[])=>keys.map(key=>all.find(item=>item.key===key)).filter((item):item is NavItem=>!!item);
+ const groups=[
+  {label:locale==='es'?'Secciones':'Sections',items:items(SECTION_KEYS),large:true},
+  {label:locale==='es'?'Regiones':'Regions',items:items(LOCAL_KEYS),large:false},
+  {label:locale==='es'?'Multimedia':'Media',items:items(MEDIA_KEYS),large:false},
+  {label:locale==='es'?'Destacados':'Featured',items:items(FEATURE_KEYS),large:false},
+ ];
+ useEffect(()=>{
+  if(!moreOpen)return;
+  const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();onCloseMore();trigger.current?.focus({preventScroll:true});}};
+  window.addEventListener('keydown',close);
+  return()=>window.removeEventListener('keydown',close);
+ },[moreOpen,onCloseMore]);
+ const home={key:'home',label:locale==='es'?'Inicio':'Home',href:localizedPath(locale,'/')};
+ return <nav aria-label={locale==='es'?'Navegación principal':'Primary'} className={'hidden lg:block '+(inline?'':'border-b border-border bg-white')}>
+  <div className="container-wide flex flex-wrap items-center justify-center gap-1.5 py-2 xl:gap-2">
+   {[home,...items(PRIMARY_KEYS)].map(item=><Link key={item.key} href={item.href} onClick={onCloseMore} aria-current={pathname===item.href?'page':undefined} className={'inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring '+(pathname===item.href?'bg-deep text-white':'bg-surface-muted text-foreground hover:bg-primary/10 hover:text-primary')}>{item.label}</Link>)}
+   <button ref={trigger} type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={onToggleMore} className={'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring '+(moreOpen?'bg-deep text-white':'bg-surface-muted text-foreground hover:bg-primary/10 hover:text-primary')}>
+    {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>
+   </button>
+  </div>
+  {moreOpen&&<div id="public-more-panel" role="region" aria-label={dict.nav.more} className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-150px)] overflow-y-auto overscroll-contain border-t border-border bg-white shadow-lg">
+   <div className="container-wide grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-6 py-7 xl:gap-8 xl:py-9">
+    {groups.map(group=><section key={group.label} className="min-w-0">
+     <h2 className="border-b border-border pb-2 text-[11px] font-medium tracking-wide text-muted-foreground">{group.label}</h2>
+     <ul className={'mt-5 grid '+(group.large?'grid-cols-2 gap-x-5 gap-y-3':'gap-y-3')}>
+      {group.items.map(item=><li key={item.key}><Link href={item.href} onClick={onCloseMore} aria-current={pathname===item.href?'page':undefined} className={'block rounded-sm font-semibold leading-tight transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring '+(group.large?'text-lg xl:text-xl':'text-sm')+' '+(pathname===item.href?'text-primary':'text-foreground')}>{item.label}</Link></li>)}
+     </ul>
+    </section>)}
+   </div>
+  </div>}
+ </nav>;
 }

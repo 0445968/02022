@@ -28,6 +28,7 @@ export function getPrimaryNav(dict: Dictionary, locale: Locale): NavItem[] {
     { key: 'raizal', label: dict.nav.raizal, href: localizedPath(locale, '/category/raizal') },
     { key: 'environment', label: dict.nav.environment, href: localizedPath(locale, '/category/environment') },
     { key: 'politics', label: dict.nav.politics, href: localizedPath(locale, '/category/politics') },
+    { key: 'opinion', label: locale === 'es' ? 'Opinión' : 'Opinion', href: localizedPath(locale, '/category/opinion') },
     { key: 'business', label: dict.nav.business, href: localizedPath(locale, '/category/business') },
     { key: 'sports', label: dict.nav.sports, href: localizedPath(locale, '/category/sports') },
     { key: 'health', label: dict.nav.health, href: localizedPath(locale, '/category/health') },
