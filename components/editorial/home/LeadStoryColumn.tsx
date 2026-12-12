@@ -5,7 +5,7 @@ import type {
 } from '@/types';
 
 import {
-  EmptySlot,
+  getCategory,
   getArticleHref,
   getStory,
   StoryImage,
@@ -45,10 +45,7 @@ function MainStory({
     return (
       <>
         <h1 className="sr-only">{locale === 'es' ? 'Noticias principales' : 'Top news'}</h1>
-        <EmptySlot
-          locale={locale}
-          className="min-h-[400px]"
-        />
+        <p className="text-sm text-muted-foreground">{locale === 'es' ? 'Noticias principales próximamente.' : 'Top news coming soon.'}</p>
       </>
     );
   }
@@ -83,17 +80,20 @@ function MainStory({
           "
         />
 
+        {getCategory(locale, source) && <p className="mt-3 text-xs font-semibold text-primary">{getCategory(locale, source)}</p>}
         <h1
           className="
-          mt-4
+          mt-2
           font-headline
-          text-[1.4rem]
+          text-3xl
           font-bold
           leading-[1.09]
           tracking-[-0.03em]
           text-black
-          sm:text-[1.65rem]
-          xl:text-[1.85rem]
+          sm:text-4xl
+          xl:text-[2.35rem]
+          group-hover:text-primary
+          transition-colors
         "
         >
           {story.headline}
@@ -177,12 +177,7 @@ function CoverageStory({
   source: StorySource | null;
 }) {
   if (!source) {
-    return (
-      <EmptySlot
-        locale={locale}
-        className="min-h-[180px]"
-      />
-    );
+    return null;
   }
 
   const story =

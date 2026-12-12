@@ -8,13 +8,8 @@ import {
   getDictionary,
 } from '@/lib/i18n/dictionaries';
 
-import {
-  getAcrossTheIslands,
-} from '@/lib/services/home';
 
 import {
-  getFrontPageStoryOptions,
-  getPublishedStoriesByCategory,
   getPublicBreakingNews,
   getPublicHomepageSlots,
 } from '@/lib/services/front-page';
@@ -40,27 +35,12 @@ export default async function Page(props: PageProps) {
   const [
     placements,
     breakingNews,
-    latestStories,
-    worldStories,
-    acrossTheIslands,
     visibility,
   ] = await Promise.all([
     getPublicHomepageSlots(locale),
 
     getPublicBreakingNews(),
 
-    getFrontPageStoryOptions(
-      undefined,
-      60,
-      true
-    ),
-
-    getPublishedStoriesByCategory(
-      'world',
-      12
-    ),
-
-    getAcrossTheIslands(),
     readPublicHomepageVisibility(),
   ]);
 
@@ -75,15 +55,6 @@ export default async function Page(props: PageProps) {
       }
       breakingNews={
         breakingNews
-      }
-      latestStories={
-        latestStories
-      }
-      worldStories={
-        worldStories
-      }
-      acrossTheIslands={
-        acrossTheIslands
       }
     />
     <PlacedPolls locale={locale} kind="homepage" returnPath={'/'+locale}/>

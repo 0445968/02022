@@ -1,10 +1,8 @@
 import {defaultHomeVisibility,type HomeVisibility} from '@/lib/permissions/homepage-visibility';
 import Image from 'next/image';
+import Link from 'next/link';
+import {localizedPath} from '@/lib/i18n/config';
 
-import {
-  ArrowRight,
-  Radio,
-} from 'lucide-react';
 
 import type {
   Dictionary,
@@ -12,13 +10,9 @@ import type {
 
 import type {
   BreakingNewsItem,
-  FrontPageStoryOption,
   HomepagePlacement,
 } from '@/lib/services/front-page';
 
-import type {
-  HomeStory,
-} from '@/lib/services/home';
 
 import type {
   Locale,
@@ -69,22 +63,6 @@ interface HomePageProps {
   breakingNews:
     BreakingNewsItem[];
 
-  latestStories:
-    FrontPageStoryOption[];
-
-  worldStories?:
-    FrontPageStoryOption[];
-
-  acrossTheIslands: {
-    sanAndres:
-      HomeStory[];
-
-    oldProvidence:
-      HomeStory[];
-
-    saintCatalina:
-      HomeStory[];
-  };
 }
 
 function getPlacement(
@@ -190,29 +168,7 @@ function EditorsPickStory({
     | HomepagePlacement
     | null;
 }) {
-  if (!placement) {
-    return (
-      <article
-        className="
-          min-h-[150px]
-          border-t
-          border-border
-          pt-4
-        "
-      >
-        <p
-          className="
-            text-sm
-            text-muted-foreground
-          "
-        >
-          {locale === 'es'
-            ? 'Historia no configurada'
-            : 'Story not configured'}
-        </p>
-      </article>
-    );
-  }
+  if (!placement) return null;
 
   const category =
     getCategoryName(
@@ -229,6 +185,7 @@ function EditorsPickStory({
         pt-4
       "
     >
+      <Link href={localizedPath(locale, `/article/${placement.story.slug}`)} className="block rounded-md focus-visible:ring-2 focus-visible:ring-primary">
       <StoryImage
         placement={
           placement
@@ -262,7 +219,7 @@ function EditorsPickStory({
           font-bold
           leading-[1.15]
           tracking-[-0.015em]
-          text-black
+          text-foreground group-hover:text-primary
         "
       >
         {
@@ -270,6 +227,7 @@ function EditorsPickStory({
             .headline
         }
       </h3>
+      </Link>
     </article>
   );
 }
@@ -290,8 +248,8 @@ function FeaturedStory({
       <div
         className="
           mb-4
-          border-b-2
-          border-deep
+          border-b
+          border-border
           pb-2
         "
       >
@@ -301,7 +259,7 @@ function FeaturedStory({
             text-2xl
             font-bold
             tracking-[-0.02em]
-            text-black
+            text-foreground group-hover:text-primary
           "
         >
           {label}
@@ -310,6 +268,7 @@ function FeaturedStory({
 
       {placement ? (
         <article className="group">
+          <Link href={localizedPath(locale, `/article/${placement.story.slug}`)} className="block rounded-md focus-visible:ring-2 focus-visible:ring-primary">
           <StoryImage
             placement={
               placement
@@ -349,7 +308,7 @@ function FeaturedStory({
                 font-bold
                 leading-[1.12]
                 tracking-[-0.02em]
-                text-black
+                text-foreground group-hover:text-primary
                 sm:text-2xl
               "
             >
@@ -359,6 +318,7 @@ function FeaturedStory({
               }
             </h3>
           </div>
+          </Link>
         </article>
       ) : (
         <div
@@ -753,7 +713,7 @@ export function HomePage({
       {/* EDITORS' PICKS */}
       {/* ======================================================= */}
 
-      {visibility.editors_picks&&<section
+      {visibility.editors_picks&&editorsPicks.some(Boolean)&&<section
         className="
           border-b
           border-border
@@ -772,8 +732,8 @@ export function HomePage({
               flex
               items-end
               justify-between
-              border-b-2
-              border-deep
+              border-b
+              border-border
               pb-2
             "
           >
@@ -784,7 +744,7 @@ export function HomePage({
                   text-2xl
                   font-bold
                   tracking-[-0.02em]
-                  text-black
+                  text-foreground group-hover:text-primary
                   sm:text-3xl
                 "
               >
@@ -835,7 +795,7 @@ export function HomePage({
       {/* FEATURED CONTENT */}
       {/* ======================================================= */}
 
-      {visibility.featured_content&&<section
+      {visibility.featured_content&&latestFeature&&<section
         className="
           border-b
           border-border
@@ -906,8 +866,8 @@ export function HomePage({
           >
             <div
               className="
-                border-b-2
-                border-deep
+                border-b
+                border-border
                 pb-2
               "
             >
@@ -917,7 +877,7 @@ export function HomePage({
                   text-2xl
                   font-bold
                   tracking-[-0.02em]
-                  text-black
+                  text-foreground group-hover:text-primary
                   sm:text-3xl
                 "
               >
@@ -959,6 +919,7 @@ export function HomePage({
                         pt-4
                       "
                     >
+                      <Link href={localizedPath(locale, `/article/${placement.story.slug}`)} className="block rounded-md focus-visible:ring-2 focus-visible:ring-primary">
                       <StoryImage
                         placement={
                           placement
@@ -991,7 +952,7 @@ export function HomePage({
                           text-lg
                           font-bold
                           leading-[1.15]
-                          text-black
+                          text-foreground group-hover:text-primary
                         "
                       >
                         {
@@ -1000,6 +961,7 @@ export function HomePage({
                             .headline
                         }
                       </h3>
+                      </Link>
                     </article>
                   );
                 }

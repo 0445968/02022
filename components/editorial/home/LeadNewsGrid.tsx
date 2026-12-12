@@ -352,9 +352,37 @@ export function LeadNewsGrid({
           {/* LEFT — TOP STORIES */}
           {/* ================================================= */}
 
+          <div
+            className="
+              min-w-0
+              lg:col-span-2
+              xl:col-span-1
+              xl:col-start-2
+              xl:row-start-1
+              xl:border-r
+              xl:border-border
+              xl:pr-6
+            "
+          >
+            <LeadStoryColumn
+              locale={locale}
+              mainStory={
+                mainStory
+              }
+              featuredSupport={
+                featuredSupport
+              }
+              moreCoverage={
+                moreCoverage
+              }
+            />
+          </div>
+
           <aside
             className="
               min-w-0
+              xl:col-start-1
+              xl:row-start-1
               xl:border-r
               xl:border-border
               xl:pr-6
@@ -372,36 +400,10 @@ export function LeadNewsGrid({
           </aside>
 
           {/* ================================================= */}
-          {/* CENTER — LEAD STORY */}
-          {/* ================================================= */}
-
-          <div
-            className="
-              min-w-0
-              xl:border-r
-              xl:border-border
-              xl:pr-7
-            "
-          >
-            <LeadStoryColumn
-              locale={locale}
-              mainStory={
-                mainStory
-              }
-              featuredSupport={
-                featuredSupport
-              }
-              moreCoverage={
-                moreCoverage
-              }
-            />
-          </div>
-
-          {/* ================================================= */}
           {/* RIGHT — HIGHLIGHTS */}
           {/* ================================================= */}
 
-          <aside className="min-w-0">
+          <aside className="min-w-0 xl:col-start-3 xl:row-start-1">
             <HighlightsColumn
               locale={locale}
               highlightsStory={
