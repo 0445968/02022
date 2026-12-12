@@ -459,13 +459,10 @@ export function AuthorManager({
                             bg-surface-subtle
                           "
                         >
-                          {author.headshot
-                            ?.url ? (
+                          {(author.readerAvatarUrl??author.headshot?.url) ? (
                             <img
                               src={
-                                author
-                                  .headshot
-                                  .url
+                                author.readerAvatarUrl??author.headshot?.url
                               }
                               alt=""
                               className="
@@ -599,11 +596,10 @@ export function AuthorManager({
                     bg-surface-subtle
                   "
                 >
-                  {displayedHeadshot
-                    ?.url ? (
+                  {(selectedAuthor.readerAvatarUrl??displayedHeadshot?.url) ? (
                     <img
                       src={
-                        displayedHeadshot.url
+                        selectedAuthor.readerAvatarUrl??displayedHeadshot?.url
                       }
                       alt=""
                       className="

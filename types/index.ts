@@ -76,6 +76,8 @@ export interface Profile {
  * reader profile.
  */
 export interface CurrentUser {
+  /** Resolved public display only; never used for authorization. */
+  publicAvatarUrl?: string;
   id: string;
 
   email:

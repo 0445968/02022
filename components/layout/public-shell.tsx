@@ -1,3 +1,4 @@
+import {readSharedAvatarUrls} from '@/lib/services/public-editorial-media';
 import {readPublicHomepageVisibility} from '@/lib/services/public-homepage-visibility';
 import {getWorkspaceAccess,scopedNewsroomEnabled} from '@/lib/services/newsroom-workspace';
 import {
@@ -39,7 +40,8 @@ export async function PublicShell({
   children,
 }: PublicShellProps) {
   const canOpenNewsroom=scopedNewsroomEnabled()?!!user&&await getWorkspaceAccess().then(a=>a.allowed).catch(()=>false):undefined;
-  const [homepageSlots,visibility]=await Promise.all([getPublicHomepageSlots(locale),readPublicHomepageVisibility()]);
+  const [homepageSlots,visibility,avatars]=await Promise.all([getPublicHomepageSlots(locale),readPublicHomepageVisibility(),user&&scopedNewsroomEnabled()?readSharedAvatarUrls([user.id]).catch(()=>new Map<string,string>()):Promise.resolve(new Map<string,string>())]);
+  const publicUser=user?{...user,publicAvatarUrl:avatars.get(user.id)}:null;
 
   const headlineBarPlacements =
     homepageSlots.filter(
@@ -68,7 +70,7 @@ export async function PublicShell({
           locale
         }
         user={
-          user
+          publicUser
         }
       />
 

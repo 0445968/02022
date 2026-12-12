@@ -1,3 +1,4 @@
+import {readSharedAvatarUrls} from '@/lib/services/public-editorial-media';
 export const dynamic = 'force-dynamic';
 export const metadata={robots:{index:false,follow:false},referrer:'no-referrer'};
 import {readerReportingEnabled} from '@/lib/services/reader-reports';
@@ -69,6 +70,8 @@ import {
       );
     }
   
+    const avatars=readerAccountEnabled()?await readSharedAvatarUrls([user.id]).catch(()=>new Map<string,string>()):new Map<string,string>();
+    const publicUser={...user,publicAvatarUrl:avatars.get(user.id)};
     const locale =
         getServerLocale(
             user.profile
@@ -94,7 +97,7 @@ import {
           locale
         }
         user={
-          user
+          publicUser
         }
       >
         {children}

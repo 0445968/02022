@@ -54,7 +54,8 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='
     );
   }
 
-  const avatar=safeAvatar(user.profile?.image)??DEFAULT_READER_AVATAR;
+  const ownAvatar=safeAvatar(user.profile?.image)??DEFAULT_READER_AVATAR;
+  const avatar=user.publicAvatarUrl??ownAvatar;
 
   return (
     <div ref={root} className="relative" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setOpen(false);}} onKeyDown={event=>{if(event.key==='Escape'&&open){event.preventDefault();setOpen(false);trigger.current?.focus();}}}>

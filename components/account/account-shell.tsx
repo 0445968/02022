@@ -312,7 +312,7 @@ export function AccountShell({
               "
               aria-hidden
             >
-              {readerAccountEnabled&&safeAvatar(profile?.image)?<img src={safeAvatar(profile?.image)!} alt="" className="h-full w-full rounded-lg"/>:initial}
+              {readerAccountEnabled&&(user.publicAvatarUrl??safeAvatar(profile?.image))?<img src={(user.publicAvatarUrl??safeAvatar(profile?.image))!} alt="" className="h-full w-full rounded-lg object-cover"/>:initial}
             </div>
 
             <div className="min-w-0">

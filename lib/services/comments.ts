@@ -1,3 +1,4 @@
+import {readSharedAvatarUrls} from '@/lib/services/public-editorial-media';
 import 'server-only';
 import {createClient as createSupabaseClient} from '@supabase/supabase-js';
 // Public reads must never inherit staff or reader-only RLS permissions.
@@ -192,6 +193,7 @@ async function getPublicProfiles(
     return new Map();
   }
 
+  const shared=process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'?await readSharedAvatarUrls(uniqueUserIds).catch(()=>new Map<string,string>()):new Map<string,string>();
   return new Map(
     (
       (
@@ -210,7 +212,7 @@ async function getPublicProfiles(
             profile.display_name,
 
           avatarUrl:
-            profile.avatar_url,
+            shared.get(profile.id)??profile.avatar_url,
         },
       ]
     )

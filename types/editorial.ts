@@ -721,6 +721,8 @@ export interface StoryAuthor {
  * It does not grant Newsroom access.
  */
 export interface EditorialProfile {
+  /** Selected public reader image, independent of the editable headshot media ID. */
+  readerAvatarUrl?: string;
   id: string;
 
   /**

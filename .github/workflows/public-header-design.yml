@@ -21,6 +21,6 @@ jobs:
           node-version: '22.16.0'
           cache: npm
       - run: npm ci
-      - run: node --test tests/public-header-design.test.mjs
+      - run: node --test tests/public-header-design.test.mjs tests/public-shared-avatar.test.mjs
       - run: npm run typecheck
       - run: npm run build

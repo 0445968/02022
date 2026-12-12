@@ -246,7 +246,7 @@ export function AuthorProfileForm({
               text-muted-foreground
             "
           >
-            {t('This photo appears beside the author byline and on public author pages.','Esta foto aparece junto a la firma y en las páginas públicas del autor.')}
+            {author.readerAvatarUrl?t('The linked reader has selected a shared picture. This media photo remains the fallback.','El lector vinculado eligió una foto compartida. Esta imagen se conserva como alternativa.'):t('This photo is used on the linked reader profile and public author bylines unless the reader chooses another avatar.','Esta foto se usa en el perfil vinculado y la firma editorial salvo que el lector elija otro avatar.')}
           </p>
         </div>
 

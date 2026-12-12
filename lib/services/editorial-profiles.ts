@@ -1,3 +1,4 @@
+import {publicReaderAvatarMap} from '@/lib/services/public-editorial-media';
 import {
     getDataClient,
   } from '@/lib/db/supabase-data-access';
@@ -166,13 +167,8 @@ import {
       }
     }
   
-    return rows.map(
-      (row) =>
-        mapEditorialProfile(
-          row,
-          headshots
-        )
-    );
+    const avatars=process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'?await publicReaderAvatarMap(rows.map(r=>r.account_id).filter((id):id is string=>!!id)).catch(()=>new Map<string,string>()):new Map<string,string>();
+    return rows.map(row=>({...mapEditorialProfile(row,headshots),readerAvatarUrl:avatars.get(row.account_id??'')}));
   }
   
   /* =========================================================
