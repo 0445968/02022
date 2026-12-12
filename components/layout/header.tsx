@@ -1,6 +1,6 @@
 'use client';
 
-import {Menu} from '@/components/icons/solar-icons';
+import {Menu,ChevronDown} from '@/components/icons/solar-icons';
 import {ListSearch,ListenHeadset} from '@/components/icons/public-header-icons';
 import Link from 'next/link';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -26,6 +26,14 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   const pathname=usePathname();
   const [panel,setPanel]=useState<{kind:'search'|'more';path:string}|null>(null);
   const [mobileOpen,setMobileOpen]=useState(false);
+  const [compact,setCompact]=useState(false);
+  const compactMore=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    // Hysteresis exceeds the height of the collapsed navigation row.
+    const update=()=>setCompact(previous=>previous?window.scrollY>24:window.scrollY>100);
+    update();window.addEventListener('scroll',update,{passive:true});
+    return()=>window.removeEventListener('scroll',update);
+  },[]);
   const searchTrigger=useRef<HTMLButtonElement>(null);
   const headerRef=useRef<HTMLElement>(null);
   const activePanel=panel?.path===pathname?panel.kind:null;
@@ -48,7 +56,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
 
   return (
     <>
-      {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/10 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();document.getElementById('public-more-trigger')?.focus({preventScroll:true});}}}/>}
+      {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/10 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();(compact?compactMore.current:document.getElementById('public-more-trigger'))?.focus({preventScroll:true});}}}/>}
       <header ref={headerRef} className="sticky top-0 z-40 border-b border-border bg-white">
         <div className="container-wide grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 lg:h-[76px] lg:gap-3">
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
@@ -58,6 +66,9 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
             <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ListSearch className="h-7 w-7" aria-hidden/>
             </button>
+            {compact&&<button ref={compactMore} id="public-compact-more-trigger" type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} className="hidden min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
+              {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>
+            </button>}
           </div>
           <div className="flex max-w-[104px] items-center justify-center justify-self-center sm:max-w-none">
             <Masthead locale={locale} compact publicHeader/>
@@ -72,7 +83,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
           </div>
         </div>
         <div className="hidden lg:block">
-          <DesktopNav dict={dict} locale={locale} inline moreOpen={moreOpen} onToggleMore={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} onCloseMore={closeMore}/>
+          <DesktopNav dict={dict} locale={locale} inline collapsed={compact} moreOpen={moreOpen} onToggleMore={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} onCloseMore={closeMore}/>
         </div>
         <SearchMegaMenu open={searchOpen} locale={locale} onClose={closeSearch}/>
       </header>

@@ -12,6 +12,7 @@ interface DesktopNavProps {
   dict:Dictionary;
   locale:Locale;
   inline?:boolean;
+  collapsed?:boolean;
   moreOpen:boolean;
   onToggleMore:()=>void;
   onCloseMore:()=>void;
@@ -23,7 +24,7 @@ const LOCAL_KEYS=['sanAndres','oldProvidence','saintCatalina','raizal','colombia
 const MEDIA_KEYS=['watch','listen','music','vault'];
 const FEATURE_KEYS=['travel','tourism','wellness','events'];
 
-export function DesktopNav({dict,locale,inline=false,moreOpen,onToggleMore,onCloseMore}:DesktopNavProps){
+export function DesktopNav({dict,locale,inline=false,collapsed=false,moreOpen,onToggleMore,onCloseMore}:DesktopNavProps){
  const pathname=usePathname();
  const trigger=useRef<HTMLButtonElement>(null);
  const all=getPrimaryNav(dict,locale);
@@ -36,12 +37,12 @@ export function DesktopNav({dict,locale,inline=false,moreOpen,onToggleMore,onClo
  ];
  useEffect(()=>{
   if(!moreOpen)return;
-  const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();onCloseMore();trigger.current?.focus({preventScroll:true});}};
+  const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();onCloseMore();(collapsed?document.getElementById('public-compact-more-trigger'):trigger.current)?.focus({preventScroll:true});}};
   window.addEventListener('keydown',close);
   return()=>window.removeEventListener('keydown',close);
- },[moreOpen,onCloseMore]);
+ },[moreOpen,onCloseMore,collapsed]);
  return <nav aria-label={locale==='es'?'Navegación principal':'Primary'} className={'hidden lg:block '+(inline?'':'bg-white')}>
-  <div className="container-wide flex flex-wrap items-center justify-center gap-1.5 py-2 xl:gap-2">
+  <div hidden={collapsed} className={collapsed?"hidden":"container-wide flex flex-wrap items-center justify-center gap-1.5 py-2 xl:gap-2"}>
    {items(PRIMARY_KEYS).map(item=><Link key={item.key} href={item.href} onClick={onCloseMore} aria-current={pathname===item.href?'page':undefined} className={'inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring '+'bg-surface-muted text-foreground hover:bg-primary/10 hover:text-primary'}>{item.label}</Link>)}
    <button id="public-more-trigger" ref={trigger} type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={onToggleMore} className={'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring '+'bg-surface-muted text-foreground hover:bg-primary/10 hover:text-primary'}>
     {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>

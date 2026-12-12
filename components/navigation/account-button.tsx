@@ -5,7 +5,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {safeAvatar} from '@/lib/permissions/reader-account-contract';
 import {DEFAULT_READER_AVATAR} from '@/lib/public-reader-avatar';
-import { GuestAvatar } from '@/components/icons/public-header-icons';
 import { LogOut, User, LayoutDashboard } from '@/components/icons/solar-icons';
 import { createClient } from '@/lib/db/supabase-client';
 import { localizedPath } from '@/lib/i18n/config';
@@ -48,9 +47,9 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='
         href={localizedPath(locale, '/auth/sign-in')}
         aria-label={dict.nav.signIn}
         title={dict.nav.signIn}
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-transparent text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-deep px-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-85 sm:px-3 sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <GuestAvatar className="h-5 w-5" aria-hidden />
+        {locale==='es'?'Entrar':'Sign in'}
       </Link>
     );
   }
