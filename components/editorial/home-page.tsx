@@ -10,6 +10,7 @@ import type {
 
 import type {
   BreakingNewsItem,
+  FrontPageStoryOption,
   HomepagePlacement,
 } from '@/lib/services/front-page';
 
@@ -52,6 +53,8 @@ import {
   PodcastBlock,
 } from './home/PodcastBlock';
 
+import type {HomeStory} from '@/lib/services/home';
+
 interface HomePageProps {
   visibility?:HomeVisibility;
   dict: Dictionary;
@@ -62,6 +65,11 @@ interface HomePageProps {
 
   breakingNews:
     BreakingNewsItem[];
+
+  // Kept optional for the existing newsroom front-page preview caller.
+  latestStories?: FrontPageStoryOption[];
+  worldStories?: FrontPageStoryOption[];
+  acrossTheIslands?: {sanAndres: HomeStory[]; oldProvidence: HomeStory[]; saintCatalina: HomeStory[]};
 
 }
 
