@@ -30,7 +30,8 @@ export default async function CategoryPage(props: PageProps) {
   if (!isLocale(params.locale)) notFound();
   const locale = params.locale as Locale;
   const dict = getDictionary(locale);
-  const page = parseInt(searchParams.page ?? '1', 10) || 1;
+  const requestedPage = Number(searchParams.page ?? '1');
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const result = await getPublishedStoriesByCategory(params.slug, page, 12);
 
@@ -44,15 +45,17 @@ export default async function CategoryPage(props: PageProps) {
 
   const categoryName = categoryLabel(result.category, locale);
 
+  const description = locale === 'es' ? result.category.descriptionEs : result.category.descriptionEn;
+
   return (
     <div className="bg-white">
       {/* Section header */}
-      <section className="border-b-2 border-deep">
-        <div className="container-wide py-8">
-          <h1 className="font-headline text-3xl font-bold text-deep sm:text-4xl">{categoryName}</h1>
-          {result.category.descriptionEn && (
+      <section className="border-b border-border">
+        <div className="container-wide py-6 lg:py-8">
+          <h1 className="font-headline text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">{categoryName}</h1>
+          {description && (
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              {locale === 'es' ? result.category.descriptionEs : result.category.descriptionEn}
+              {description}
             </p>
           )}
         </div>
@@ -68,11 +71,11 @@ export default async function CategoryPage(props: PageProps) {
         ) : (
           <>
             {page === 1 && result.items[0] && (
-              <div className="mb-8 border-b border-border pb-8">
+              <div className="mb-8 border-b border-border pb-8 lg:mb-10 lg:pb-10">
                 <StoryCard story={result.items[0]} locale={locale} dict={dict} variant="lead" />
               </div>
             )}
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {(page === 1 ? result.items.slice(1) : result.items).map((story) => (
                 <StoryCard key={story.id} story={story} locale={locale} dict={dict} />
               ))}
