@@ -344,7 +344,8 @@ export function LeadNewsGrid({
         <div
           className="
             grid
-            gap-7
+            gap-6
+            lg:grid-cols-2
             xl:grid-cols-[minmax(230px,0.75fr)_minmax(0,1.55fr)_minmax(260px,0.72fr)]
           "
         >
