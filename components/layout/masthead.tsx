@@ -39,7 +39,7 @@ export function Masthead({
       "
       aria-label={BRAND_NAME}
     >
-      {publicHeader ? <span className="whitespace-nowrap text-[17px] font-black uppercase leading-none tracking-[-0.055em] text-black sm:text-[30px] lg:text-[42px]" style={{fontFamily:"var(--font-masthead), sans-serif"}}>CLEAR TALKS</span> : <Image
+      {publicHeader ? <><Image src="/images/CT-Masthead-Mark.webp" alt="" width={180} height={58} unoptimized priority className="h-3 w-auto shrink-0 object-contain sm:h-5 lg:h-6"/><span className="whitespace-nowrap text-[17px] ml-1.5 font-bold uppercase leading-none tracking-[-0.025em] sm:ml-2 text-black sm:text-[30px] lg:text-[42px]" style={{fontFamily:"var(--font-masthead), serif"}}>CLEAR TALKS</span></> : <Image
         src={BRAND_LOGO} unoptimized
         alt={BRAND_NAME}
         width={BRAND_LOGO_WIDTH} height={BRAND_LOGO_HEIGHT}

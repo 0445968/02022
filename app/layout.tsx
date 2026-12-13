@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { defaultLocale, isLocale, LOCALE_HEADER } from '@/lib/i18n/config';
 
 import {
-  Archivo,
+  Gupter,
   Figtree,
   IBM_Plex_Sans,
   Inter,
@@ -13,7 +13,7 @@ import {
 
 import './globals.css';
 
-const mastheadFont = Archivo({subsets:['latin'],variable:'--font-masthead',display:'swap'});
+const mastheadFont = Gupter({subsets:['latin'],weight:'700',variable:'--font-masthead',display:'swap'});
 
 const headlineFont = Figtree({
   subsets: ['latin'],

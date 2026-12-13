@@ -71,7 +71,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
               {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>
             </button></div>}
           </div>
-          <div className="flex max-w-[112px] items-center justify-center justify-self-center sm:max-w-none">
+          <div className="flex max-w-[140px] items-center justify-center justify-self-center sm:max-w-none">
             <Masthead locale={locale} compact publicHeader/>
           </div>
           <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-1.5">
