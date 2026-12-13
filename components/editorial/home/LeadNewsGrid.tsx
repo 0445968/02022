@@ -104,6 +104,8 @@ interface BuildLeadNewsGridPlanInput {
 
   excludedStoryIds?:
     Iterable<string>;
+  fallbackStories?: FrontPageStoryOption[];
+  reservedStoryIds?: Iterable<string>;
 }
 
 /* ========================================================= */
