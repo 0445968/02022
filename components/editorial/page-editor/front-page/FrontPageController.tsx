@@ -354,19 +354,19 @@ export const FrontPageController =
       const visibilityRef=useRef<HomeVisibility|null>(versioned?.visibility??null);
       const mutationLock=useRef(false);
       const setMutationLocked=useCallback((locked:boolean)=>{mutationLock.current=locked;},[]);
-      const toggleSection=useCallback((key:HomeSection,visible:boolean)=>{if(!visibilityRef.current||mutationLock.current)return;const next={...visibilityRef.current,[key]:visible};visibilityRef.current=next;setVisibility(next);},[]);
+      const toggleSection=useCallback((key:HomeSection,visible:boolean)=>{if(!visibilityRef.current||mutationLock.current)return;setSuccessMessage(null);const next={...visibilityRef.current,[key]:visible};visibilityRef.current=next;setVisibility(next);},[]);
       const versionRef=useRef(versioned?.revision??null);
       const uncertain=useRef(false);
       const versionCommand=useCallback(async(action:LayoutCommand['action'],copy:HomepageLayoutSelection[]|null,restoreRevision:number|null)=>{
        if(versionRef.current===null||uncertain.current)throw Error('Reload before changing the layout.');
        const expectedRevision=versionRef.current;
        try{
-        const response=await fetch('/api/front-page/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,expectedRevision,selections:copy,restoreRevision,...(visibilityRef.current&&(action==='save'||action==='publish')?{visibility:visibilityRef.current}:{})})});
-        if(!response.ok)throw Error('Layout changed or is unavailable. Reload before retrying.');
+        const response=await fetch('/api/front-page/history',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},body:JSON.stringify({action,expectedRevision,selections:copy,restoreRevision,...(visibilityRef.current&&(action==='save'||action==='publish')?{visibility:visibilityRef.current}:{})})});
+        if(!response.ok){const failure=await response.json().catch(()=>null);throw Error(`${failure?.error??'Layout save failed'} (${response.status}). Reload before retrying.`);}
         const state=parseVersionedLayout(await response.json());
         if(state.revision!==expectedRevision+1)throw Error('Unexpected layout revision.');
         versionRef.current=state.revision;window.dispatchEvent(new Event('ct-review-layout-saved'));setLastSavedAt(state.updatedAt);if(state.visibility&&(action==='revert'||action==='restore'||action==='publish')){visibilityRef.current=state.visibility;setVisibility(state.visibility);}if(state.publishedVisibility&&action==='publish')setPublishedVisibility(state.publishedVisibility);return state;
-       }catch(e){uncertain.current=true;throw e;}
+       }catch(e){uncertain.current=true;if(e instanceof Error&&['TimeoutError','AbortError'].includes(e.name))throw Error('Layout save timed out. Reload to verify whether the change was saved before retrying.');throw e;}
       },[]);
       const autosaveTail=useRef<Promise<unknown>>(Promise.resolve());
       const initialAutosave =
@@ -675,7 +675,7 @@ export const FrontPageController =
 
             hasChanges,
 
-            busy:busy||saveStatus==='saving',
+            busy,
           });
         },
         [
@@ -726,7 +726,7 @@ export const FrontPageController =
                       }
                     ),
 
-                  signal,
+                  signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000),
                 }
               );
 
@@ -1282,7 +1282,7 @@ export const FrontPageController =
             )}
 
             <DraftPlacementOverview locale={locale} selections={selections} visibility={visibility??null} getStory={getStory}/>
-            {visibility&&<section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><h2 className="text-sm font-semibold text-deep">{locale==='es'?'Visibilidad de secciones':'Section visibility'}</h2><p className="mt-1 text-xs text-muted-foreground">{locale==='es'?'Los cambios se guardan como borrador. Las historias se conservan al ocultar una sección. La cuadrícula principal siempre está visible.':'Changes are saved as a draft. Hidden sections retain their selections. The lead grid always remains visible.'}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{HOME_SECTIONS.map(([key,en,es])=><label key={key} className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"><span>{locale==='es'?es:en}{publishedVisibility&&publishedVisibility[key]!==visibility[key]&&<span className="ml-1 text-xs text-primary">{locale==='es'?'Sin publicar':'Unpublished'}</span>}</span><input type="checkbox" checked={visibility[key]} disabled={busy} onChange={e=>toggleSection(key,e.target.checked)}/></label>)}</div></section>}
+            {visibility&&<section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><h2 className="text-sm font-semibold text-deep">{locale==='es'?'Visibilidad de secciones':'Section visibility'}</h2><p className="mt-1 text-xs text-muted-foreground">{locale==='es'?'Los cambios se guardan como borrador. Seleccione Publicar todo para aplicarlos a la portada. Las historias se conservan al ocultar una sección. La cuadrícula principal siempre está visible.':'Changes are saved as a draft. Choose Publish All to apply them to the public homepage. Hidden sections retain their selections. The lead grid always remains visible.'}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{HOME_SECTIONS.map(([key,en,es])=><label key={key} className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"><span>{locale==='es'?es:en}{publishedVisibility&&publishedVisibility[key]!==visibility[key]&&<span className="ml-1 text-xs text-primary">{locale==='es'?'Sin publicar':'Unpublished'}</span>}</span><input type="checkbox" checked={visibility[key]} disabled={busy} onChange={e=>toggleSection(key,e.target.checked)}/></label>)}</div></section>}
             <FrontPageWorkspace
               locale={
                 locale

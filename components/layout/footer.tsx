@@ -1,5 +1,5 @@
-import Image from 'next/image';
-import {BRAND_NAME,BRAND_LOGO,BRAND_LOGO_WIDTH,BRAND_LOGO_HEIGHT} from '@/lib/brand';
+import {Masthead} from '@/components/layout/masthead';
+import {BRAND_NAME} from '@/lib/brand';
 import Link from 'next/link';
 import { localizedPath } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -28,23 +28,23 @@ export function Footer({ dict, locale }: FooterProps) {
   ];
 
   return (
-    <footer className="mt-auto border-t-4 border-deep bg-white">
+    <footer className="mt-auto bg-black text-white">
       <div className="container-wide py-10">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,1fr))] lg:gap-x-10 xl:gap-x-14">
           {/* Brand */}
-          <div className="col-span-2 lg:col-span-1">
-            <Link href={localizedPath(locale,'/')} aria-label={BRAND_NAME} className="inline-flex focus-visible:ring-2 focus-visible:ring-ring"><Image src={BRAND_LOGO} alt={BRAND_NAME} width={BRAND_LOGO_WIDTH} height={BRAND_LOGO_HEIGHT} unoptimized className="h-14 w-auto max-w-full object-contain"/></Link>
-            <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1 lg:pr-8 xl:pr-16">
+            <Masthead locale={locale} publicHeader dark/>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/65">
               {dict.footer.aboutDesc}
             </p>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-primary">
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#7CB4FF]">
               {dict.footer.raizalVoice}
             </p>
           </div>
 
           {/* Sections */}
           <div>
-            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-deep">
+            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white">
               {dict.footer.sections}
             </h2>
             <ul className="mt-3 space-y-2">
@@ -52,7 +52,7 @@ export function Footer({ dict, locale }: FooterProps) {
                 <li key={s.href}>
                   <Link
                     href={s.href}
-                    className="text-sm text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+                    className="text-sm text-white/85 transition-colors hover:text-[#7CB4FF] focus-visible:outline-none focus-visible:underline"
                   >
                     {s.label}
                   </Link>
@@ -63,13 +63,13 @@ export function Footer({ dict, locale }: FooterProps) {
 
           {/* Topics */}
           <div>
-            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-deep">
+            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white">
               {dict.nav.news}
             </h2>
             <ul className="mt-3 space-y-2">
               {topics.map((t) => (
                 <li key={t}>
-                  <span className="text-sm text-muted-foreground">{t}</span>
+                  <span className="text-sm text-white/65">{t}</span>
                 </li>
               ))}
             </ul>
@@ -77,13 +77,13 @@ export function Footer({ dict, locale }: FooterProps) {
 
           {/* Editorial */}
           <div>
-            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-deep">
+            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white">
               {dict.footer.editorial}
             </h2>
             <ul className="mt-3 space-y-2">
               {editorial.map((t) => (
                 <li key={t}>
-                  <span className="text-sm text-muted-foreground">{t}</span>
+                  <span className="text-sm text-white/65">{t}</span>
                 </li>
               ))}
             </ul>
@@ -91,21 +91,21 @@ export function Footer({ dict, locale }: FooterProps) {
 
           {/* Contact / legal */}
           <div>
-            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-deep">
+            <h2 className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white">
               {dict.footer.contact}
             </h2>
             <ul className="mt-3 space-y-2">
-              <li><span className="text-sm text-muted-foreground">{dict.footer.privacy}</span></li>
-              <li><span className="text-sm text-muted-foreground">{dict.footer.terms}</span></li>
+              <li><span className="text-sm text-white/65">{dict.footer.privacy}</span></li>
+              <li><span className="text-sm text-white/65">{dict.footer.terms}</span></li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 sm:flex-row sm:items-center">
-          <p className="text-xs text-muted-foreground">
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/20 pt-6 sm:flex-row sm:items-center">
+          <p className="text-xs text-white/65">
             © {new Date().getFullYear()} {BRAND_NAME}. {dict.footer.rights} · <a href="/credits/solar-icons.txt" className="hover:underline">{locale==='es'?'Iconos: 480 Design':'Icons: 480 Design'}</a>
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-white/65">
             San Andrés · Old Providence · Saint Catalina
           </p>
         </div>
