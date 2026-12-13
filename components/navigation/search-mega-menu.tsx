@@ -461,11 +461,11 @@ export function SearchMegaMenu({
                   items-center
                   gap-2
                   min-h-8
-                  rounded-[14px]
+                  rounded-[8px]
                   bg-[#0567F3]
                   shadow-[2px_2px_0_#000]
                   px-4
-                  py-1
+                  py-[5px]
                   text-[13px]
                   font-semibold
                   text-white
