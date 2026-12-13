@@ -68,7 +68,7 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='
         onClick={()=>setOpen(value=>!value)}
         aria-label={dict.nav.account}
       >
-        <Image src={avatar} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full object-cover ring-2 ring-[#0567F3] ring-offset-0"/>
+        <Image src={avatar} alt="" width={32} height={32} unoptimized className="h-8 w-8 rounded-full object-cover ring-[3px] ring-[#4795FF] ring-offset-0"/>
       </button>
 
       <div id={panelId} hidden={!open} className={"absolute right-0 z-50 w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-white shadow-lg "+(placement==='above'?'bottom-full mb-1':'top-full mt-1')}>
