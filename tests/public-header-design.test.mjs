@@ -67,7 +67,7 @@ test('search and More share a subtle bottom shadow and dark blurred backdrop',()
 
 test('public wordmark uses uploaded mark with Reem Kufi Ink type',()=>{const m=read('components/layout/masthead.tsx');assert.match(m,/CT-Masthead-Blue-Mark.png/);assert.match(m,/CLEAR TALKS NEWS/);assert.match(read('app/layout.tsx'),/Reem_Kufi_Ink\(/);});
 
-test('full-width masthead divider and matching command submit button',()=>{const h=read('components/layout/header.tsx'),a=read('components/navigation/account-button.tsx');assert.match(h,/!compact&&<div[^>]*data-masthead-divider/);assert.ok(h.includes('hidden w-full border-t border-border lg:block'));assert.ok(!h.includes('bg-[#0567F3]'));assert.ok(read('components/navigation/search-mega-menu.tsx').includes('bg-[#0567F3]'));assert.ok(a.includes('rounded-[7px] bg-[#0008D5]'));});
+test('full-width masthead divider and matching command submit button',()=>{const h=read('components/layout/header.tsx'),a=read('components/navigation/account-button.tsx');assert.match(h,/!compact&&<div[^>]*data-masthead-divider/);assert.ok(h.includes('hidden w-full border-t border-black/[0.06] lg:block'));assert.ok(!h.includes('bg-[#0567F3]'));assert.ok(read('components/navigation/search-mega-menu.tsx').includes('bg-[#0567F3]'));assert.ok(a.includes('rounded-[7px] bg-[#0008D5]'));});
 
 test('guest sign-in has a crisp black shadow and increased vertical padding',()=>{const a=read('components/navigation/account-button.tsx');const guest=a.slice(a.indexOf('if (!user)'),a.indexOf('const ownAvatar'));assert.ok(guest.includes('shadow-[2px_2px_0_#000]'));assert.ok(guest.includes('py-[5px]'));});
 
@@ -83,4 +83,6 @@ test('front page columns and top stories typography have additional breathing ro
 
 test('front page podcast has speech bubble silhouette and top story headlines match supporting headlines',()=>{const top=read('components/editorial/home/TopStoriesColumn.tsx'),p=read('components/editorial/home/HighlightsColumn.tsx');assert.match(top,/text-\[15px\]\s+font-medium/);assert.ok(p.includes('drop-shadow-[3px_3px_0_#000]'));assert.ok(p.includes('bg-primary/10'));assert.ok(p.includes('viewBox="0 0 52 30"'));});
 
-test('homepage article previews share crisp black shadows',()=>{for(const p of ['components/editorial/home/LeadNewsGridShared.tsx','components/editorial/home-page.tsx','components/editorial/home/AcrossTheIslands.tsx'])assert.ok(read(p).includes('shadow-[2px_2px_0_#000]'));});
+test('homepage article previews have no experimental shadows',()=>{for(const p of ['components/editorial/home/LeadNewsGridShared.tsx','components/editorial/home-page.tsx','components/editorial/home/AcrossTheIslands.tsx'])assert.ok(!read(p).includes('shadow-[2px_2px_0_#000]'));});
+
+test('compact lead story and subtle grid backdrop',()=>{const lead=read('components/editorial/home/LeadStoryColumn.tsx'),grid=read('components/editorial/home/LeadNewsGrid.tsx');assert.ok(!lead.includes('getCategory'));assert.ok(lead.includes('aspect-[2/1]'));assert.ok(lead.includes('xl:text-[30px]'));assert.ok(grid.includes('maskImage'));assert.ok(grid.includes('rgba(5,103,243,0.055)'));});

@@ -5,7 +5,6 @@ import type {
 } from '@/types';
 
 import {
-  getCategory,
   getArticleHref,
   getStory,
   StoryImage,
@@ -75,23 +74,22 @@ function MainStory({
           source={source}
           priority
           className="
-            aspect-[16/9]
+            aspect-[2/1]
             w-full
           "
         />
 
-        {getCategory(locale, source) && <p className="mt-3 text-xs font-semibold text-primary">{getCategory(locale, source)}</p>}
         <h1
           className="
           mt-2
           font-headline
-          text-3xl
+          text-2xl
           font-bold
-          leading-[1.09]
+          leading-[1.12]
           tracking-[-0.03em]
           text-black
-          sm:text-4xl
-          xl:text-[2.35rem]
+          sm:text-[30px]
+          xl:text-[30px]
           group-hover:text-primary
           transition-colors
         "

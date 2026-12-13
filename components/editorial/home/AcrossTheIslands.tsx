@@ -92,7 +92,6 @@ function StoryImage({
         w-full
         overflow-hidden
         rounded-md
-        shadow-[2px_2px_0_#000]
         bg-surface-subtle
       "
     >

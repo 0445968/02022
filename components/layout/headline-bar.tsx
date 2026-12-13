@@ -52,7 +52,7 @@ export function HeadlineBar({
       className="
         relative
         bg-white
-        shadow-[0_8px_18px_rgba(15,23,42,0.08)]
+        shadow-[0_4px_12px_rgba(15,23,42,0.04)]
       "
     >
       <div
@@ -104,7 +104,7 @@ export function HeadlineBar({
                         mx-4
                         h-4
                         w-px
-                        bg-border
+                        bg-black/[0.08]
                       "
                       aria-hidden
                     />
