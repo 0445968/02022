@@ -8,6 +8,9 @@ import {
 } from '@/components/icons/solar-icons';
 
 import Link from 'next/link';
+import {CommandNavigation} from './desktop-nav';
+import {CommandFooter} from '@/components/layout/footer';
+import type {Dictionary} from '@/lib/i18n/dictionaries';
 
 import {
   useEffect,
@@ -29,6 +32,7 @@ import type {
 
 interface SearchMegaMenuProps {
   open: boolean;
+  dict: Dictionary;
   locale: Locale;
   onClose: () => void;
 }
@@ -123,6 +127,7 @@ const BROWSE_LINKS = [
 
 export function SearchMegaMenu({
   open,
+  dict,
   locale,
   onClose,
 }: SearchMegaMenuProps) {
@@ -348,7 +353,7 @@ export function SearchMegaMenu({
     <div
       id="public-search-panel"
       role="region"
-      aria-label={locale==='es'?'Buscar noticias':'Search news'}
+      aria-label={locale==='es'?'Buscar y explorar':'Search and explore'}
       className="
         absolute
         left-0
@@ -948,6 +953,7 @@ export function SearchMegaMenu({
             </div>
           )}
 
+          <CommandNavigation dict={dict} locale={locale} onClose={onClose}/>
           {/* View all */}
           <div
             className="
@@ -990,6 +996,7 @@ export function SearchMegaMenu({
               />
             </Link>
           </div>
+        <CommandFooter dict={dict} locale={locale}/>
         </div>
       </div>
     </div>

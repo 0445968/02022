@@ -1794,3 +1794,11 @@ export async function getFrontPage(): Promise<
     breakingNews,
   };
 }
+
+/** Cookie-free, explicitly public and locale-matched candidates for unfilled top-story positions. */
+export async function getPublicTopStoryFallback(locale:'en'|'es'):Promise<FrontPageStoryOption[]>{
+ const db=createDataClient() as unknown as SupabaseClient;
+ const {data,error}=await db.from('stories').select('id,slug,headline,short_title,language,published_at,primary_category:categories!stories_primary_category_id_fkey(id,slug,name_en,name_es)').eq('status','published').eq('access_level','public').eq('language',locale).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(60);
+ if(error)return [];
+ return ((data??[]) as unknown as RawStory[]).map(mapStory);
+}

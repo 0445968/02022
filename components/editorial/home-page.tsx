@@ -344,6 +344,7 @@ export function HomePage({
   placements,
   breakingNews,
   visibility=defaultHomeVisibility(),
+  latestStories=[],
 }: HomePageProps) {
   const uniqueBreakingNews =
     (visibility.breaking_news?breakingNews:[]).filter(
@@ -468,6 +469,8 @@ export function HomePage({
 
         excludedStoryIds:
           breakingStoryIds,
+        fallbackStories:latestStories,
+        reservedStoryIds:placements.filter(p=>p.slot!=='secondary').map(p=>p.story.id),
       }
     );
 

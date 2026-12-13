@@ -113,3 +113,7 @@ export function Footer({ dict, locale }: FooterProps) {
     </footer>
   );
 }
+
+// Shared compact footer for the public command panel. Social destinations and legal
+// policies are not configured yet; do not invent external links or policy routes.
+export function CommandFooter({dict,locale}:FooterProps){return <div className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-3"><span className="font-semibold">{locale==='es'?'Redes sociales':'Social media'}</span><span>Facebook</span><span>Instagram</span><span>YouTube</span><span>X</span></div><div className="flex flex-wrap gap-3"><span>{dict.footer.privacy}</span><span>{dict.footer.terms}</span><a href="/credits/solar-icons.txt" className="hover:underline">{locale==='es'?'Créditos':'Credits'}</a></div></div><p className="mt-4">© {new Date().getFullYear()} {BRAND_NAME}. {dict.footer.rights}</p></div>;}

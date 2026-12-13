@@ -24,7 +24,7 @@ interface HeaderProps {
 
 export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   const pathname=usePathname();
-  const [panel,setPanel]=useState<{kind:'search'|'more';path:string}|null>(null);
+  const [panel,setPanel]=useState<{path:string}|null>(null);
   const [mobileOpen,setMobileOpen]=useState(false);
   const [compact,setCompact]=useState(false);
   const compactMore=useRef<HTMLButtonElement>(null);
@@ -36,15 +36,17 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   },[]);
   const searchTrigger=useRef<HTMLButtonElement>(null);
   const headerRef=useRef<HTMLElement>(null);
-  const activePanel=panel?.path===pathname?panel.kind:null;
-  const searchOpen=activePanel==='search';
-  const moreOpen=activePanel==='more';
+  const activePanel=panel?.path===pathname;
+  const searchOpen=activePanel;
+  const moreOpen=activePanel;
+  const opener=useRef<HTMLElement|null>(null);
+  const togglePanel=()=>{if(activePanel){setPanel(null);return;}opener.current=document.activeElement as HTMLElement;setPanel({path:pathname});};
   const compactTopics=[{key:'politics',label:dict.nav.politics,href:'/category/politics'},{key:'sports',label:dict.nav.sports,href:'/category/sports'},{key:'world',label:dict.nav.world,href:'/category/world'},{key:'local',label:locale==='es'?'Local':'Local',href:'/category/community'}];
-  const closeSearch=useCallback(()=>{setPanel(null);searchTrigger.current?.focus({preventScroll:true});},[]);
+  const closeSearch=useCallback(()=>{setPanel(null);opener.current?.focus({preventScroll:true});},[]);
   const closeMore=useCallback(()=>{setPanel(null);},[]);
   useEffect(()=>{
     const mq=window.matchMedia('(min-width: 1024px)');
-    const changed=()=>{if(mq.matches)setMobileOpen(false);else setPanel(current=>current?.kind==='more'?null:current);};
+    const changed=()=>{if(mq.matches)setMobileOpen(false);};
     mq.addEventListener('change',changed);
     return()=>mq.removeEventListener('change',changed);
   },[]);
@@ -57,17 +59,17 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
 
   return (
     <>
-      {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/40 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();(compact?compactMore.current:document.getElementById('public-more-trigger'))?.focus({preventScroll:true});}}}/>}
+      {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/40 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={closeSearch}/>}
       <header ref={headerRef} className="sticky top-0 z-40 bg-white">
         <div className="container-wide grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 lg:h-[76px] lg:gap-3">
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
             <button id="public-mobile-menu-trigger" type="button" aria-expanded={mobileOpen} aria-haspopup="dialog" aria-controls={mobileOpen?'public-mobile-navigation':undefined} onClick={()=>{setPanel(null);setMobileOpen(true);}} aria-label={dict.nav.menu} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
               <Menu className="h-5 w-5" aria-hidden/>
             </button>
-            <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={togglePanel} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ListSearch className="h-7 w-7" aria-hidden/>
             </button>
-            {compact&&<div className="hidden min-w-0 items-center gap-1 lg:flex" data-compact-topics>{compactTopics.map((topic,index)=><Link key={topic.key} href={localizedPath(locale,topic.href)} onClick={()=>setPanel(null)} className={(index===3?'hidden 2xl:inline-flex ':index===2?'hidden xl:inline-flex ':'inline-flex ')+'min-h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'}>{topic.label}</Link>)}<button ref={compactMore} id="public-compact-more-trigger" type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} className="hidden min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
+            {compact&&<div className="hidden min-w-0 items-center gap-1 lg:flex" data-compact-topics>{compactTopics.map((topic,index)=><Link key={topic.key} href={localizedPath(locale,topic.href)} onClick={()=>setPanel(null)} className={(index===3?'hidden 2xl:inline-flex ':index===2?'hidden xl:inline-flex ':'inline-flex ')+'min-h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'}>{topic.label}</Link>)}<button ref={compactMore} id="public-compact-more-trigger" type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-search-panel':undefined} onClick={togglePanel} className="hidden min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
               {dict.nav.more}<ChevronDown className={'h-3.5 w-3.5 transition-transform '+(moreOpen?'rotate-180':'')} aria-hidden/>
             </button></div>}
           </div>
@@ -85,10 +87,10 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
         </div>
         {!compact&&<div aria-hidden="true" data-masthead-divider className="hidden ct-content-rule lg:block"/>}
         <div className="hidden lg:block">
-          <DesktopNav dict={dict} locale={locale} inline collapsed={compact} moreOpen={moreOpen} onToggleMore={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} onCloseMore={closeMore}/>
+          <DesktopNav dict={dict} locale={locale} inline collapsed={compact} moreOpen={moreOpen} onToggleMore={togglePanel} onCloseMore={closeMore}/>
         </div>
         <div aria-hidden="true" className="ct-content-rule"/>
-        <SearchMegaMenu open={searchOpen} locale={locale} onClose={closeSearch}/>
+        <SearchMegaMenu open={searchOpen} dict={dict} locale={locale} onClose={closeSearch}/>
       </header>
       <MobileNav canOpenNewsroom={canOpenNewsroom} open={mobileOpen} onClose={()=>setMobileOpen(false)} dict={dict} locale={locale} user={user}/>
     </>

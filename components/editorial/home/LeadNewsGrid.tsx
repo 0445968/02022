@@ -120,6 +120,8 @@ export function buildLeadNewsGridPlan({
   highlight = null,
   world = [],
   excludedStoryIds = [],
+  fallbackStories = [],
+  reservedStoryIds = [],
 }: BuildLeadNewsGridPlanInput): LeadNewsGridPlan {
   const usedStoryIds =
     new Set<string>(
@@ -181,6 +183,8 @@ export function buildLeadNewsGridPlan({
       2,
       3,
       4,
+      5,
+      6,
     ].map(
       (position) =>
         claim(
@@ -249,11 +253,16 @@ export function buildLeadNewsGridPlan({
           null
       );
 
+  const reserved=new Set(reservedStoryIds);
+  const topList=moreTopText.filter((source):source is StorySource=>source!==null).slice(0,5);
+  // Only claim the displayed curated stories; release unused slots for fallback.
+  for(const source of moreTopText.filter((source):source is StorySource=>source!==null).slice(5))usedStoryIds.delete(getStory(source).id);
+  for(const source of fallbackStories){if(topList.length>=5)break;if(reserved.has(source.id))continue;const item=claim(source);if(item)topList.push(item);}
   return {
     mainStory,
 
     moreTopFeature,
-    moreTopText,
+    moreTopText:topList,
 
     featuredSupport,
 

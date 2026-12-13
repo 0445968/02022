@@ -12,6 +12,7 @@ import {
 import {
   getPublicBreakingNews,
   getPublicHomepageSlots,
+  getPublicTopStoryFallback,
 } from '@/lib/services/front-page';
 
 import type {
@@ -36,12 +37,14 @@ export default async function Page(props: PageProps) {
     placements,
     breakingNews,
     visibility,
+    fallbackStories,
   ] = await Promise.all([
     getPublicHomepageSlots(locale),
 
     getPublicBreakingNews(),
 
     readPublicHomepageVisibility(),
+    getPublicTopStoryFallback(locale),
   ]);
 
   return (
@@ -49,6 +52,7 @@ export default async function Page(props: PageProps) {
     <HomePage
       dict={dict}
       visibility={visibility}
+      latestStories={fallbackStories}
       locale={locale}
       placements={
         placements
