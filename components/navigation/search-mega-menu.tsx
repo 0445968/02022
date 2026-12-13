@@ -463,6 +463,7 @@ export function SearchMegaMenu({
                   min-h-8
                   rounded-[14px]
                   bg-[#0567F3]
+                  shadow-[2px_2px_0_#000]
                   px-4
                   py-1
                   text-[13px]
