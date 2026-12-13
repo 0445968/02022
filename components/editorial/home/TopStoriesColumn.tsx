@@ -130,7 +130,7 @@ function MoreTopStory({
             line-clamp-3
             font-headline
             text-[15px]
-            font-normal
+            font-medium
             leading-[1.22]
             tracking-[-0.012em]
             text-black

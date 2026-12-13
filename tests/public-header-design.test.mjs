@@ -81,4 +81,6 @@ test('front page lead columns have no vertical rules and More Top Stories spans 
 
 test('front page columns and top stories typography have additional breathing room',()=>{const grid=read('components/editorial/home/LeadNewsGrid.tsx'),top=read('components/editorial/home/TopStoriesColumn.tsx');assert.ok(grid.includes('xl:gap-x-10'));assert.ok(top.includes('mt-8'));assert.ok(top.includes('mb-1 text-[11px]'));assert.ok(top.includes('text-[15px]'));});
 
-test('front page podcast has speech bubble silhouette and top story headlines use regular weight',()=>{const top=read('components/editorial/home/TopStoriesColumn.tsx'),p=read('components/editorial/home/HighlightsColumn.tsx');assert.match(top,/text-\[15px\]\s+font-normal/);assert.ok(p.includes('drop-shadow-[3px_3px_0_#000]'));assert.ok(p.includes('bg-primary/10'));assert.ok(p.includes('viewBox="0 0 52 30"'));});
+test('front page podcast has speech bubble silhouette and top story headlines match supporting headlines',()=>{const top=read('components/editorial/home/TopStoriesColumn.tsx'),p=read('components/editorial/home/HighlightsColumn.tsx');assert.match(top,/text-\[15px\]\s+font-medium/);assert.ok(p.includes('drop-shadow-[3px_3px_0_#000]'));assert.ok(p.includes('bg-primary/10'));assert.ok(p.includes('viewBox="0 0 52 30"'));});
+
+test('homepage article previews share crisp black shadows',()=>{for(const p of ['components/editorial/home/LeadNewsGridShared.tsx','components/editorial/home-page.tsx','components/editorial/home/AcrossTheIslands.tsx'])assert.ok(read(p).includes('shadow-[2px_2px_0_#000]'));});

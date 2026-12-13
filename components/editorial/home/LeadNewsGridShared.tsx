@@ -101,6 +101,7 @@ export function StoryImage({
         relative
         overflow-hidden
         rounded-md
+        shadow-[2px_2px_0_#000]
         bg-surface-subtle
         ${className}
       `}
