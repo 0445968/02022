@@ -36,6 +36,8 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   },[]);
   const searchTrigger=useRef<HTMLButtonElement>(null);
   const headerRef=useRef<HTMLElement>(null);
+  const [headerHeight,setHeaderHeight]=useState(56);
+  useEffect(()=>{const node=headerRef.current;if(!node)return;const update=()=>setHeaderHeight(Math.ceil(node.getBoundingClientRect().height));update();const observer=new ResizeObserver(update);observer.observe(node);return()=>observer.disconnect();},[]);
   const activePanel=panel?.path===pathname;
   const searchOpen=activePanel;
   const moreOpen=activePanel;
@@ -90,7 +92,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
           <DesktopNav dict={dict} locale={locale} inline collapsed={compact} moreOpen={moreOpen} onToggleMore={togglePanel} onCloseMore={closeMore}/>
         </div>
         <div aria-hidden="true" className="ct-content-rule"/>
-        <SearchMegaMenu open={searchOpen} dict={dict} locale={locale} onClose={closeSearch}/>
+        <SearchMegaMenu headerHeight={headerHeight} open={searchOpen} dict={dict} locale={locale} onClose={closeSearch}/>
       </header>
       <MobileNav canOpenNewsroom={canOpenNewsroom} open={mobileOpen} onClose={()=>setMobileOpen(false)} dict={dict} locale={locale} user={user}/>
     </>

@@ -9,7 +9,7 @@ test('centered masthead and unified full width command panel',()=>{
  assert.ok(h.includes('const searchOpen=activePanel'));
  assert.ok(h.includes('const moreOpen=activePanel'));
  assert.ok(h.includes('onClick={togglePanel}'));
- assert.match(h,/SearchMegaMenu open=\{searchOpen\}/);
+ assert.match(h,/SearchMegaMenu[^>]*open=\{searchOpen\}/);
  assert.match(read('components/navigation/search-mega-menu.tsx'),/top-full/);
 });
 test('all primary categories are visible and mega-menu links are grouped',()=>{
@@ -94,3 +94,6 @@ test('More Top Stories uses a blue dash, black uppercase kicker and at most five
 test('lead image without category overlay and one-sided fading separators',()=>{const lead=read('components/editorial/home/LeadStoryColumn.tsx'),grid=read('components/editorial/home/LeadNewsGrid.tsx'),top=read('components/editorial/home/TopStoriesColumn.tsx');assert.ok(!lead.includes('absolute left-3 top-3'));assert.match(lead,/mt-4\s+font-headline/);assert.ok(!grid.includes('ct-home-section'));assert.ok(top.includes('font-black uppercase'));});
 
 test('unified command panel includes navigation and footer; top stories can fill empty slots',()=>{const search=read('components/navigation/search-mega-menu.tsx'),grid=read('components/editorial/home/LeadNewsGrid.tsx');assert.ok(search.includes('<CommandNavigation'));assert.ok(search.includes('<CommandFooter'));assert.ok(grid.includes('fallbackStories'));assert.ok(grid.includes('topList.length>=5'));});
+
+test('command panel has a pinned footer and no redundant browse or bottom results link',()=>{const s=read('components/navigation/search-mega-menu.tsx');assert.ok(!s.includes('BROWSE_LINKS'));assert.ok(!s.includes('View all search results'));assert.ok(s.includes('View all'));assert.ok(s.includes('min-h-0 flex-1 overflow-y-auto'));assert.ok(s.includes('shrink-0 bg-white border-t'));assert.ok(s.includes('window.location.href'));});
+test('live suggestions reuse public media enrichment',()=>{const s=read('lib/services/search.ts');assert.ok(s.slice(s.indexOf('export async function searchPublishedStorySuggestions')).includes('return enrichSearchResults'));});

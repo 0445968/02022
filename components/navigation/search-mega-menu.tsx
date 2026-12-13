@@ -35,6 +35,7 @@ interface SearchMegaMenuProps {
   dict: Dictionary;
   locale: Locale;
   onClose: () => void;
+  headerHeight: number;
 }
 
 interface LiveSearchResult {
@@ -92,44 +93,12 @@ const TRENDING_ES = [
   'Turismo',
 ];
 
-const BROWSE_LINKS = [
-  {
-    labelEn: 'Latest News',
-    labelEs: 'Últimas noticias',
-    href: '/latest',
-  },
-  {
-    labelEn: 'San Andrés',
-    labelEs: 'San Andrés',
-    href: '/san-andres',
-  },
-  {
-    labelEn: 'Old Providence',
-    labelEs: 'Old Providence',
-    href: '/old-providence',
-  },
-  {
-    labelEn: 'Politics',
-    labelEs: 'Política',
-    href: '/category/politics',
-  },
-  {
-    labelEn: 'Environment',
-    labelEs: 'Medio ambiente',
-    href: '/category/environment',
-  },
-  {
-    labelEn: 'World',
-    labelEs: 'Mundo',
-    href: '/category/world',
-  },
-];
-
 export function SearchMegaMenu({
   open,
   dict,
   locale,
   onClose,
+  headerHeight,
 }: SearchMegaMenuProps) {
   const [
     query,
@@ -352,6 +321,7 @@ export function SearchMegaMenu({
   return (
     <div
       id="public-search-panel"
+      style={{height: `calc(100dvh - ${headerHeight}px)`}}
       role="region"
       aria-label={locale==='es'?'Buscar y explorar':'Search and explore'}
       className="
@@ -359,10 +329,9 @@ export function SearchMegaMenu({
         left-0
         right-0
         top-full
-        max-h-[calc(100dvh-3.5rem)]
-        overflow-y-auto
-        overscroll-contain
-        lg:max-h-[calc(100dvh-120px)]
+        flex
+        flex-col
+        overflow-hidden
         z-50
         bg-white
         border-b border-border
@@ -371,6 +340,7 @@ export function SearchMegaMenu({
     >
       <div
         className="
+          min-h-0 flex-1 overflow-y-auto overscroll-contain
           container-wide
           py-3
           sm:py-5
@@ -833,8 +803,7 @@ export function SearchMegaMenu({
                 mt-8
                 grid
                 gap-8
-                md:grid-cols-2
-                lg:gap-14
+                grid-cols-1
               "
             >
               {/* Trending */}
@@ -895,110 +864,14 @@ export function SearchMegaMenu({
                 </div>
               </div>
 
-              {/* Browse */}
-              <div>
-                <p
-                  className="
-                    text-[11px]
-                    font-semibold
-                    uppercase
-                    tracking-[0.15em]
-                    text-muted-foreground
-                  "
-                >
-                  {locale === 'es'
-                    ? 'Explorar'
-                    : 'Browse'}
-                </p>
-
-                <div
-                  className="
-                    mt-4
-                    grid
-                    grid-cols-2
-                    gap-x-6
-                    gap-y-3
-                  "
-                >
-                  {BROWSE_LINKS.map(
-                    (item) => (
-                      <Link
-                        key={
-                          item.href
-                        }
-                        href={localizedPath(
-                          locale,
-                          item.href
-                        )}
-                        onClick={
-                          onClose
-                        }
-                        className="
-                          text-sm
-                          font-semibold
-                          text-foreground
-                          transition-colors
-                          hover:text-primary
-                        "
-                      >
-                        {locale ===
-                          'es'
-                          ? item.labelEs
-                          : item.labelEn}
-                      </Link>
-                    )
-                  )}
-                </div>
-              </div>
             </div>
           )}
 
           <CommandNavigation dict={dict} locale={locale} onClose={onClose}/>
-          {/* View all */}
-          <div
-            className="
-              mt-8
-              flex
-              justify-end
-              border-t
-              border-border
-              pt-5
-            "
-          >
-            <Link
-              href={getSearchHref(
-                query
-              )}
-              onClick={
-                onClose
-              }
-              className="
-                inline-flex
-                items-center
-                gap-2
-                text-sm
-                font-semibold
-                text-primary
-                transition-opacity
-                hover:opacity-70
-              "
-            >
-              {locale === 'es'
-                ? 'Ver todos los resultados'
-                : 'View all search results'}
 
-              <ArrowRight
-                className="
-                  h-4
-                  w-4
-                "
-                aria-hidden
-              />
-            </Link>
-          </div>
-        <CommandFooter dict={dict} locale={locale}/>
         </div>
       </div>
+      <div className="shrink-0 bg-white border-t border-border"><div className="container-wide"><div className="mx-auto max-w-[1180px]"><CommandFooter dict={dict} locale={locale}/></div></div></div>
     </div>
   );
 }
