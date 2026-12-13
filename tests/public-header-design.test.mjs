@@ -43,7 +43,7 @@ test('public header refinements: backdrop, text-only sign-in, consistent pills, 
  assert.match(guest,/bg-\[#0008D5\]/);
  assert.match(guest,/Sign in/);
  assert.doesNotMatch(guest,/<GuestAvatar|<svg|bg-primary/);
- assert.match(read('components/layout/masthead.tsx'),/CLEAR TALKS/);
+ assert.match(read('components/layout/masthead.tsx'),/CLEAR TALKS NEWS/);
 });
 
 test('public controls use newsroom Solar Linear adapter',()=>{
@@ -65,4 +65,4 @@ test('masthead experiment and compact navigation',()=>{const h=read('components/
 
 test('search and More share a subtle bottom shadow and dark blurred backdrop',()=>{const shadow='shadow-[0_3px_8px_-3px_rgba(0,0,0,0.16)]';for(const path of ['components/navigation/desktop-nav.tsx','components/navigation/search-mega-menu.tsx'])assert.ok(read(path).includes(shadow));assert.ok(read('components/layout/header.tsx').includes('bg-black/40 backdrop-blur-sm'));});
 
-test('public wordmark uses uploaded mark with Reem Kufi Ink type',()=>{const m=read('components/layout/masthead.tsx');assert.match(m,/CT-Masthead-Blue-Mark.png/);assert.match(m,/CLEAR TALKS/);assert.match(read('app/layout.tsx'),/Reem_Kufi_Ink\(/);});
+test('public wordmark uses uploaded mark with Reem Kufi Ink type',()=>{const m=read('components/layout/masthead.tsx');assert.match(m,/CT-Masthead-Blue-Mark.png/);assert.match(m,/CLEAR TALKS NEWS/);assert.match(read('app/layout.tsx'),/Reem_Kufi_Ink\(/);});
