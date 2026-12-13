@@ -295,14 +295,18 @@ function LatestPodcast({
   locale: Locale;
 }) {
   return (
-    <div
-      className="
-        rounded-md
-        bg-black
-        p-5
-        text-white
-      "
-    >
+    <div className="relative isolate mb-7 mr-1 drop-shadow-[3px_3px_0_#000]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px] border-2 border-black bg-white">
+        <div className="absolute inset-0 rounded-[5px] bg-primary/10" />
+        <svg viewBox="0 0 52 30" className="absolute -bottom-[27px] right-3 h-[30px] w-[52px] overflow-visible" aria-hidden="true">
+          <path d="M2 0 L42 27 Q48 31 47 23 L44 0 Z" fill="white" />
+          <path d="M2 0 L42 27 Q48 31 47 23 L44 0 Z" fill="hsl(var(--primary) / 0.1)" />
+          <path d="M2 0 L42 27 Q48 31 47 23 L44 0" fill="none" stroke="black" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M2 0 H44" stroke="white" strokeWidth="3" />
+          <path d="M2 0 H44" stroke="hsl(var(--primary) / 0.1)" strokeWidth="3" />
+        </svg>
+      </div>
+      <div className="relative p-5 text-black">
       <div
         className="
           flex
@@ -314,7 +318,7 @@ function LatestPodcast({
           className="
             h-4
             w-4
-            text-white/65
+            text-[#0567F3]
           "
           aria-hidden
         />
@@ -325,7 +329,7 @@ function LatestPodcast({
             font-black
             uppercase
             tracking-[0.12em]
-            text-white/60
+            text-black/70
           "
         >
           {locale === 'es'
@@ -342,7 +346,7 @@ function LatestPodcast({
           font-bold
           leading-[1.1]
           tracking-[-0.02em]
-          text-white
+          text-black
         "
       >
         {locale === 'es'
@@ -355,7 +359,7 @@ function LatestPodcast({
           mt-2
           text-xs
           leading-5
-          text-white/60
+          text-black/70
         "
       >
         Clear Talks with Peter Bent
@@ -373,15 +377,16 @@ function LatestPodcast({
           inline-flex
           items-center
           gap-2
-          rounded-md
-          bg-white
+          rounded-[7px]
+          bg-[#0008D5]
+          shadow-[2px_2px_0_#000]
           px-3.5
           py-2
           text-[10px]
           font-black
           uppercase
           tracking-[0.08em]
-          text-black
+          text-white
           transition-opacity
           hover:opacity-85
         "
@@ -407,6 +412,7 @@ function LatestPodcast({
           aria-hidden
         />
       </Link>
+      </div>
     </div>
   );
 }

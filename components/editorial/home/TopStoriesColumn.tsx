@@ -130,7 +130,7 @@ function MoreTopStory({
             line-clamp-3
             font-headline
             text-[15px]
-            font-semibold
+            font-normal
             leading-[1.22]
             tracking-[-0.012em]
             text-black
@@ -180,10 +180,11 @@ export function TopStoriesColumn({
             mt-8
           "
         >
+          <div className="flex w-full items-center gap-3">
           <div
             className="
-              flex
-              w-full
+              inline-flex
+              shrink-0
               min-h-8
               items-center
               justify-start
@@ -205,6 +206,9 @@ export function TopStoriesColumn({
                 ? 'Más noticias principales'
                 : 'More Top Stories'}
             </h2>
+          </div>
+
+            <span aria-hidden="true" className="h-[3px] min-w-0 flex-1 bg-black" />
           </div>
 
           <div className="mt-2">
