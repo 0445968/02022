@@ -360,9 +360,6 @@ export function LeadNewsGrid({
               xl:col-span-1
               xl:col-start-2
               xl:row-start-1
-              xl:border-r
-              xl:border-border
-              xl:pr-6
             "
           >
             <LeadStoryColumn
@@ -384,9 +381,6 @@ export function LeadNewsGrid({
               min-w-0
               xl:col-start-1
               xl:row-start-1
-              xl:border-r
-              xl:border-border
-              xl:pr-6
             "
           >
             <TopStoriesColumn

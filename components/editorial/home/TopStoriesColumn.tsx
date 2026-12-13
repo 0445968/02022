@@ -178,15 +178,15 @@ export function TopStoriesColumn({
         <section
           className="
             mt-5
-            rounded-[7px]
-            bg-surface-muted
           "
         >
           <div
             className="
-              inline-flex
+              flex
+              w-full
               min-h-8
               items-center
+              justify-center
               rounded-[7px]
               bg-[#0008D5]
               px-4
@@ -207,7 +207,7 @@ export function TopStoriesColumn({
             </h2>
           </div>
 
-          <div className="mt-2 px-4">
+          <div className="mt-2">
             {remainingStories.map(
               (source) => (
                 <MoreTopStory
