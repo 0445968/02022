@@ -66,3 +66,5 @@ test('masthead experiment and compact navigation',()=>{const h=read('components/
 test('search and More share a subtle bottom shadow and dark blurred backdrop',()=>{const shadow='shadow-[0_3px_8px_-3px_rgba(0,0,0,0.16)]';for(const path of ['components/navigation/desktop-nav.tsx','components/navigation/search-mega-menu.tsx'])assert.ok(read(path).includes(shadow));assert.ok(read('components/layout/header.tsx').includes('bg-black/40 backdrop-blur-sm'));});
 
 test('public wordmark uses uploaded mark with Reem Kufi Ink type',()=>{const m=read('components/layout/masthead.tsx');assert.match(m,/CT-Masthead-Blue-Mark.png/);assert.match(m,/CLEAR TALKS NEWS/);assert.match(read('app/layout.tsx'),/Reem_Kufi_Ink\(/);});
+
+test('inset masthead divider and matching brand color buttons',()=>{const h=read('components/layout/header.tsx'),a=read('components/navigation/account-button.tsx');assert.match(h,/!compact&&<div[^>]*data-masthead-divider/);assert.match(h,/mx-3 border-t border-border xl:mx-5/);assert.ok(h.includes('rounded-[14px] bg-[#0567F3]'));assert.ok(a.includes('rounded-[14px] bg-[#0008D5]'));});
