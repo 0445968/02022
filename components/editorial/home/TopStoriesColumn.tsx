@@ -102,10 +102,8 @@ function MoreTopStory({
   return (
     <article
       className="
-        border-b
-        border-black/10
-        last:border-b-0
-      "
+        ct-fade-bottom
+              "
     >
       <Link
         href={
@@ -123,7 +121,7 @@ function MoreTopStory({
           focus-visible:ring-primary
         "
       >
-        {category && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0567F3]">{category}</p>}
+        {category && <p className="ct-category-tag">{category}</p>}
 
         <h3
           className="

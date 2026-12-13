@@ -188,8 +188,7 @@ function EditorsPickStory({
     <article
       className="
         group
-        border-t
-        border-border
+        ct-fade-top
         pt-4
       "
     >
@@ -207,13 +206,7 @@ function EditorsPickStory({
 
       {category && (
         <p
-          className="
-            text-[10px]
-            font-black
-            uppercase
-            tracking-[0.13em]
-            text-breaking
-          "
+          className="ct-category-tag"
         >
           {category}
         </p>
@@ -293,13 +286,7 @@ function FeaturedStory({
               placement
             ) && (
               <p
-                className="
-                  text-[10px]
-                  font-black
-                  uppercase
-                  tracking-[0.13em]
-                  text-breaking
-                "
+                className="ct-category-tag"
               >
                 {getCategoryName(
                   locale,
@@ -723,8 +710,7 @@ export function HomePage({
 
       {visibility.editors_picks&&editorsPicks.some(Boolean)&&<section
         className="
-          border-b
-          border-border
+          ct-home-section
           bg-white
         "
       >
@@ -805,8 +791,7 @@ export function HomePage({
 
       {visibility.featured_content&&latestFeature&&<section
         className="
-          border-b
-          border-border
+          ct-home-section
           bg-white
         "
       >
@@ -860,8 +845,7 @@ export function HomePage({
         0 && (
         <section
           className="
-            border-b
-            border-border
+            ct-home-section
             bg-white
           "
         >
@@ -922,8 +906,7 @@ export function HomePage({
                       }
                       className="
                         group
-                        border-t
-                        border-border
+                        ct-fade-top
                         pt-4
                       "
                     >
@@ -941,13 +924,7 @@ export function HomePage({
 
                       {category && (
                         <p
-                          className="
-                            text-[10px]
-                            font-black
-                            uppercase
-                            tracking-[0.13em]
-                            text-breaking
-                          "
+                          className="ct-category-tag"
                         >
                           {category}
                         </p>

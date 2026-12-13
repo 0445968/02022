@@ -24,8 +24,7 @@ export function RadioBlock({
   return (
     <section
       className="
-        border-b
-        border-border
+        ct-home-section
         bg-black
         text-white
       "

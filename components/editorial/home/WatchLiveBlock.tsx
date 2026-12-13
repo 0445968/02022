@@ -175,13 +175,7 @@ function WatchFeature({
         <div className="pt-4">
           {category && (
             <p
-              className="
-                text-[10px]
-                font-black
-                uppercase
-                tracking-[0.13em]
-                text-breaking
-              "
+              className="ct-category-tag"
             >
               {category}
             </p>
@@ -365,8 +359,7 @@ export function WatchLiveBlock({
   return (
     <section
       className="
-        border-b
-        border-border
+        ct-home-section
         bg-white
       "
     >

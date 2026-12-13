@@ -330,12 +330,10 @@ export function LeadNewsGrid({
   return (
     <section
       className="
-        border-b
-        border-border
-        relative isolate bg-white
+        ct-home-section
+        bg-white
       "
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{backgroundImage:'linear-gradient(to right, rgba(5,103,243,0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(5,103,243,0.055) 1px, transparent 1px)',backgroundSize:'32px 32px',maskImage:'radial-gradient(ellipse at 12% 22%, black, transparent 43%), radial-gradient(ellipse at 76% 12%, black, transparent 35%), radial-gradient(ellipse at 85% 80%, black, transparent 40%), radial-gradient(ellipse at 35% 92%, black, transparent 38%)',WebkitMaskImage:'radial-gradient(ellipse at 12% 22%, black, transparent 43%), radial-gradient(ellipse at 76% 12%, black, transparent 35%), radial-gradient(ellipse at 85% 80%, black, transparent 40%), radial-gradient(ellipse at 35% 92%, black, transparent 38%)'}} />
       <div
         className="
           container-wide

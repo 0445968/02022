@@ -58,7 +58,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
   return (
     <>
       {activePanel&&<button type="button" tabIndex={-1} aria-label={locale==='es'?'Cerrar menú':'Close menu'} data-public-header-backdrop className="fixed inset-0 z-[39] cursor-default bg-black/40 backdrop-blur-sm" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(searchOpen)closeSearch();else{closeMore();(compact?compactMore.current:document.getElementById('public-more-trigger'))?.focus({preventScroll:true});}}}/>}
-      <header ref={headerRef} className="sticky top-0 z-40 border-b border-black/[0.06] bg-white">
+      <header ref={headerRef} className="sticky top-0 z-40 bg-white">
         <div className="container-wide grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 lg:h-[76px] lg:gap-3">
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
             <button id="public-mobile-menu-trigger" type="button" aria-expanded={mobileOpen} aria-haspopup="dialog" aria-controls={mobileOpen?'public-mobile-navigation':undefined} onClick={()=>{setPanel(null);setMobileOpen(true);}} aria-label={dict.nav.menu} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
@@ -83,10 +83,11 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
             <AccountButton canOpenNewsroom={canOpenNewsroom} user={user} dict={dict} locale={locale}/>
           </div>
         </div>
-        {!compact&&<div aria-hidden="true" data-masthead-divider className="hidden w-full border-t border-black/[0.06] lg:block"/>}
+        {!compact&&<div aria-hidden="true" data-masthead-divider className="hidden ct-content-rule lg:block"/>}
         <div className="hidden lg:block">
           <DesktopNav dict={dict} locale={locale} inline collapsed={compact} moreOpen={moreOpen} onToggleMore={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} onCloseMore={closeMore}/>
         </div>
+        <div aria-hidden="true" className="ct-content-rule"/>
         <SearchMegaMenu open={searchOpen} locale={locale} onClose={closeSearch}/>
       </header>
       <MobileNav canOpenNewsroom={canOpenNewsroom} open={mobileOpen} onClose={()=>setMobileOpen(false)} dict={dict} locale={locale} user={user}/>

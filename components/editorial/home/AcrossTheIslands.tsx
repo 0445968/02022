@@ -161,13 +161,7 @@ function IslandLeadStory({
         <div className="pt-3">
           {category && (
             <p
-              className="
-                text-[10px]
-                font-black
-                uppercase
-                tracking-[0.13em]
-                text-breaking
-              "
+              className="ct-category-tag"
             >
               {category}
             </p>
@@ -226,8 +220,7 @@ function IslandTextStory({
   return (
     <article
       className="
-        border-t
-        border-border
+        ct-fade-top
         pt-4
       "
     >
@@ -246,13 +239,7 @@ function IslandTextStory({
       >
         {category && (
           <p
-            className="
-              text-[10px]
-              font-black
-              uppercase
-              tracking-[0.13em]
-              text-breaking
-            "
+            className="ct-category-tag"
           >
             {category}
           </p>
@@ -438,8 +425,7 @@ export function AcrossTheIslands({
   return (
     <section
       className="
-        border-b
-        border-border
+        ct-home-section
         bg-white
       "
     >

@@ -124,8 +124,7 @@ function SupportingHeadline({
   return (
     <article
       className="
-        border-t
-        border-border
+        ct-fade-top
         py-3
       "
     >

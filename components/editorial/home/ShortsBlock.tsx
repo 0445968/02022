@@ -46,8 +46,7 @@ export function ShortsBlock({
   return (
     <section
       className="
-        border-b
-        border-border
+        ct-home-section
         bg-white
       "
     >

@@ -54,8 +54,7 @@ export function PodcastBlock({
   return (
     <section
       className="
-        border-b
-        border-border
+        ct-home-section
         bg-white
       "
     >
@@ -340,8 +339,7 @@ export function PodcastBlock({
 
             <div
               className="
-                divide-y
-                divide-border
+                ct-fade-list
                 border-t
                 border-border
               "

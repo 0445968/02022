@@ -448,11 +448,10 @@ function WorldStory({
   return (
     <article
       className={`
-        border-b
-        border-border
+        ct-fade-bottom
         py-4
         ${isFirst ? 'pt-0' : ''}
-        last:border-b-0
+
       `}
     >
       <Link
@@ -498,14 +497,7 @@ function WorldStory({
 
           {category && (
             <p
-              className="
-                mt-2
-                text-[9px]
-                font-black
-                uppercase
-                tracking-[0.1em]
-                text-muted-foreground
-              "
+              className="mt-2 ct-category-tag"
             >
               {category}
             </p>

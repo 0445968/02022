@@ -111,8 +111,7 @@ export function LatestNewsRail({
   return (
     <section
       className="
-        border-b
-        border-border
+        ct-home-section
         bg-white
       "
     >
@@ -206,8 +205,7 @@ export function LatestNewsRail({
         0 ? (
           <div
             className="
-              divide-y
-              divide-border
+              ct-fade-list
             "
           >
             {latestStories.map(
@@ -292,14 +290,7 @@ export function LatestNewsRail({
                       >
                         {category && (
                           <span
-                            className="
-                              text-right
-                              text-[10px]
-                              font-bold
-                              uppercase
-                              tracking-[0.12em]
-                              text-muted-foreground
-                            "
+                            className="ct-category-tag"
                           >
                             {category}
                           </span>
