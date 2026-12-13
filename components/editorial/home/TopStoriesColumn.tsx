@@ -123,13 +123,13 @@ function MoreTopStory({
           focus-visible:ring-primary
         "
       >
-        {category && <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0567F3]">{category}</p>}
+        {category && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0567F3]">{category}</p>}
 
         <h3
           className="
             line-clamp-3
             font-headline
-            text-[14px]
+            text-[15px]
             font-semibold
             leading-[1.22]
             tracking-[-0.012em]
@@ -177,7 +177,7 @@ export function TopStoriesColumn({
         0 && (
         <section
           className="
-            mt-5
+            mt-8
           "
         >
           <div
@@ -186,9 +186,9 @@ export function TopStoriesColumn({
               w-full
               min-h-8
               items-center
-              justify-center
+              justify-start
               rounded-[7px]
-              bg-[#0008D5]
+              bg-[#0567F3]
               px-4
               py-[5px]
               shadow-[2px_2px_0_#000]
