@@ -30,9 +30,9 @@ export function Footer({ dict, locale }: FooterProps) {
   return (
     <footer className="mt-auto bg-black text-white">
       <div className="container-wide py-10">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,1fr))] lg:gap-x-10 xl:gap-x-14">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,2.7fr)_repeat(4,minmax(0,1fr))] lg:gap-x-10 xl:gap-x-14">
           {/* Brand */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-1 lg:pr-8 xl:pr-16">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1 lg:pr-16 xl:pr-32">
             <Masthead locale={locale} publicHeader dark/>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/65">
               {dict.footer.aboutDesc}
