@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { defaultLocale, isLocale, LOCALE_HEADER } from '@/lib/i18n/config';
 
 import {
+  Reem_Kufi_Ink,
   Figtree,
   IBM_Plex_Sans,
   Inter,
@@ -11,7 +12,7 @@ import {
 } from 'next/font/google';
 
 import './globals.css';
-import './masthead-font.css';
+const mastheadFont = Reem_Kufi_Ink({subsets:['latin'],weight:'400',variable:'--font-masthead',display:'swap'});
 
 
 const headlineFont = Figtree({
@@ -75,7 +76,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className={`${headlineFont.variable} ${subheadlineFont.variable} ${bodyFont.variable} ${interfaceFont.variable} font-body antialiased`}
+        className={`${mastheadFont.variable} ${headlineFont.variable} ${subheadlineFont.variable} ${bodyFont.variable} ${interfaceFont.variable} font-body antialiased`}
       >
         {children}
       </body>
