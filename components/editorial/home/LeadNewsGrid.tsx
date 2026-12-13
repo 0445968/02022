@@ -181,8 +181,6 @@ export function buildLeadNewsGridPlan({
       2,
       3,
       4,
-      5,
-      6,
     ].map(
       (position) =>
         claim(
