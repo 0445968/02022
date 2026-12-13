@@ -64,7 +64,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
             <button id="public-mobile-menu-trigger" type="button" aria-expanded={mobileOpen} aria-haspopup="dialog" aria-controls={mobileOpen?'public-mobile-navigation':undefined} onClick={()=>{setPanel(null);setMobileOpen(true);}} aria-label={dict.nav.menu} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
               <Menu className="h-5 w-5" aria-hidden/>
             </button>
-            <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex min-h-8 h-8 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#0567F3] text-white transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button ref={searchTrigger} type="button" aria-label={locale==='es'?'Buscar':'Search'} aria-expanded={searchOpen} aria-controls={searchOpen?'public-search-panel':undefined} onClick={()=>setPanel(searchOpen?null:{kind:'search',path:pathname})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ListSearch className="h-7 w-7" aria-hidden/>
             </button>
             {compact&&<div className="hidden min-w-0 items-center gap-1 lg:flex" data-compact-topics>{compactTopics.map((topic,index)=><Link key={topic.key} href={localizedPath(locale,topic.href)} onClick={()=>setPanel(null)} className={(index===3?'hidden 2xl:inline-flex ':index===2?'hidden xl:inline-flex ':'inline-flex ')+'min-h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'}>{topic.label}</Link>)}<button ref={compactMore} id="public-compact-more-trigger" type="button" aria-expanded={moreOpen} aria-controls={moreOpen?'public-more-panel':undefined} onClick={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} className="hidden min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-[13px] font-semibold text-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex">
@@ -83,7 +83,7 @@ export function Header({dict,locale,user,canOpenNewsroom}:HeaderProps) {
             <AccountButton canOpenNewsroom={canOpenNewsroom} user={user} dict={dict} locale={locale}/>
           </div>
         </div>
-        {!compact&&<div aria-hidden="true" data-masthead-divider className="container-wide hidden lg:block"><div className="mx-3 border-t border-border xl:mx-5"/></div>}
+        {!compact&&<div aria-hidden="true" data-masthead-divider className="hidden w-full border-t border-border lg:block"/>}
         <div className="hidden lg:block">
           <DesktopNav dict={dict} locale={locale} inline collapsed={compact} moreOpen={moreOpen} onToggleMore={()=>setPanel(moreOpen?null:{kind:'more',path:pathname})} onCloseMore={closeMore}/>
         </div>

@@ -460,15 +460,16 @@ export function SearchMegaMenu({
                   shrink-0
                   items-center
                   gap-2
-                  rounded-lg
-                  bg-deep
+                  min-h-8
+                  rounded-[14px]
+                  bg-[#0567F3]
                   px-4
-                  py-2.5
-                  text-sm
+                  py-1
+                  text-[13px]
                   font-semibold
                   text-white
-                  transition-colors
-                  hover:bg-deep/90
+                  transition-opacity
+                  hover:opacity-85
                   focus-visible:outline-none
                   focus-visible:ring-2
                   focus-visible:ring-ring
