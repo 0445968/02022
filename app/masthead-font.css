@@ -1,0 +1,9 @@
+/* Clarity City Medium, upstream VMware open font (SIL OFL 1.1). */
+@font-face {
+  font-family: 'Clarity City';
+  src: url('https://cdn.jsdelivr.net/gh/vmware-archive/clarity-city@master/Webfonts/WOFF2/ClarityCity-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+:root { --font-masthead: 'Clarity City'; }

@@ -61,8 +61,8 @@ test('scroll collapse preserves access to one shared More panel',()=>{const h=re
 
 test('featured stories headline bar scrolls with document, not sticky masthead',()=>{const bar=read('components/layout/headline-bar.tsx');assert.doesNotMatch(bar,/\bsticky\b|\bfixed\b|top-14|lg:top-/);assert.match(bar,/\brelative\b/);});
 
-test('masthead experiment and compact navigation',()=>{const h=read('components/layout/header.tsx');assert.match(h,/data-compact-topics/);assert.match(h,/key:'politics'/);assert.match(h,/key:'local'/);assert.match(read('app/layout.tsx'),/Gupter\(/);assert.match(read('components/navigation/account-button.tsx'),/min-h-8/);assert.doesNotMatch(read('components/navigation/search-mega-menu.tsx'),/shadow-\[0_18px|Search '\+BRAND_NAME/);});
+test('masthead experiment and compact navigation',()=>{const h=read('components/layout/header.tsx');assert.match(h,/data-compact-topics/);assert.match(h,/key:'politics'/);assert.match(h,/key:'local'/);assert.match(read('app/masthead-font.css'),/Clarity City/);assert.match(read('components/navigation/account-button.tsx'),/min-h-8/);assert.doesNotMatch(read('components/navigation/search-mega-menu.tsx'),/shadow-\[0_18px|Search '\+BRAND_NAME/);});
 
 test('search and More share a subtle bottom shadow and dark blurred backdrop',()=>{const shadow='shadow-[0_3px_8px_-3px_rgba(0,0,0,0.16)]';for(const path of ['components/navigation/desktop-nav.tsx','components/navigation/search-mega-menu.tsx'])assert.ok(read(path).includes(shadow));assert.ok(read('components/layout/header.tsx').includes('bg-black/40 backdrop-blur-sm'));});
 
-test('public wordmark uses uploaded mark with Gupter type',()=>{const m=read('components/layout/masthead.tsx');assert.match(m,/CT-Masthead-Blue-Mark.png/);assert.match(m,/CLEAR TALKS/);assert.match(read('app/layout.tsx'),/Gupter\(/);});
+test('public wordmark uses uploaded mark with Clarity City type',()=>{const m=read('components/layout/masthead.tsx');assert.match(m,/CT-Masthead-Blue-Mark.png/);assert.match(m,/CLEAR TALKS/);assert.match(read('app/masthead-font.css'),/Clarity City/);});

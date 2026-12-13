@@ -4,7 +4,6 @@ import { headers } from 'next/headers';
 import { defaultLocale, isLocale, LOCALE_HEADER } from '@/lib/i18n/config';
 
 import {
-  Gupter,
   Figtree,
   IBM_Plex_Sans,
   Inter,
@@ -12,8 +11,8 @@ import {
 } from 'next/font/google';
 
 import './globals.css';
+import './masthead-font.css';
 
-const mastheadFont = Gupter({subsets:['latin'],weight:'700',variable:'--font-masthead',display:'swap'});
 
 const headlineFont = Figtree({
   subsets: ['latin'],
@@ -76,7 +75,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className={`${mastheadFont.variable} ${headlineFont.variable} ${subheadlineFont.variable} ${bodyFont.variable} ${interfaceFont.variable} font-body antialiased`}
+        className={`${headlineFont.variable} ${subheadlineFont.variable} ${bodyFont.variable} ${interfaceFont.variable} font-body antialiased`}
       >
         {children}
       </body>
