@@ -461,7 +461,7 @@ export function SearchMegaMenu({
                   items-center
                   gap-2
                   min-h-8
-                  rounded-[8px]
+                  rounded-[7px]
                   bg-[#0567F3]
                   shadow-[2px_2px_0_#000]
                   px-4

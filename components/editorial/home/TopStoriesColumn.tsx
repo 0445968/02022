@@ -6,6 +6,7 @@ import type {
 
 import {
   getArticleHref,
+  getCategory,
   getStory,
   StoryImage,
   type StorySource,
@@ -96,6 +97,8 @@ function MoreTopStory({
       source
     );
 
+  const category = getCategory(locale, source);
+
   return (
     <article
       className="
@@ -113,26 +116,14 @@ function MoreTopStory({
         }
         className="
           group
-          flex
-          items-start
-          gap-3
+          block
           py-3.5
           focus-visible:outline-none
           focus-visible:ring-2
           focus-visible:ring-primary
         "
       >
-        <span
-          className="
-            mt-[0.42rem]
-            h-1.5
-            w-1.5
-            shrink-0
-            rounded-full
-            bg-primary
-          "
-          aria-hidden
-        />
+        {category && <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0567F3]">{category}</p>}
 
         <h3
           className="
@@ -187,25 +178,26 @@ export function TopStoriesColumn({
         <section
           className="
             mt-5
-            overflow-hidden
-            rounded-md
+            rounded-[7px]
             bg-surface-muted
           "
         >
           <div
             className="
-              bg-deep
+              inline-flex
+              min-h-8
+              items-center
+              rounded-[7px]
+              bg-[#0008D5]
               px-4
-              py-3
+              py-[5px]
+              shadow-[2px_2px_0_#000]
             "
           >
             <h2
               className="
-                font-headline
                 text-[13px]
-                font-bold
-                uppercase
-                tracking-[0.04em]
+                font-semibold
                 text-white
               "
             >
@@ -215,7 +207,7 @@ export function TopStoriesColumn({
             </h2>
           </div>
 
-          <div className="px-4">
+          <div className="mt-2 px-4">
             {remainingStories.map(
               (source) => (
                 <MoreTopStory

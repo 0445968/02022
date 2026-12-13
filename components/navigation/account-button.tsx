@@ -47,7 +47,7 @@ export function AccountButton({ user, dict, locale, canOpenNewsroom, placement='
         href={localizedPath(locale, '/auth/sign-in')}
         aria-label={dict.nav.signIn}
         title={dict.nav.signIn}
-        className="inline-flex min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#0008D5] px-3 py-[5px] text-xs shadow-[2px_2px_0_#000] font-semibold text-white transition-opacity hover:opacity-85 sm:px-4 sm:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-[7px] bg-[#0008D5] px-3 py-[5px] text-xs shadow-[2px_2px_0_#000] font-semibold text-white transition-opacity hover:opacity-85 sm:px-4 sm:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {locale==='es'?'Entrar':'Sign in'}
       </Link>
