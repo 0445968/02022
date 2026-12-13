@@ -328,7 +328,6 @@ export function LeadNewsGrid({
   return (
     <section
       className="
-        ct-home-section
         bg-white
       "
     >

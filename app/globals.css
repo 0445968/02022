@@ -382,10 +382,10 @@ svg .ct-azure-dot-missing { fill: none; stroke: var(--ct-newsroom-dot-muted, #d8
 @media(min-width:640px){.ct-content-rule{width:calc(100% - 48px);}}
 @media(min-width:1024px){.ct-content-rule{width:calc(100% - 64px);}}
 .ct-fade-top,.ct-fade-bottom,.ct-fade-list>*+* { position:relative; }
-.ct-fade-top::before,.ct-fade-list>*+*::before,.ct-fade-bottom:not(:last-child)::after { content:""; position:absolute; left:0; right:0; height:1px; pointer-events:none; background:linear-gradient(90deg,transparent,rgba(0,0,0,.12) 12%,rgba(0,0,0,.12) 88%,transparent); }
+.ct-fade-top::before,.ct-fade-list>*+*::before,.ct-fade-bottom:not(:last-child)::after { content:""; position:absolute; left:0; right:0; height:1px; pointer-events:none; background:linear-gradient(90deg,rgba(0,0,0,.12) 0%,rgba(0,0,0,.12) 88%,transparent); }
 .ct-fade-top::before,.ct-fade-list>*+*::before { top:0; }
 .ct-fade-bottom:not(:last-child)::after { bottom:0; }
 .ct-home-section { position:relative; }
-.ct-home-section::after { content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:calc(100% - 32px); max-width:1376px; height:1px; pointer-events:none; background:linear-gradient(90deg,transparent,rgba(0,0,0,.09) 8%,rgba(0,0,0,.09) 92%,transparent); }
+.ct-home-section::after { content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:calc(100% - 32px); max-width:1376px; height:1px; pointer-events:none; background:linear-gradient(90deg,rgba(0,0,0,.09) 0%,rgba(0,0,0,.09) 92%,transparent); }
 @media(min-width:640px){.ct-home-section::after{width:calc(100% - 48px);}}
 @media(min-width:1024px){.ct-home-section::after{width:calc(100% - 64px);}}

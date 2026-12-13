@@ -6,6 +6,7 @@ import type {
 
 import {
   getArticleHref,
+  getCategory,
   getStory,
   StoryImage,
   type StorySource,
@@ -54,6 +55,8 @@ function MainStory({
       source
     );
 
+  const category = getCategory(locale, source);
+
   return (
     <article className="group">
       <Link
@@ -70,6 +73,7 @@ function MainStory({
           focus-visible:ring-primary
         "
       >
+        <div className="relative">
         <StoryImage
           source={source}
           priority
@@ -78,10 +82,12 @@ function MainStory({
             w-full
           "
         />
+          {category && <span className="absolute left-3 top-3 inline-flex min-h-8 max-w-[calc(100%-24px)] items-center rounded-[7px] bg-white px-3 py-[5px] text-[13px] font-semibold text-black shadow-[2px_2px_0_#000]">{category}</span>}
+        </div>
 
         <h1
           className="
-          mt-2
+          mt-4
           font-headline
           text-2xl
           font-bold
