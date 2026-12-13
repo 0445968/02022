@@ -1,7 +1,7 @@
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
 import {canEnterPolls} from '@/lib/services/polls';
-import {homepageHistoryEnabled,readVersionedHomepage} from '@/lib/services/homepage-history';
+import {homepageHistoryEnabled,readVersionedHomepage,readUnavailableHomepageStoryIds} from '@/lib/services/homepage-history';
 import {requireWorkspacePage,newsroomLocale} from '@/lib/services/newsroom-workspace';
 import {
     PageEditorClient,
@@ -65,6 +65,7 @@ import {
         versionRequest,
       ]);
     if(versioned?.legacyBlocked)return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'Las ubicaciones heredadas requieren revisión antes de editar.':'Legacy timed or inactive placements require reconciliation before editing.'}</p>;
+    const unavailableStoryIds=versioned?await readUnavailableHomepageStoryIds(versioned):[];
  reviewPerformanceMark('page-editor',{totalMs:reviewPerformanceNow()-started,gateMs:gateReady-started,dataMs:reviewPerformanceNow()-dataStarted});
     return (
       <PageEditorClient
@@ -72,6 +73,7 @@ import {
           locale
         }
         versioned={versioned}
+        unavailableStoryIds={unavailableStoryIds}
         ownerLaunch={ownerLaunch}
         pollPlacementHref={canPlacePoll?'/newsroom/polls?kind=homepage':undefined}
         placements={

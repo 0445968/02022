@@ -66,6 +66,7 @@ import {
 } from './HeadlineBarEditor';
 
 interface FrontPageControllerProps {
+  unavailableStoryIds?:string[];
   versioned?:VersionedLayout|null;
   locale: Locale;
 
@@ -245,6 +246,7 @@ export const FrontPageController =
       {
         locale,
         versioned=null,
+        unavailableStoryIds=[],
         placements,
         layoutDraft,
         breakingNews,
@@ -354,7 +356,10 @@ export const FrontPageController =
       const visibilityRef=useRef<HomeVisibility|null>(versioned?.visibility??null);
       const mutationLock=useRef(false);
       const setMutationLocked=useCallback((locked:boolean)=>{mutationLock.current=locked;},[]);
-      const toggleSection=useCallback((key:HomeSection,visible:boolean)=>{if(!visibilityRef.current||mutationLock.current)return;setSuccessMessage(null);const next={...visibilityRef.current,[key]:visible};visibilityRef.current=next;setVisibility(next);},[]);
+      const staleStoryIds=useMemo(()=>new Set(unavailableStoryIds),[unavailableStoryIds]);
+      const staleSelections=selections.filter(selection=>staleStoryIds.has(selection.storyId));
+      const removeStaleSelections=useCallback(()=>setSelections(current=>current.some(selection=>staleStoryIds.has(selection.storyId))?current.filter(selection=>!staleStoryIds.has(selection.storyId)):current),[staleStoryIds]);
+      const toggleSection=useCallback((key:HomeSection,visible:boolean)=>{if(!visibilityRef.current||mutationLock.current)return;setSuccessMessage(null);removeStaleSelections();const next={...visibilityRef.current,[key]:visible};visibilityRef.current=next;setVisibility(next);},[removeStaleSelections]);
       const versionRef=useRef(versioned?.revision??null);
       const uncertain=useRef(false);
       const versionCommand=useCallback(async(action:LayoutCommand['action'],copy:HomepageLayoutSelection[]|null,restoreRevision:number|null)=>{
@@ -1282,6 +1287,7 @@ export const FrontPageController =
             )}
 
             <DraftPlacementOverview locale={locale} selections={selections} visibility={visibility??null} getStory={getStory}/>
+            {staleSelections.length>0&&<div role="alert" className="mx-4 my-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-6"><p>{locale==='es'?'Hay historias archivadas o no publicadas en el borrador. Se quitarán de la selección al cambiar la visibilidad.':'This draft contains archived or unpublished stories. Changing section visibility will remove those stale assignments from the draft only.'}</p><button type="button" disabled={busy} onClick={removeStaleSelections} className="mt-2 rounded-md border border-amber-300 px-3 py-1 font-semibold">{locale==='es'?'Quitar asignaciones no disponibles':'Remove unavailable assignments'} ({staleSelections.length})</button></div>}
             {visibility&&<section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><h2 className="text-sm font-semibold text-deep">{locale==='es'?'Visibilidad de secciones':'Section visibility'}</h2><p className="mt-1 text-xs text-muted-foreground">{locale==='es'?'Los cambios se guardan como borrador. Seleccione Publicar todo para aplicarlos a la portada. Las historias se conservan al ocultar una sección. La cuadrícula principal siempre está visible.':'Changes are saved as a draft. Choose Publish All to apply them to the public homepage. Hidden sections retain their selections. The lead grid always remains visible.'}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{HOME_SECTIONS.map(([key,en,es])=><label key={key} className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"><span>{locale==='es'?es:en}{publishedVisibility&&publishedVisibility[key]!==visibility[key]&&<span className="ml-1 text-xs text-primary">{locale==='es'?'Sin publicar':'Unpublished'}</span>}</span><input type="checkbox" checked={visibility[key]} disabled={busy} onChange={e=>toggleSection(key,e.target.checked)}/></label>)}</div></section>}
             <FrontPageWorkspace
               locale={

@@ -34,6 +34,7 @@ import {
 } from './front-page/FrontPageController';
 
 interface PageEditorClientProps {
+  unavailableStoryIds?:string[];
   pollPlacementHref?:string;
   ownerLaunch?:boolean;
   versioned?:VersionedLayout|null;
@@ -70,6 +71,7 @@ const EMPTY_FRONT_PAGE_STATE:
 export function PageEditorClient({
   locale,
   versioned=null,
+  unavailableStoryIds=[],
   ownerLaunch=false,
   pollPlacementHref,
   placements,
@@ -167,6 +169,7 @@ export function PageEditorClient({
               <FrontPageController
                 ref={controller}
                 versioned={versioned}
+                unavailableStoryIds={unavailableStoryIds}
                 locale={
                   locale
                 }

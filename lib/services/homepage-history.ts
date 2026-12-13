@@ -28,3 +28,15 @@ export async function changeVersionedHomepage(command:LayoutCommand){
  const {data,error}=homepageVisibilityEnabled()?await db.rpc('staff_change_homepage_visibility_versioned',{...args,p_visibility:command.visibility??null}):await db.rpc('staff_change_homepage_versioned',args);
  const result=checked(data,error);if(result.revision!==command.expectedRevision+1)throw new DraftHttpError(503);return result;
 }
+
+/** Identify stale selections using the same publication conditions as layout validation.
+ * Called only by the permission-gated editor; keep the transactional DB validator intact. */
+export async function readUnavailableHomepageStoryIds(layout:Awaited<ReturnType<typeof readVersionedHomepage>>):Promise<string[]>{
+ const ids=[...new Set(layout.selections.map(selection=>selection.storyId))];
+ if(!ids.length)return [];
+ const db=await client();
+ const {data,error}=await db.from('stories').select('id').in('id',ids).eq('status','published').lte('published_at',new Date().toISOString());
+ if(error)throw new DraftHttpError(503);
+ const available=new Set((data??[]).map(row=>row.id));
+ return ids.filter(id=>!available.has(id));
+}
