@@ -1,3 +1,4 @@
+import {diverseReadingSelection} from '@/lib/permissions/homepage-reading-selection';
 import {Fragment,type ReactNode} from 'react';
 import {defaultHomeArrangement,type HomeArrangement,type HomeBodySection} from '@/lib/permissions/homepage-arrangement';
 import {MostReadBlock,type MostReadStory} from './home/MostReadBlock';
@@ -951,7 +952,7 @@ radio:<>{visibility.radio&&(<RadioBlock
           locale
         }
       />)}</>,
-most_read:arrangement.mostRead?<MostReadBlock locale={locale} stories={mostReadStories}/>:null
+most_read:arrangement.mostRead?<MostReadBlock locale={locale} editorialFallback={(mostReadStories?.length??0)<5} stories={(mostReadStories?.length??0)>=5?mostReadStories:diverseReadingSelection(latestStories)}/>:null
 };
  return <div className="bg-white">{arrangement.order.map(key=><Fragment key={key}>{sections[key]}</Fragment>)}</div>;
 }

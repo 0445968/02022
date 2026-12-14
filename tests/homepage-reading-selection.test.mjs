@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {diverseReadingSelection} from '../lib/permissions/homepage-reading-selection.ts';
+const row=(id,category)=>({id,slug:id,headline:id,primaryCategory:category?{id:category}:null});
+test('fallback prefers one article per category before filling gaps',()=>{const data=[row('a','x'),row('b','x'),row('c','y'),row('d','z'),row('e','w'),row('f','v')];assert.deepEqual(diverseReadingSelection(data).map(x=>x.id),['a','c','d','e','f']);assert.deepEqual(diverseReadingSelection(data.slice(0,3)).map(x=>x.id),['a','c','b']);assert.deepEqual(diverseReadingSelection([]),[]);});
