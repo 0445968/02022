@@ -330,8 +330,8 @@ function FeaturedStory({
           "
         >
           {locale === 'es'
-            ? 'Historia no configurada'
-            : 'Story not configured'}
+            ? 'No hay una historia destacada todavía.'
+            : 'No featured story yet.'}
         </div>
       )}
     </div>
@@ -711,7 +711,7 @@ export function HomePage({
       {/* EDITORS' PICKS */}
       {/* ======================================================= */}
 
-      {visibility.editors_picks&&editorsPicks.some(Boolean)&&<section
+      {visibility.editors_picks&&<section
         className="
           ct-home-section
           bg-white
@@ -760,6 +760,7 @@ export function HomePage({
               md:grid-cols-3
             "
           >
+            {!editorsPicks.some(Boolean)&&<p className="py-3 text-sm text-muted-foreground md:col-span-3">{locale==='es'?'No hay historias seleccionadas todavía.':'No stories selected yet.'}</p>}
             {editorsPicks.map(
               (
                 placement,
@@ -792,7 +793,7 @@ export function HomePage({
       {/* FEATURED CONTENT */}
       {/* ======================================================= */}
 
-      {visibility.featured_content&&latestFeature&&<section
+      {visibility.featured_content&&<section
         className="
           ct-home-section
           bg-white
@@ -844,8 +845,7 @@ export function HomePage({
       {/* SECTION FEATURES */}
       {/* ======================================================= */}
 
-      {visibility.section_features&&sectionFeatures.length >
-        0 && (
+      {visibility.section_features && (
         <section
           className="
             ct-home-section
@@ -892,6 +892,7 @@ export function HomePage({
                 xl:grid-cols-3
               "
             >
+              {sectionFeatures.length===0&&<p className="py-3 text-sm text-muted-foreground md:col-span-2 xl:col-span-3">{locale==='es'?'No hay historias seleccionadas para las secciones todavía.':'No section stories selected yet.'}</p>}
               {sectionFeatures.map(
                 (
                   placement

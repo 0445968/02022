@@ -40,13 +40,6 @@ export function HeadlineBar({
           b.position
       );
 
-  if (
-    stories.length ===
-    0
-  ) {
-    return null;
-  }
-
   return (
     <div
       className="
@@ -73,6 +66,7 @@ export function HeadlineBar({
             [&::-webkit-scrollbar]:hidden
           "
         >
+          {stories.length===0&&<span className="text-xs text-muted-foreground">{locale==='es'?'No hay titulares seleccionados todavía.':'No headlines selected yet.'}</span>}
           {stories.map(
             (
               placement,

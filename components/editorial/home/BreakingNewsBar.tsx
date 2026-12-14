@@ -56,13 +56,6 @@ export function BreakingNewsBar({
           b.position
       );
 
-  if (
-    activeItems.length ===
-    0
-  ) {
-    return null;
-  }
-
   return (
     <section
       className="
@@ -118,6 +111,7 @@ export function BreakingNewsBar({
               items-center
             "
           >
+            {activeItems.length===0&&<span className="px-4 py-3 text-sm text-white/80">{locale==='es'?'No hay alertas activas.':'No active breaking news alerts.'}</span>}
             {activeItems.map(
               (
                 item,
