@@ -7,3 +7,6 @@ export const readPublicHomepageVisibility=cache(async()=>{
  if(process.env.CT_HOMEPAGE_VISIBILITY_ENABLED!=='true'||process.env.CT_HOMEPAGE_HISTORY_ENABLED!=='true'||process.env.CT_STAFF_ACCESS_V2_ENABLED!=='true'||isDevAuthBypass())return defaultHomeVisibility();
  try{const db=createDataClient() as unknown as SupabaseClient;const {data,error}=await db.rpc('read_public_homepage_visibility');if(error)throw Error('Unavailable');return parseHomeVisibility(data);}catch{console.error('Published homepage visibility unavailable');return defaultHomeVisibility(false);}
 });
+
+import {defaultHomeArrangement,parseHomeArrangement} from '@/lib/permissions/homepage-arrangement';
+export const readPublicHomepageArrangement=cache(async()=>{if(process.env.CT_HOMEPAGE_VISIBILITY_ENABLED!=='true'||process.env.CT_HOMEPAGE_HISTORY_ENABLED!=='true'||process.env.CT_STAFF_ACCESS_V2_ENABLED!=='true'||isDevAuthBypass())return defaultHomeArrangement();try{const db=createDataClient() as unknown as SupabaseClient;const {data,error}=await db.rpc('read_public_homepage_arrangement');if(error)throw Error('Unavailable');return parseHomeArrangement(data);}catch{return defaultHomeArrangement();}});

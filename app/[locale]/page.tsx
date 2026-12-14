@@ -1,5 +1,6 @@
 import {PlacedPolls} from '@/components/polls/PlacedPolls';
-import {readPublicHomepageVisibility} from '@/lib/services/public-homepage-visibility';
+import {readPublicMostRead} from '@/lib/services/newsroom-analytics';
+import {readPublicHomepageVisibility,readPublicHomepageArrangement} from '@/lib/services/public-homepage-visibility';
 import {
   HomePage,
 } from '@/components/editorial/home-page';
@@ -38,6 +39,7 @@ export default async function Page(props: PageProps) {
     breakingNews,
     visibility,
     fallbackStories,
+    arrangement,
   ] = await Promise.all([
     getPublicHomepageSlots(locale),
 
@@ -45,13 +47,17 @@ export default async function Page(props: PageProps) {
 
     readPublicHomepageVisibility(),
     getPublicTopStoryFallback(locale),
+    readPublicHomepageArrangement(),
   ]);
 
+  const mostReadStories=arrangement.mostRead?await readPublicMostRead(locale):null;
   return (
     <>
     <HomePage
       dict={dict}
       visibility={visibility}
+      arrangement={arrangement}
+      mostReadStories={mostReadStories}
       latestStories={fallbackStories}
       locale={locale}
       placements={

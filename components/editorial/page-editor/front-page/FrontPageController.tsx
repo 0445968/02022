@@ -50,7 +50,8 @@ import type {
 } from '@/types/editorial';
 
 import {DraftPlacementOverview} from './DraftPlacementOverview';
-import {HOME_SECTIONS,countVisibilityChanges,type HomeVisibility,type HomeSection} from '@/lib/permissions/homepage-visibility';
+import {homeSectionLabel,moveHomeSection,countArrangementChanges,type HomeArrangement,type HomeBodySection} from '@/lib/permissions/homepage-arrangement';
+import {countVisibilityChanges,type HomeVisibility,type HomeSection} from '@/lib/permissions/homepage-visibility';
 import {parseVersionedLayout,type VersionedLayout,type LayoutCommand} from '@/lib/permissions/homepage-history-contract';
 import {
   BreakingNewsEditor,
@@ -354,23 +355,27 @@ export const FrontPageController =
       const [visibility,setVisibility]=useState<HomeVisibility|null>(versioned?.visibility??null);
       const [publishedVisibility,setPublishedVisibility]=useState<HomeVisibility|null>(versioned?.publishedVisibility??null);
       const visibilityRef=useRef<HomeVisibility|null>(versioned?.visibility??null);
+      const [arrangement,setArrangement]=useState<HomeArrangement|null>(versioned?.arrangement??null);
+      const [publishedArrangement,setPublishedArrangement]=useState<HomeArrangement|null>(versioned?.publishedArrangement??null);
+      const arrangementRef=useRef<HomeArrangement|null>(versioned?.arrangement??null);
       const mutationLock=useRef(false);
       const setMutationLocked=useCallback((locked:boolean)=>{mutationLock.current=locked;},[]);
       const staleStoryIds=useMemo(()=>new Set(unavailableStoryIds),[unavailableStoryIds]);
       const staleSelections=selections.filter(selection=>staleStoryIds.has(selection.storyId));
       const removeStaleSelections=useCallback(()=>setSelections(current=>current.some(selection=>staleStoryIds.has(selection.storyId))?current.filter(selection=>!staleStoryIds.has(selection.storyId)):current),[staleStoryIds]);
       const toggleSection=useCallback((key:HomeSection,visible:boolean)=>{if(!visibilityRef.current||mutationLock.current)return;setSuccessMessage(null);removeStaleSelections();const next={...visibilityRef.current,[key]:visible};visibilityRef.current=next;setVisibility(next);},[removeStaleSelections]);
+      function changeArrangement(next:HomeArrangement){if(mutationLock.current)return;setSuccessMessage(null);removeStaleSelections();arrangementRef.current=next;setArrangement(next);}
       const versionRef=useRef(versioned?.revision??null);
       const uncertain=useRef(false);
       const versionCommand=useCallback(async(action:LayoutCommand['action'],copy:HomepageLayoutSelection[]|null,restoreRevision:number|null)=>{
        if(versionRef.current===null||uncertain.current)throw Error('Reload before changing the layout.');
        const expectedRevision=versionRef.current;
        try{
-        const response=await fetch('/api/front-page/history',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},body:JSON.stringify({action,expectedRevision,selections:copy,restoreRevision,...(visibilityRef.current&&(action==='save'||action==='publish')?{visibility:visibilityRef.current}:{})})});
+        const response=await fetch('/api/front-page/history',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},body:JSON.stringify({action,expectedRevision,selections:copy,restoreRevision,...(visibilityRef.current&&(action==='save'||action==='publish')?{visibility:visibilityRef.current,...(arrangementRef.current?{arrangement:arrangementRef.current}:{})}:{})})});
         if(!response.ok){const failure=await response.json().catch(()=>null);throw Error(`${failure?.error??'Layout save failed'} (${response.status}). Reload before retrying.`);}
         const state=parseVersionedLayout(await response.json());
         if(state.revision!==expectedRevision+1)throw Error('Unexpected layout revision.');
-        versionRef.current=state.revision;window.dispatchEvent(new Event('ct-review-layout-saved'));setLastSavedAt(state.updatedAt);if(state.visibility&&(action==='revert'||action==='restore'||action==='publish')){visibilityRef.current=state.visibility;setVisibility(state.visibility);}if(state.publishedVisibility&&action==='publish')setPublishedVisibility(state.publishedVisibility);return state;
+        versionRef.current=state.revision;window.dispatchEvent(new Event('ct-review-layout-saved'));setLastSavedAt(state.updatedAt);if(state.visibility&&(action==='revert'||action==='restore'||action==='publish')){visibilityRef.current=state.visibility;setVisibility(state.visibility);}if(state.publishedVisibility&&action==='publish')setPublishedVisibility(state.publishedVisibility);if(state.arrangement&&action!=='save'){arrangementRef.current=state.arrangement;setArrangement(state.arrangement);}if(state.publishedArrangement&&action==='publish')setPublishedArrangement(state.publishedArrangement);return state;
        }catch(e){uncertain.current=true;if(e instanceof Error&&['TimeoutError','AbortError'].includes(e.name))throw Error('Layout save timed out. Reload to verify whether the change was saved before retrying.');throw e;}
       },[]);
       const autosaveTail=useRef<Promise<unknown>>(Promise.resolve());
@@ -645,7 +650,7 @@ export const FrontPageController =
 
       const totalChangeCount =
         layoutChangeCount +
-        headlineBarChangeCount+countVisibilityChanges(visibility,publishedVisibility);
+        headlineBarChangeCount+countVisibilityChanges(visibility,publishedVisibility)+countArrangementChanges(arrangement,publishedArrangement);
 
       const totalAssignedSlots =
         layoutAssignedSlots +
@@ -838,6 +843,7 @@ export const FrontPageController =
           saveDraft,
           selections,
           visibility,
+          arrangement,
         ]
       );
 
@@ -1288,7 +1294,7 @@ export const FrontPageController =
 
             <DraftPlacementOverview locale={locale} selections={selections} visibility={visibility??null} getStory={getStory}/>
             {staleSelections.length>0&&<div role="alert" className="mx-4 my-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-6"><p>{locale==='es'?'Hay historias archivadas o no publicadas en el borrador. Se quitarán de la selección al cambiar la visibilidad.':'This draft contains archived or unpublished stories. Changing section visibility will remove those stale assignments from the draft only.'}</p><button type="button" disabled={busy} onClick={removeStaleSelections} className="mt-2 rounded-md border border-amber-300 px-3 py-1 font-semibold">{locale==='es'?'Quitar asignaciones no disponibles':'Remove unavailable assignments'} ({staleSelections.length})</button></div>}
-            {visibility&&<section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><h2 className="text-sm font-semibold text-deep">{locale==='es'?'Visibilidad de secciones':'Section visibility'}</h2><p className="mt-1 text-xs text-muted-foreground">{locale==='es'?'Los cambios se guardan como borrador. Seleccione Publicar todo para aplicarlos a la portada. Las historias se conservan al ocultar una sección. La cuadrícula principal siempre está visible.':'Changes are saved as a draft. Choose Publish All to apply them to the public homepage. Hidden sections retain their selections. The lead grid always remains visible.'}</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{HOME_SECTIONS.map(([key,en,es])=><label key={key} className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"><span>{locale==='es'?es:en}{publishedVisibility&&publishedVisibility[key]!==visibility[key]&&<span className="ml-1 text-xs text-primary">{locale==='es'?'Sin publicar':'Unpublished'}</span>}</span><input type="checkbox" checked={visibility[key]} disabled={busy} onChange={e=>toggleSection(key,e.target.checked)}/></label>)}</div></section>}
+            {visibility&&<section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><h2 className="text-sm font-semibold text-deep">{locale==='es'?'Orden y visibilidad':'Section order and visibility'}</h2><p className="mt-1 text-xs text-muted-foreground">{locale==='es'?'Reordena con las flechas o arrastra las secciones. Publicar todo aplica el borrador.':'Drag sections or use the arrows to rearrange them. Publish All applies the draft. Hidden sections retain their content.'}</p><label className="mt-3 flex items-center justify-between rounded-md border border-border p-2 text-sm"><span>{locale==='es'?'Barra de titulares (fija en cabecera)':'Headline bar (fixed in header)'}</span><input type="checkbox" checked={visibility.headline_bar} disabled={busy} onChange={e=>toggleSection('headline_bar',e.target.checked)}/></label>{arrangement&&<ol className="mt-3 space-y-1">{arrangement.order.map((key,index)=>{const enabled=key==='lead'||(key==='most_read'?arrangement.mostRead:visibility[key]);const label=homeSectionLabel(key,locale);return <li key={key} draggable={!busy} onDragStart={e=>{e.dataTransfer.setData('text/plain',key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>{if(!busy){e.preventDefault();e.dataTransfer.dropEffect='move';}}} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain') as HomeBodySection;changeArrangement(moveHomeSection(arrangement,from,index));}} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><span aria-hidden className="cursor-grab select-none text-muted-foreground">⠿</span><span className="w-6 text-xs tabular-nums text-muted-foreground">{index+1}</span><span className="flex-1">{label}</span><button type="button" aria-label={(locale==='es'?'Subir ':'Move up ')+label} disabled={busy||index===0} className="rounded px-2 py-1 hover:bg-surface-muted disabled:opacity-30" onClick={()=>changeArrangement(moveHomeSection(arrangement,key,index-1))}>↑</button><button type="button" aria-label={(locale==='es'?'Bajar ':'Move down ')+label} disabled={busy||index===arrangement.order.length-1} className="rounded px-2 py-1 hover:bg-surface-muted disabled:opacity-30" onClick={()=>changeArrangement(moveHomeSection(arrangement,key,index+1))}>↓</button><input type="checkbox" aria-label={label} checked={enabled} disabled={busy||key==='lead'} onChange={e=>{if(key==='most_read')changeArrangement({...arrangement,mostRead:e.target.checked});else if(key!=='lead')toggleSection(key,e.target.checked);}}/></li>;})}</ol>}</section>}
             <FrontPageWorkspace
               locale={
                 locale

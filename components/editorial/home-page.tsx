@@ -1,3 +1,6 @@
+import {Fragment,type ReactNode} from 'react';
+import {defaultHomeArrangement,type HomeArrangement,type HomeBodySection} from '@/lib/permissions/homepage-arrangement';
+import {MostReadBlock,type MostReadStory} from './home/MostReadBlock';
 import {defaultHomeVisibility,type HomeVisibility} from '@/lib/permissions/homepage-visibility';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -57,6 +60,8 @@ import type {HomeStory} from '@/lib/services/home';
 
 interface HomePageProps {
   visibility?:HomeVisibility;
+  arrangement?:HomeArrangement;
+  mostReadStories?:MostReadStory[]|null;
   dict: Dictionary;
   locale: Locale;
 
@@ -344,6 +349,8 @@ export function HomePage({
   placements,
   breakingNews,
   visibility=defaultHomeVisibility(),
+  arrangement=defaultHomeArrangement(),
+  mostReadStories=null,
   latestStories=[],
 }: HomePageProps) {
   const uniqueBreakingNews =
@@ -665,39 +672,24 @@ export function HomePage({
         ),
     };
 
-  return (
-    <div className="bg-white">
-      {/* ======================================================= */}
-      {/* BREAKING NEWS */}
-      {/* ======================================================= */}
-
-      {visibility.breaking_news&&(<BreakingNewsBar
+  const sections:Record<HomeBodySection,ReactNode>={
+breaking_news:<>{visibility.breaking_news&&(<BreakingNewsBar
         locale={
           locale
         }
         items={
           uniqueBreakingNews
         }
-      />)}
-
-      {/* ======================================================= */}
-      {/* LEAD NEWS GRID */}
-      {/* ======================================================= */}
-
-      <LeadNewsGrid
+      />)}</>,
+lead:<><LeadNewsGrid
         locale={
           locale
         }
         plan={
           leadNewsPlan
         }
-      />
-
-      {/* ======================================================= */}
-      {/* LATEST NEWS */}
-      {/* ======================================================= */}
-
-      {visibility.latest_news&&(<LatestNewsRail
+      /></>,
+latest_news:<>{visibility.latest_news&&(<LatestNewsRail
         locale={
           locale
         }
@@ -705,13 +697,8 @@ export function HomePage({
           latestNewsStories
         }
         limit={8}
-      />)}
-
-      {/* ======================================================= */}
-      {/* EDITORS' PICKS */}
-      {/* ======================================================= */}
-
-      {visibility.editors_picks&&<section
+      />)}</>,
+editors_picks:<>{visibility.editors_picks&&<section
         className="
           ct-home-section
           bg-white
@@ -781,19 +768,13 @@ export function HomePage({
             )}
           </div>
         </div>
-      </section>}
-
-      {visibility.podcast&&(<PodcastBlock
+      </section>}</>,
+podcast:<>{visibility.podcast&&(<PodcastBlock
         locale={
           locale
         }
-      />)}
-
-      {/* ======================================================= */}
-      {/* FEATURED CONTENT */}
-      {/* ======================================================= */}
-
-      {visibility.featured_content&&<section
+      />)}</>,
+featured_content:<>{visibility.featured_content&&<section
         className="
           ct-home-section
           bg-white
@@ -820,32 +801,21 @@ export function HomePage({
             }
           />
         </div>
-      </section>}
-
-      {/* ======================================================= */}
-      {/* WATCH + LIVE */}
-      {/* ======================================================= */}
-
-      {visibility.watch_live&&(<WatchLiveBlock
+      </section>}</>,
+watch_live:<>{visibility.watch_live&&(<WatchLiveBlock
         locale={
           locale
         }
         feature={
           videoFeature
         }
-      />)}
-
-      {visibility.shorts&&(<ShortsBlock
+      />)}</>,
+shorts:<>{visibility.shorts&&(<ShortsBlock
         locale={
           locale
         }
-      />)}
-
-      {/* ======================================================= */}
-      {/* SECTION FEATURES */}
-      {/* ======================================================= */}
-
-      {visibility.section_features && (
+      />)}</>,
+section_features:<>{visibility.section_features && (
         <section
           className="
             ct-home-section
@@ -958,14 +928,8 @@ export function HomePage({
             </div>
           </div>
         </section>
-      )}
-
-      {/* ======================================================= */}
-      {/* ACROSS THE ISLANDS */}
-      {/* Manually curated island story positions */}
-      {/* ======================================================= */}
-
-      {visibility.across_the_islands&&(<AcrossTheIslands
+      )}</>,
+across_the_islands:<>{visibility.across_the_islands&&(<AcrossTheIslands
         locale={
           locale
         }
@@ -981,17 +945,13 @@ export function HomePage({
           uniqueAcrossTheIslands
             .saintCatalina
         }
-      />)}
-
-      {/* ======================================================= */}
-      {/* LISTEN / RADIO */}
-      {/* ======================================================= */}
-
-      {visibility.radio&&(<RadioBlock
+      />)}</>,
+radio:<>{visibility.radio&&(<RadioBlock
         locale={
           locale
         }
-      />)}
-    </div>
-  );
+      />)}</>,
+most_read:arrangement.mostRead?<MostReadBlock locale={locale} stories={mostReadStories}/>:null
+};
+ return <div className="bg-white">{arrangement.order.map(key=><Fragment key={key}>{sections[key]}</Fragment>)}</div>;
 }

@@ -78,3 +78,9 @@ export const readStoryAudienceAnalytics=cache(async(offset:number):Promise<Story
  }
  return {trending:ranked===null?null:items,devices:parseAudienceSegments(deviceRaw,'deviceType'),sources:parseAudienceSegments(sourceRaw,'referrerHostname')};
 });
+
+import {createDataClient} from '@/lib/db/supabase-data';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import type {MostReadStory} from '@/components/editorial/home/MostReadBlock';
+/** Public projection: aggregate ranks only, resolve against anonymous published public stories. */
+export const readPublicMostRead=cache(async(locale:'en'|'es'):Promise<MostReadStory[]|null>=>{if(isDevAuthBypass())return null;const token=process.env.CT_VERCEL_ANALYTICS_TOKEN,project=process.env.CT_VERCEL_ANALYTICS_PROJECT_ID,team=process.env.CT_VERCEL_ANALYTICS_TEAM_ID;if(!token||!project||!/^prj_[A-Za-z0-9]+$/.test(project)||!team||!/^team_[A-Za-z0-9]+$/.test(team))return null;const now=minuteNow(),common={projectId:project,teamId:team,since:new Date(now.getTime()-7*86400000).toISOString(),until:now.toISOString(),filter:"environment eq 'production' and startswith(requestPath, '/"+locale+"/article/')",by:'requestPath',limit:'100'};try{const ranked=parseArticleRanks(await query('aggregate',new URLSearchParams(common),token));if(!ranked)return null;const slugs=ranked.slice(0,100).map(x=>x.slug);if(!slugs.length)return [];const db=createDataClient() as unknown as SupabaseClient;const {data,error}=await db.from('stories').select('id,slug,headline').eq('status','published').eq('access_level','public').eq('language',locale).lte('published_at',now.toISOString()).in('slug',slugs);if(error)return null;const bySlug=new Map((data??[]).map(row=>[row.slug,row as MostReadStory]));return slugs.flatMap(slug=>{const story=bySlug.get(slug);return story?[story]:[];}).slice(0,5);}catch{return null;}});

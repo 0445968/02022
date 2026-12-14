@@ -20,12 +20,12 @@ function checked(data:unknown,error:{code?:string}|null){
  if(error)throw new DraftHttpError(error.code==='42501'?403:['40001','40P01','55P03'].includes(error.code??'')?409:error.code==='22023'?422:503);
  try{return parseVersionedLayout(data);}catch{throw new DraftHttpError(503);}
 }
-export async function readVersionedHomepage(){const db=await client();const {data,error}=await db.rpc(homepageVisibilityEnabled()?'staff_read_homepage_visibility_versioned':'staff_read_homepage_versioned');return checked(data,error);}
+export async function readVersionedHomepage(){const db=await client();const {data,error}=await db.rpc(homepageVisibilityEnabled()?'staff_read_homepage_arranged':'staff_read_homepage_versioned');return checked(data,error);}
 export async function changeVersionedHomepage(command:LayoutCommand){
  const db=await client(command.action==='publish');
- if(command.visibility!=null&&!homepageVisibilityEnabled())throw new DraftHttpError(404);
+ if((command.visibility!=null||command.arrangement!=null)&&!homepageVisibilityEnabled())throw new DraftHttpError(404);
  const args={p_action:command.action,p_expected:command.expectedRevision,p_copy:command.selections,p_restore:command.restoreRevision};
- const {data,error}=homepageVisibilityEnabled()?await db.rpc('staff_change_homepage_visibility_versioned',{...args,p_visibility:command.visibility??null}):await db.rpc('staff_change_homepage_versioned',args);
+ const {data,error}=homepageVisibilityEnabled()?await db.rpc('staff_change_homepage_arranged',{...args,p_visibility:command.visibility??null,p_arrangement:command.arrangement??null}):await db.rpc('staff_change_homepage_versioned',args);
  const result=checked(data,error);if(result.revision!==command.expectedRevision+1)throw new DraftHttpError(503);return result;
 }
 
