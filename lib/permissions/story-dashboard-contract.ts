@@ -1,5 +1,5 @@
-export type StoryDashboardView='list'|'cards'|'dashboard';
-export function storyDashboardView(value:unknown,canDashboard:boolean):StoryDashboardView{return value==='cards'?'cards':canDashboard&&(value==='dashboard'||value==='trending')?'dashboard':'list';}
+export type StoryDashboardView='list'|'cards'|'dashboard'|'shorts';
+export function storyDashboardView(value:unknown,canDashboard:boolean,canShorts=false):StoryDashboardView{return value==='shorts'&&canShorts?'shorts':value==='cards'?'cards':canDashboard&&(value==='dashboard'||value==='trending')?'dashboard':'list';}
 export function storyDashboardWeek(value:unknown){return typeof value==='string'&&/^[0-7]$/.test(value)?Number(value):0;}
 export function storyWeekRange(now:Date,offset:number){
  const day=86400000,local=new Date(now.getTime()-5*3600000);

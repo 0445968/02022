@@ -1,0 +1,10 @@
+export type VideoShortStatus='draft'|'published'|'archived';
+export type VideoShort={id:string;title:string;caption:string;language:'en'|'es';status:VideoShortStatus;video_path:string|null;cover_path:string|null;cover_time:number|null;rights_confirmed:boolean;revision:number;created_at:string;updated_at:string;published_at:string|null};
+export const SHORTS_BUCKET='video-shorts';
+export const SHORTS_FIELDS='id,title,caption,language,status,video_path,cover_path,cover_time,rights_confirmed,revision,created_at,updated_at,published_at';
+export const SHORT_VIDEO_LIMIT=50*1024*1024,SHORT_COVER_LIMIT=5*1024*1024;
+const videoTypes:Record<string,string>={'video/mp4':'mp4','video/webm':'webm'};
+const coverTypes:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+export function shortExtension(type:string,kind:'video'|'cover',size:number){const extension=(kind==='video'?videoTypes:coverTypes)[type];if(!extension||!Number.isFinite(size)||size<=0||size>(kind==='video'?SHORT_VIDEO_LIMIT:SHORT_COVER_LIMIT))return null;return extension;}
+export function shortAssetPath(id:string,kind:'video'|'cover',nonce:string,ext:string){const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;if(!uuid.test(id)||!uuid.test(nonce)||!(kind==='video'?['mp4','webm']:['jpg','png','webp']).includes(ext))throw Error('Invalid asset path');return id+'/'+kind+'-'+nonce+'.'+ext;}
+export function canPublishShort(row:Pick<VideoShort,'title'|'video_path'|'cover_path'|'rights_confirmed'>){return !!row.title.trim()&&!!row.video_path&&!!row.cover_path&&row.rights_confirmed;}
