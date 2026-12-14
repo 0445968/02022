@@ -7,4 +7,5 @@ const videoTypes:Record<string,string>={'video/mp4':'mp4','video/webm':'webm'};
 const coverTypes:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 export function shortExtension(type:string,kind:'video'|'cover',size:number){const extension=(kind==='video'?videoTypes:coverTypes)[type];if(!extension||!Number.isFinite(size)||size<=0||size>(kind==='video'?SHORT_VIDEO_LIMIT:SHORT_COVER_LIMIT))return null;return extension;}
 export function shortAssetPath(id:string,kind:'video'|'cover',nonce:string,ext:string){const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;if(!uuid.test(id)||!uuid.test(nonce)||!(kind==='video'?['mp4','webm']:['jpg','png','webp']).includes(ext))throw Error('Invalid asset path');return id+'/'+kind+'-'+nonce+'.'+ext;}
-export function canPublishShort(row:Pick<VideoShort,'title'|'video_path'|'cover_path'|'rights_confirmed'>){return !!row.title.trim()&&!!row.video_path&&!!row.cover_path&&row.rights_confirmed;}
+export function shortPublicationIssues(row:Pick<VideoShort,'title'|'video_path'|'cover_path'>){return {title:!row.title.trim(),video:!row.video_path,cover:!row.cover_path};}
+export function canPublishShort(row:Pick<VideoShort,'title'|'video_path'|'cover_path'>){return !Object.values(shortPublicationIssues(row)).some(Boolean);}
