@@ -52,7 +52,7 @@ export default async function Page(props: PageProps) {
 
   const mostReadStories=arrangement.mostRead?await readPublicMostRead(locale):null;
   return (
-    <>
+    <div className="pb-12 sm:pb-16 lg:pb-20">
     <HomePage
       dict={dict}
       visibility={visibility}
@@ -68,6 +68,6 @@ export default async function Page(props: PageProps) {
       }
     />
     <PlacedPolls locale={locale} kind="homepage" returnPath={'/'+locale}/>
-    </>
+    </div>
   );
 }
