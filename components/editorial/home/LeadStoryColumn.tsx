@@ -82,7 +82,7 @@ function MainStory({
         <h1
           className="
           mt-4
-          font-headline
+          font-body
           text-2xl
           font-bold
           leading-[1.12]
@@ -145,7 +145,7 @@ function SupportingHeadline({
       >
         <h3
           className="
-            font-headline
+            font-body
             text-sm
             font-medium
             leading-[1.3]
@@ -209,7 +209,7 @@ function CoverageStory({
         <h3
           className="
             mt-2.5
-            font-headline
+            font-body
             text-base
             font-medium
             leading-[1.16]

@@ -68,7 +68,7 @@ function FeaturedTopStory({
         <h2
           className="
             mt-3
-            font-headline
+            font-body
             text-[18px]
             font-semibold
             leading-[1.15]
@@ -126,7 +126,7 @@ function MoreTopStory({
         <h3
           className="
             line-clamp-3
-            font-headline
+            font-body
             text-[15px]
             font-medium
             leading-[1.22]

@@ -172,7 +172,7 @@ function TodaysHighlightPlaceholder({
       <div className="pt-3">
         <h3
           className="
-            font-headline
+            font-body
             text-lg
             font-semibold
             leading-[1.15]
@@ -267,7 +267,7 @@ function TodaysHighlightStory({
         <div className="pt-3">
           <h3
             className="
-              font-headline
+              font-body
               text-lg
               font-semibold
               leading-[1.15]
@@ -341,7 +341,7 @@ function LatestPodcast({
       <h3
         className="
           mt-3
-          font-headline
+          font-body
           text-xl
           font-bold
           leading-[1.1]
@@ -483,7 +483,7 @@ function WorldStory({
           <h3
             className="
               line-clamp-3
-              font-headline
+              font-body
               text-[15px]
               font-medium
               leading-[1.18]
