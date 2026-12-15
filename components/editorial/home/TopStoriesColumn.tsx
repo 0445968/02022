@@ -70,7 +70,7 @@ function FeaturedTopStory({
             mt-3
             font-body
             text-[18px]
-            font-semibold
+            font-bold
             leading-[1.15]
             tracking-[-0.02em]
             text-black
@@ -121,14 +121,14 @@ function MoreTopStory({
           focus-visible:ring-primary
         "
       >
-        {category && <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.08em] text-black"><span aria-hidden="true" className="h-[3px] w-3 shrink-0 rounded-full bg-[#0567F3]" />{category}</p>}
+        {category && <p className="font-headline mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.08em] text-black"><span aria-hidden="true" className="h-[3px] w-3 shrink-0 rounded-full bg-[#0567F3]" />{category}</p>}
 
         <h3
           className="
             line-clamp-3
             font-body
             text-[15px]
-            font-medium
+            font-semibold
             leading-[1.22]
             tracking-[-0.012em]
             text-black

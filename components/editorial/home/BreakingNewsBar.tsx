@@ -84,7 +84,7 @@ export function BreakingNewsBar({
           "
         >
           <span
-            className="
+            className="font-headline 
               text-[11px]
               font-black
               uppercase

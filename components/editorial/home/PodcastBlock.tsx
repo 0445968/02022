@@ -96,7 +96,7 @@ export function PodcastBlock({
               />
 
               <span
-                className="
+                className="font-headline 
                   text-[10px]
                   font-black
                   uppercase
@@ -193,7 +193,7 @@ export function PodcastBlock({
                 "
               >
                 <p
-                  className="
+                  className="font-headline 
                     text-[9px]
                     font-black
                     uppercase
@@ -222,7 +222,7 @@ export function PodcastBlock({
 
             <div>
               <p
-                className="
+                className="font-headline 
                   text-[10px]
                   font-black
                   uppercase
@@ -323,7 +323,7 @@ export function PodcastBlock({
               "
             >
               <h3
-                className="
+                className="font-headline 
                   text-xs
                   font-black
                   uppercase

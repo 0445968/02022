@@ -202,7 +202,7 @@ export function RadioBlock({
             />
 
             <span
-              className="
+              className="font-headline 
                 text-[10px]
                 font-black
                 uppercase

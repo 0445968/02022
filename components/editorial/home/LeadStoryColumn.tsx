@@ -85,6 +85,7 @@ function MainStory({
           font-body
           text-2xl
           font-bold
+          [-webkit-text-stroke:0.2px_currentColor]
           leading-[1.12]
           tracking-[-0.03em]
           text-black
@@ -147,7 +148,7 @@ function SupportingHeadline({
           className="
             font-body
             text-sm
-            font-medium
+            font-semibold
             leading-[1.3]
             text-black
             transition-opacity
@@ -211,7 +212,7 @@ function CoverageStory({
             mt-2.5
             font-body
             text-base
-            font-medium
+            font-semibold
             leading-[1.16]
             tracking-[-0.015em]
             text-black

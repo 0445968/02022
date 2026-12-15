@@ -275,7 +275,7 @@ function LivePanel({
         "
       >
         <p
-          className="
+          className="font-headline 
             text-[10px]
             font-bold
             uppercase

@@ -66,7 +66,7 @@ function TodaysHighlights({
         />
 
         <h3
-          className="
+          className="font-headline 
             text-[11px]
             font-black
             uppercase
@@ -174,7 +174,7 @@ function TodaysHighlightPlaceholder({
           className="
             font-body
             text-lg
-            font-semibold
+            font-bold
             leading-[1.15]
             tracking-[-0.015em]
             text-black
@@ -269,7 +269,7 @@ function TodaysHighlightStory({
             className="
               font-body
               text-lg
-              font-semibold
+              font-bold
               leading-[1.15]
               tracking-[-0.015em]
               text-black
@@ -324,7 +324,7 @@ function LatestPodcast({
         />
 
         <span
-          className="
+          className="font-headline 
             text-[10px]
             font-black
             uppercase
@@ -485,7 +485,7 @@ function WorldStory({
               line-clamp-3
               font-body
               text-[15px]
-              font-medium
+              font-semibold
               leading-[1.18]
               text-black
               transition-opacity
@@ -535,7 +535,7 @@ function WorldCoverage({
         />
 
         <h3
-          className="
+          className="font-headline 
             text-[11px]
             font-black
             uppercase
