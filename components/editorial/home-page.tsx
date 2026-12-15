@@ -1,3 +1,4 @@
+import {EditorialVideosBlock} from './home/EditorialVideosBlock';
 import {diverseReadingSelection} from '@/lib/permissions/homepage-reading-selection';
 import {Fragment,type ReactNode} from 'react';
 import {defaultHomeArrangement,type HomeArrangement,type HomeBodySection} from '@/lib/permissions/homepage-arrangement';
@@ -816,6 +817,7 @@ shorts:<>{visibility.shorts&&(<ShortsBlock
           locale
         }
       />)}</>,
+videos:arrangement.videos?<EditorialVideosBlock locale={locale} limit={6} hideEmpty/>:null,
 section_features:<>{visibility.section_features && (
         <section
           className="

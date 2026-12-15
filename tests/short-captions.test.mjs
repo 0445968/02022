@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validShortCaption,parseShortCaptionMap} from '../lib/permissions/short-captions.ts';import {readFileSync} from 'node:fs';
+const id='00000000-0000-4000-8000-000000000001',path=id+'/en-00000000-0000-4000-8000-000000000002.vtt';
+test('caption paths stay scoped to the Short and language',()=>{assert.equal(validShortCaption(id,'en',path),true);assert.equal(validShortCaption(id,'es',path),false);assert.equal(validShortCaption('other','en',path),false);assert.deepEqual(parseShortCaptionMap(id,{en:path}),[{language:'en',path}]);});
+test('caption publication tied to current published video',()=>{const s=readFileSync(new URL('../supabase/migrations/20261215045441_ct_homepage_videos_and_short_captions.sql',import.meta.url),'utf8');assert.match(s,/s.video_path=t.video_path/);assert.match(s,/s.status='published'/);assert.match(s,/clear_short_captions/);assert.match(s,/short_caption_no_update/);});

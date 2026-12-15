@@ -34,7 +34,7 @@ export function parseVersionedLayout(v:unknown):VersionedLayout{
  if(!(exact(x,['revision','published','selections','updatedAt','history','legacyBlocked'])||exact(x,['revision','published','selections','updatedAt','history','legacyBlocked','visibility','publishedVisibility'])||exact(x,['revision','published','selections','updatedAt','history','legacyBlocked','visibility','publishedVisibility','arrangement','publishedArrangement']))||!rev(x.revision)||(x.updatedAt!==null&&!isDraftTimestamp(x.updatedAt))||typeof x.legacyBlocked!=='boolean'||!Array.isArray(x.history)||x.history.length>20)throw Error('Invalid layout state');
  // Legacy timed layouts are blocked for edits; malformed/oversized legacy snapshots also fail closed.
  if(x.visibility!==undefined){parseHomeVisibility(x.visibility);parseHomeVisibility(x.publishedVisibility);}
- if(x.arrangement!==undefined){parseHomeArrangement(x.arrangement);parseHomeArrangement(x.publishedArrangement);}
+ if(x.arrangement!==undefined){x.arrangement=parseHomeArrangement(x.arrangement);x.publishedArrangement=parseHomeArrangement(x.publishedArrangement);}
  parseSelections(x.published);parseSelections(x.selections);
  let previous=Number.MAX_SAFE_INTEGER;
  for(const item of x.history){const h=obj(item);if(!exact(h,['revision','publishedAt','baseline','slotCount'])||!rev(h.revision)||h.revision> x.revision||h.revision>=previous||!isDraftTimestamp(h.publishedAt)||h.baseline!==(h.revision===0)||!rev(h.slotCount)||h.slotCount>100)throw Error('Invalid history');previous=h.revision;}
