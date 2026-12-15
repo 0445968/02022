@@ -8,3 +8,7 @@
 ## Private originals intake
 
 Private originals are reserved and stored directly in a dedicated private bucket. Initial limit ten shared reservations, 50 MiB recordings, 10 MiB PDFs, 1 MiB WebVTT. Only verified full-media staff may access them. Stored is a storage metadata check, not content safety, rights approval or publication approval. No original deletion, replacement, public URLs, or implicit publication. Interrupted uploads can be verified or retried using their reservation. Next: verify actual content signatures and rights, add controlled video/podcast publication renditions and connect these originals to the Library usage system. Existing image and article-audio workflows stay separate.
+
+## Video editorial drafts
+
+Stories → Videos creates private editorial records linked to stored originals. English and Spanish WebVTT references are independent and preview defaults choose a matching track only when reader language differs from source language. Preview checks the VTT header and size, not complete cue validity. Video positions are reserved for future homepage placement. Publishing remains disabled until content validation, rights approval, cover assets, and a safe public rendition pipeline are implemented. No public storage permission is added in this phase.
