@@ -1367,6 +1367,10 @@ function InspectorPreview({
 }: {
   asset: MediaAsset;
 }) {
+  const safeUrl=/^https?:\/\//i.test(asset.url)?asset.url:null;
+  if(safeUrl&&/^video\/(mp4|webm|ogg)$/i.test(asset.mimeType))return <video key={asset.id} src={safeUrl} controls playsInline preload="none" className="h-full w-full bg-black object-contain" aria-label={asset.title||asset.fileName}/>;
+  if(safeUrl&&/^audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|aac|webm|flac)$/i.test(asset.mimeType))return <div className="flex h-full flex-col items-center justify-center gap-4 p-5"><FileAudio size={40}/><p className="max-w-full truncate text-sm font-semibold">{asset.title||asset.fileName}</p><audio key={asset.id} src={safeUrl} controls preload="none" className="w-full max-w-sm" aria-label={asset.title||asset.fileName}/></div>;
+  if(safeUrl&&asset.mimeType==='application/pdf')return <div className="flex h-full flex-col items-center justify-center gap-3 p-5"><FileText size={40}/><p className="text-sm font-semibold">PDF</p><a href={safeUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold">Open document preview</a></div>;
   if (
     asset.assetType ===
       'image' ||

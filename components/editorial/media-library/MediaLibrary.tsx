@@ -1,4 +1,5 @@
 'use client';
+import {type MediaGroup,type MediaSmartView} from '@/lib/permissions/media-library-views';
 import {NewsroomToolbarActions} from '@/components/editorial/newsroom-page-toolbar';
 
 import {
@@ -125,6 +126,7 @@ interface MediaLibraryProps {
   dict: Dictionary;
   userId: string;
   privateDraftsEnabled?: boolean;
+  privateAudioEnabled?:boolean;
   initialSearch?:string;
   canReviewPrivate?:boolean;
   locale?:Locale;
@@ -216,9 +218,10 @@ function getBulkMode(
 export function MediaLibrary({
   dict,
   userId,
-  privateDraftsEnabled = false,
+  privateDraftsEnabled = false,privateAudioEnabled=false,
   canReviewPrivate=false,locale='en',initialSearch='',
 }: MediaLibraryProps) {
+  const [group,setGroup]=useState<MediaGroup>('all'),[smartView,setSmartView]=useState<MediaSmartView>('all');
   const uploadTrigger=useRef<HTMLElement|null>(null);
   function openUpload(){uploadTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setUploadOpen(true);}
   /* ======================================================= */
@@ -479,6 +482,8 @@ export function MediaLibrary({
     useCallback(() => {
       const params =
         new URLSearchParams();
+      params.set('group',group);
+      if(smartView!=='all')params.set('smartView',smartView);
 
       params.set(
         'page',
@@ -509,7 +514,7 @@ export function MediaLibrary({
       }
 
       if (
-        filters.assetType !==
+        group==='all'&&filters.assetType !==
         'all'
       ) {
         params.set(
@@ -622,6 +627,8 @@ export function MediaLibrary({
       search,
       section,
       sort,
+      group,
+      smartView,
       userId,
     ]);
 
@@ -826,7 +833,9 @@ export function MediaLibrary({
     nextSection:
       MediaLibrarySection
   ) {
+    if(nextSection===section)return;
     setSection(nextSection);
+    setSmartView('all');
     setFilters(current=>({...current,status:'all'}));
     setMedia([]);
     setLoading(true);
@@ -852,6 +861,8 @@ export function MediaLibrary({
   /* VIEW MODE */
   /* ======================================================= */
 
+  function changeGroup(next:MediaGroup){if(next===group)return;setGroup(next);setFilters(current=>({...current,assetType:'all'}));setPage(1);setMedia([]);setLoading(true);setSelectedIds(new Set());setSelectedAsset(null);}
+  function changeSmartView(next:MediaSmartView){if(next===smartView)return;setSmartView(next);setPage(1);setMedia([]);setLoading(true);setSelectedIds(new Set());setSelectedAsset(null);}
   function handleViewModeChange(
     mode: MediaViewMode
   ) {
@@ -873,6 +884,7 @@ export function MediaLibrary({
   /* ======================================================= */
 
   function resetFilters() {
+    setSmartView('all');
     setSearch(
       ''
     );
@@ -1560,6 +1572,7 @@ export function MediaLibrary({
 
         <MediaLibraryHeader
           locale={locale}
+          group={group} onGroupChange={changeGroup} smartView={smartView} onSmartViewChange={changeSmartView} privateAudioEnabled={privateAudioEnabled}
           total={
             total
           }
@@ -1638,7 +1651,7 @@ export function MediaLibrary({
               section
             }
             hasSearchOrFilters={
-              hasSearchOrFilters
+              hasSearchOrFilters||smartView!=='all'
             }
             onClearFilters={
               resetFilters
@@ -1734,6 +1747,7 @@ export function MediaLibrary({
         {/* ================================================= */}
 
         <MediaFilters
+          typeLocked={group!=='all'}
           open={
             filtersOpen
           }

@@ -1,3 +1,4 @@
+import {mediaGroupTypes,type MediaGroup,type MediaSmartView} from '@/lib/permissions/media-library-views';
 import { getDataClient } from '@/lib/db/supabase-data-access';
 import type { Database, IslandScope } from '@/lib/db/database.types';
 
@@ -212,6 +213,8 @@ export interface CreateMediaAssetInput {
 }
 
 export interface GetMediaAssetsOptions {
+  group?:MediaGroup;
+  smartView?:MediaSmartView;
   search?: string;
 
   page?: number;
@@ -748,6 +751,11 @@ export async function getMediaAssets(
   } else {
     query = query.in('status', ['draft','approved','restricted']);
   }
+
+  const groupTypes=mediaGroupTypes(opts?.group??'all');
+  if(groupTypes)query=query.in('asset_type',groupTypes);
+  if(opts?.smartView==='missing_metadata')query=query.or('title.is.null,title.eq.,rights_status.eq.unknown');
+  if(opts?.smartView==='license_attention')query=query.lte('license_expires_at',new Date(Date.now()+30*86400000).toISOString());
 
   if (opts?.assetType) {
     query = query.eq(

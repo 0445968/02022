@@ -21,6 +21,7 @@ import type {
 
 interface MediaFiltersProps {
   open: boolean;
+  typeLocked?:boolean;
 
   filters: MediaLibraryFilters;
 
@@ -197,7 +198,7 @@ const ISLAND_OPTIONS = [
 /* ========================================================= */
 
 export function MediaFilters({
-  open,
+  open,typeLocked=false,
   filters,
   onChange,
   onReset,
@@ -384,7 +385,7 @@ export function MediaFilters({
 
           {/* TYPE */}
 
-          <FilterGroup
+          {!typeLocked&&<FilterGroup
             label="Media type"
           >
             <select
@@ -423,7 +424,7 @@ export function MediaFilters({
                 )
               )}
             </select>
-          </FilterGroup>
+          </FilterGroup>}
 
           {/* RIGHTS */}
 

@@ -1,3 +1,4 @@
+import {isMediaGroup,isMediaSmartView} from '@/lib/permissions/media-library-views';
 
 import {
   NextResponse,
@@ -337,7 +338,11 @@ export async function GET(
   /* OPTIONS */
   /* ======================================================= */
 
+  const group=searchParams.get('group'),smartView=searchParams.get('smartView');
+  if((group!==null&&!isMediaGroup(group))||(smartView!==null&&!isMediaSmartView(smartView)))return NextResponse.json({error:'Invalid media view'},{status:400});
   const options: GetMediaAssetsOptions = {
+    group:isMediaGroup(group)?group:undefined,
+    smartView:isMediaSmartView(smartView)?smartView:undefined,
     search,
 
     page,
