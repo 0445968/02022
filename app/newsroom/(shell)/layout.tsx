@@ -1,3 +1,4 @@
+import {privateDraftMediaEnabled} from '@/lib/permissions/private-draft-media';
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {homepageHistoryEnabled} from '@/lib/services/homepage-history';
 import {newsroomSearchEnabled} from '@/lib/services/newsroom-search';
@@ -65,7 +66,7 @@ export default async function NewsroomLayout({
   const modernOwner=!!scoped&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
   const ownerLaunch=!modernOwner&&process.env.CT_OWNER_LAUNCH_MODE==='true';
   const showTeamNav = !modernOwner&&!ownerLaunch&&(scoped?.viewTeam??false);
-  const authorizedNav=scoped?[...scoped.nav,'notifications' as const,'help' as const,...(scoped.fullHomepage?['ads' as const]:[]),...(reviewInboxEnabled()?['reviewInbox' as const]:[])]:undefined;
+  const authorizedNav=scoped?[...scoped.nav,...(scoped.fullEditor&&scoped.createStory&&scoped.fullMedia&&privateDraftMediaEnabled()?['podcasts' as const]:[]),'notifications' as const,'help' as const,...(scoped.fullHomepage?['ads' as const]:[]),...(reviewInboxEnabled()?['reviewInbox' as const]:[])]:undefined;
   const deferred=new Set(['team','reviewInbox','contributor','contributorNew']);
   const launchNav=modernOwner&&authorizedNav?authorizedNav.filter(key=>!deferred.has(key)):
     ownerLaunch&&authorizedNav?ownerLaunchNavigation(authorizedNav):authorizedNav;

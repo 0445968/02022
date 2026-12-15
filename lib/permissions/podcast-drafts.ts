@@ -1,0 +1,12 @@
+import type {VideoLanguage} from './editorial-video';
+export type PodcastBase={id:string;title:string;description:string;language:VideoLanguage;artwork_id:string|null;state:'draft'|'archived';revision:number;created_at:string;updated_at:string};
+export type PodcastShow=PodcastBase&{hosts:string};
+export type PodcastEpisode=PodcastBase&{show_id:string;guests:string;source_id:string|null;caption_en_id:string|null;caption_es_id:string|null;transcript:string;season_number:number|null;episode_number:number|null;planned_at:string|null;display_position:number|null};
+const id=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const optionalId=(v:unknown)=>v===null||id(v);
+const str=(v:unknown,n:number)=>typeof v==='string'&&v.length<=n;
+const number=(v:unknown,max:number)=>v===null||typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=max;
+function base(raw:unknown){if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid podcast');const r=raw as Record<string,unknown>;if(!id(r.id)||!str(r.title,180)||!String(r.title).trim()||!str(r.description,8000)||!['en','es'].includes(String(r.language))||!optionalId(r.artwork_id)||!['draft','archived'].includes(String(r.state))||!Number.isInteger(r.revision)||Number(r.revision)<0||typeof r.created_at!=='string'||typeof r.updated_at!=='string')throw Error('Invalid podcast');return r;}
+export function parsePodcastShow(raw:unknown):PodcastShow{const r=base(raw);if(!str(r.hosts,500))throw Error('Invalid show');return r as PodcastShow;}
+export function parsePodcastEpisode(raw:unknown):PodcastEpisode{const r=base(raw);if(!id(r.show_id)||!str(r.guests,500)||!str(r.transcript,40000)||!optionalId(r.source_id)||!optionalId(r.caption_en_id)||!optionalId(r.caption_es_id)||r.caption_en_id!==null&&r.caption_en_id===r.caption_es_id||!number(r.season_number,999)||!number(r.episode_number,9999)||!number(r.display_position,999)||r.planned_at!==null&&(typeof r.planned_at!=='string'||!Number.isFinite(Date.parse(r.planned_at))))throw Error('Invalid episode');return r as PodcastEpisode;}
+export function parsePodcastInventory(raw:unknown){if(!raw||typeof raw!=='object')throw Error('Invalid inventory');const r=raw as Record<string,unknown>;if(!Array.isArray(r.shows)||r.shows.length>50||!Array.isArray(r.episodes)||r.episodes.length>200)throw Error('Invalid inventory');return {shows:r.shows.map(parsePodcastShow),episodes:r.episodes.map(parsePodcastEpisode)};}

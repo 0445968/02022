@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname,useRouter} from 'next/navigation';
-import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,Megaphone,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,ChevronDown,ChevronRight,HelpCircle,Link2} from '@/components/icons/solar-icons';
+import {LayoutDashboard,ClipboardCheck,Flag,FileText,PlusCircle,Image as ImageIcon,Newspaper,Megaphone,MessageSquare,BarChart3,Calendar,ShieldCheck,User,Users,Bell,ChevronDown,ChevronRight,HelpCircle,Link2,Headphones} from '@/components/icons/solar-icons';
 import {SignOutButton} from '@/components/editorial/sign-out-button';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {CurrentUser,Locale} from '@/types';
@@ -27,6 +27,7 @@ const NAV=[
  {key:'newStory',icon:PlusCircle,href:'/newsroom/stories/new'},
  {key:'contributorNew',icon:PlusCircle,href:'/newsroom/contributor/new'},
  {key:'media',icon:ImageIcon,href:'/newsroom/media'},
+ {key:'podcasts',icon:Headphones,href:'/newsroom/podcasts'},
  {key:'authors',icon:Users,href:'/newsroom/authors'},
  {key:'pageEditor',icon:Newspaper,href:'/newsroom/page-editor'},
  {key:'comments',icon:MessageSquare,href:'/newsroom/comments'},
@@ -42,9 +43,9 @@ const NAV=[
  {key:'help',icon:HelpCircle,href:'/newsroom/help'},
 ] as const;
 export function newsroomNavigation(dict:Dictionary,locale:Locale,scopedNav?:WorkspaceNavKey[],showTeamNav=false){
- const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['contributor','contributorNew','reports','polls','workAssignments','reviewInbox','notifications','ads','help'].includes(item.key)&&item.key!=='comments'&&item.key!=='schedule'&&(item.key!=='team'||showTeamNav));
+ const items=scopedNav?scopedNav.map(key=>NAV.find(item=>item.key===key)).filter((item):item is typeof NAV[number]=>!!item):NAV.filter(item=>!['podcasts','contributor','contributorNew','reports','polls','workAssignments','reviewInbox','notifications','ads','help'].includes(item.key)&&item.key!=='comments'&&item.key!=='schedule'&&(item.key!=='team'||showTeamNav));
  const es=locale==='es';
- return items.map(item=>({...item,label:item.key==='ads'?(es?'Anuncios':'Ads'):item.key==='help'?(es?'Centro de ayuda':'Help Center'):item.key==='media'?(es?'Biblioteca':'Library'):item.key==='notifications'?(es?'Notificaciones':'Notifications'):item.key==='workAssignments'?(es?'Asignaciones':'Assignments'):item.key==='contributorNew'?(es?'Nuevo borrador':'New draft'):item.key==='contributor'?(es?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(es?'Bandeja editorial':'Review inbox'):item.key==='reports'?(es?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom]}));
+ return items.map(item=>({...item,label:item.key==='podcasts'?'Podcasts':item.key==='ads'?(es?'Anuncios':'Ads'):item.key==='help'?(es?'Centro de ayuda':'Help Center'):item.key==='media'?(es?'Biblioteca':'Library'):item.key==='notifications'?(es?'Notificaciones':'Notifications'):item.key==='workAssignments'?(es?'Asignaciones':'Assignments'):item.key==='contributorNew'?(es?'Nuevo borrador':'New draft'):item.key==='contributor'?(es?'Mi espacio de trabajo':'My workspace'):item.key==='reviewInbox'?(es?'Bandeja editorial':'Review inbox'):item.key==='reports'?(es?'Denuncias':'Reports'):dict.newsroom[item.key as keyof typeof dict.newsroom]}));
 }
 // User-supplied chat (8).png, resized to 40px for the utility rail, preserving transparency.
 const CHAT_ICON='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAYFBMVEUfb/T9awQlY+glY+3+ZAD/ZwFejO//aAEVFf9gYN1LYb2tw/X//wAAVaolZfEA//+RbW2RbZElY+v/ZgEAAAAVWOr8/fqMrPL/AAD9aQHo7fn9ZgIlYupRaMXQZy04cOw1KjqYAAAAIHRSTlMOEF3TWtn/uQIEF/8BA7cBBwf+/AD///8BEP+EhBYW/zr9NvkAAAEISURBVHja1dTbcoMgEAbgXQ6iSXqCJYHGtu//lsUxUjmIXvQm/3jlfLPOL7oAxLjeyggENAdo1I3wKIFp3ZYL5G2o2WMk6P+CYw5tni3Y3dJ0NkLn/qC9XfOsJ14wwu4zzfUc4YCeCJdHW/0Tk5X5lkaJepkMmhARYaXHGspqmcpEUykTe9Sgttsnk0L9zJAdhg4PQf5B4hCEx8A25OG/pnsGRzidvrK8U3QRMqqlR2VSyGjw4l5EGpPAsDgGQrO6XWaCr0C9I2+aCStlnFbVPpyWULj2YWD9VBCdbMO3l/lNIOHeRFqkUIdgkOTLiBISXmqng7KAoXsZJK9KWJ04fxj7kDDUNOoXwWN1OXLKV4gAAAAASUVORK5CYII=';
@@ -88,7 +89,7 @@ export function NewsroomSidebar({dict,user,ownerLaunch=false,reviewNavigationExp
  useEffect(()=>{const nav=navRef.current;if(!nav||!window.matchMedia('(max-width: 1023px)').matches)return;const active=nav.querySelector<HTMLElement>('[aria-current="page"]');if(!active)return;const bounds=nav.getBoundingClientRect(),item=active.getBoundingClientRect();if(item.left<bounds.left||item.right>bounds.right)nav.scrollLeft+=item.left-bounds.left-(bounds.width-item.width)/2;},[pathname]);
  useEffect(()=>{if(!menuOpen)return;function outside(e:PointerEvent){if(!menuRef.current?.contains(e.target as Node))setMenuOpen(false);}function key(e:KeyboardEvent){if(e.key==='Escape'){setMenuOpen(false);menuButton.current?.focus();}}document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};},[menuOpen]);
  const all=newsroomNavigation(dict,locale,scopedNav,showTeamNav),items=all.filter(i=>i.key!=='newStory').map(i=>i.key==='profile'?{...i,label:es?'Configuración':'Settings'}:i);
- const groups=[{label:es?'Navegar':'Navigate',keys:['dashboard','contributor','contributorNew','stories','media','workAssignments','authors','comments','polls','schedule','reviewInbox','team','notifications']},{label:es?'Administrar':'Admin',keys:['ads','pageEditor','profile']},{label:es?'Más':'More',keys:['reports','help']}];
+ const groups=[{label:es?'Navegar':'Navigate',keys:['dashboard','contributor','contributorNew','stories','media','podcasts','workAssignments','authors','comments','polls','schedule','reviewInbox','team','notifications']},{label:es?'Administrar':'Admin',keys:['ads','pageEditor','profile']},{label:es?'Más':'More',keys:['reports','help']}];
  const activeHref=items.filter(i=>pathname===i.href||(i.href!=='/newsroom'&&pathname.startsWith(i.href+'/'))).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
  const {name,greeting,role}=newsroomProfileLabel({locale,staffName,staffRoles,profile:user.profile});
  const photo=avatarUrl(user.profile?.image);
