@@ -8,18 +8,21 @@ export function ShortVideoPlayer({short,locale,expanded=false,onOpen}:{short:Pub
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const video=useRef<HTMLVideoElement>(null);
  const identity=useRef(Symbol('short-player'));
+ const hoverGeneration=useRef(0);
  const [playing,setPlaying]=useState(false),[muted,setMuted]=useState(!expanded),[volume,setVolume]=useState(1),[duration,setDuration]=useState(0),[position,setPosition]=useState(0),[failed,setFailed]=useState(false),[volumeOpen,setVolumeOpen]=useState(false);
  useEffect(()=>{const stop=(e:Event)=>{if((e as CustomEvent).detail!==identity.current)video.current?.pause();};window.addEventListener(PLAYER_EVENT,stop);return()=>window.removeEventListener(PLAYER_EVENT,stop);},[]);
  useEffect(()=>{if(expanded){const el=video.current;if(el)void el.play().catch(()=>{});}},[expanded]);
+ function startHoverPreview(pointerType:string){if(expanded||pointerType!=='mouse'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const el=video.current;if(!el)return;const attempt=++hoverGeneration.current;el.muted=true;setMuted(true);void el.play().catch(()=>{if(attempt===hoverGeneration.current&&el.error)setFailed(true);});}
+ function stopHoverPreview(){if(expanded)return;hoverGeneration.current++;video.current?.pause();}
  function toggle(){const el=video.current;if(!el)return;if(el.paused)void el.play().catch(()=>setFailed(true));else el.pause();}
  function adjust(value:number){const el=video.current;if(!el)return;el.volume=value;el.muted=value===0;setVolume(value);setMuted(el.muted);}
  function toggleMute(){const el=video.current;if(!el)return;if(el.muted||el.volume===0){if(el.volume===0)el.volume=1;el.muted=false;}else el.muted=true;setMuted(el.muted);setVolume(el.volume);}
  const percent=duration>0?Math.min(100,position/duration*100):0;
  const controlsVisibility=expanded||playing?'opacity-100':'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100';
  const control='pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
- return <div className={'group relative isolate overflow-hidden rounded-[16px] bg-black text-white '+(expanded?'h-full w-full':'aspect-[9/16] w-full')}>
+ return <div onPointerEnter={e=>startHoverPreview(e.pointerType)} onPointerLeave={stopHoverPreview} onPointerCancel={stopHoverPreview} className={'group relative isolate overflow-hidden rounded-[12px] bg-black text-white '+(expanded?'h-full w-full':'aspect-[9/16] w-full')}>
  <video ref={video} aria-label={short.title} src={short.video} poster={short.cover} muted={muted} playsInline loop preload={expanded?'metadata':'none'} className={'absolute inset-0 h-full w-full '+(expanded?'object-contain':'object-cover')} onLoadedMetadata={e=>setDuration(Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration:0)} onTimeUpdate={e=>setPosition(e.currentTarget.currentTime)} onPlay={()=>{setPlaying(true);setFailed(false);window.dispatchEvent(new CustomEvent(PLAYER_EVENT,{detail:identity.current}));}} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onVolumeChange={e=>{setMuted(e.currentTarget.muted);setVolume(e.currentTarget.volume);}} onError={()=>setFailed(true)}/>
- <button type="button" aria-label={expanded?(playing?t('Pause video','Pausar video'):t('Play video','Reproducir video')):t('Open short','Abrir video')+': '+short.title} className="absolute inset-0 z-10 cursor-pointer rounded-[16px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white" onClick={()=>{if(expanded)toggle();else{video.current?.pause();onOpen?.();}}}/>
+ <button type="button" aria-label={expanded?(playing?t('Pause video','Pausar video'):t('Play video','Reproducir video')):t('Open short','Abrir video')+': '+short.title} className="absolute inset-0 z-10 cursor-pointer rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white" onClick={()=>{if(expanded)toggle();else{stopHoverPreview();onOpen?.();}}}/>
  <div aria-hidden className={"pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/55 to-transparent transition-opacity "+controlsVisibility}/>
  <div className={"pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 p-3 transition-opacity "+controlsVisibility}>
  <button type="button" aria-label={playing?t('Pause','Pausar'):t('Play','Reproducir')} className={control} onClick={toggle}>{playing?<Pause size={19}/>:<Play size={19}/>}</button>
