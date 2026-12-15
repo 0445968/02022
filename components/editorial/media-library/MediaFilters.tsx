@@ -59,14 +59,6 @@ const STATUS_OPTIONS: {
     value: 'restricted',
     label: 'Restricted',
   },
-  {
-    value: 'archived',
-    label: 'Archived',
-  },
-  {
-    value: 'trashed',
-    label: 'Trash',
-  },
 ];
 
 const TYPE_OPTIONS: {

@@ -11,11 +11,8 @@ import {
   Trash2,
 } from '@/components/icons/solar-icons';
 
-import {
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import {useState} from 'react';
+import * as Menu from '@radix-ui/react-dropdown-menu';
 
 import { cn } from '@/lib/utils';
 
@@ -82,95 +79,6 @@ export function MediaAssetMenu({
     setOpen,
   ] = useState(false);
 
-  const containerRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
-  /* ======================================================= */
-  /* CLOSE ON OUTSIDE CLICK */
-  /* ======================================================= */
-
-  useEffect(
-    () => {
-      if (!open) {
-        return;
-      }
-
-      function handlePointerDown(
-        event: MouseEvent
-      ) {
-        const target =
-          event.target as Node;
-
-        if (
-          !containerRef.current?.contains(
-            target
-          )
-        ) {
-          setOpen(
-            false
-          );
-        }
-      }
-
-      window.addEventListener(
-        'mousedown',
-        handlePointerDown
-      );
-
-      return () => {
-        window.removeEventListener(
-          'mousedown',
-          handlePointerDown
-        );
-      };
-    },
-    [
-      open,
-    ]
-  );
-
-  /* ======================================================= */
-  /* CLOSE ON ESCAPE */
-  /* ======================================================= */
-
-  useEffect(
-    () => {
-      if (!open) {
-        return;
-      }
-
-      function handleKeyDown(
-        event: KeyboardEvent
-      ) {
-        if (
-          event.key ===
-          'Escape'
-        ) {
-          setOpen(
-            false
-          );
-        }
-      }
-
-      window.addEventListener(
-        'keydown',
-        handleKeyDown
-      );
-
-      return () => {
-        window.removeEventListener(
-          'keydown',
-          handleKeyDown
-        );
-      };
-    },
-    [
-      open,
-    ]
-  );
-
   /* ======================================================= */
   /* HELPERS */
   /* ======================================================= */
@@ -213,28 +121,10 @@ export function MediaAssetMenu({
   /* ======================================================= */
 
   return (
-    <div
-      ref={
-        containerRef
-      }
-      className="
-        relative
-      "
-    >
-      <button
+    <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
+      <Menu.Trigger asChild><button
         type="button"
-        onClick={(
-          event
-        ) => {
-          event.stopPropagation();
-
-          setOpen(
-            (
-              current
-            ) =>
-              !current
-          );
-        }}
+        onClick={event=>event.stopPropagation()}
         aria-label={`More options for ${asset.fileName}`}
         aria-expanded={
           open
@@ -272,30 +162,11 @@ export function MediaAssetMenu({
           "
           aria-hidden
         />
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          className="
-            absolute
-            right-0
-            top-[calc(100%+0.4rem)]
-            z-50
-            w-52
-            overflow-hidden
-            rounded-xl
-            border
-            border-border
-            bg-white
-            p-1.5
-            shadow-xl
-          "
-          onClick={(
-            event
-          ) =>
-            event.stopPropagation()
-          }
+      </button></Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align="end" sideOffset={6} collisionPadding={12}
+          className="z-[100] w-52 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto rounded-xl border border-border bg-white p-1.5 shadow-xl"
+          onClick={event=>event.stopPropagation()}
         >
           {/* =============================================== */}
           {/* PRIMARY */}
@@ -477,9 +348,9 @@ export function MediaAssetMenu({
                 }
               />
             )}
-        </div>
-      )}
-    </div>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 
@@ -511,15 +382,9 @@ function MenuButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={
-        onClick
-      }
-      disabled={
-        disabled
-      }
+    <Menu.Item
+      onSelect={onClick}
+      disabled={disabled}
       className={cn(
         `
           flex
@@ -533,8 +398,10 @@ function MenuButton({
           text-sm
           font-medium
           transition
-          disabled:cursor-not-allowed
-          disabled:opacity-40
+          cursor-pointer outline-none
+          data-[highlighted]:bg-surface-muted
+          data-[disabled]:pointer-events-none
+          data-[disabled]:opacity-40
         `,
         danger
           ? `
@@ -576,6 +443,6 @@ function MenuButton({
           ? 'Working...'
           : label}
       </span>
-    </button>
+    </Menu.Item>
   );
 }

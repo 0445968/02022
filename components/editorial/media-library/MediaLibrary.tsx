@@ -504,14 +504,8 @@ export function MediaLibrary({
         );
       }
 
-      if (
-        filters.status !==
-        'all'
-      ) {
-        params.set(
-          'status',
-          filters.status
-        );
+      if (section!=='archived'&&section!=='trash'&&filters.status!=='all'&&filters.status!=='archived'&&filters.status!=='trashed') {
+        params.set('status',filters.status);
       }
 
       if (
@@ -687,9 +681,7 @@ export function MediaLibrary({
     ? result.items
     : [];
 
-          setMedia(
-            items
-          );
+          setMedia(items);
 
           setTotal(
             typeof result?.total ===
@@ -834,9 +826,10 @@ export function MediaLibrary({
     nextSection:
       MediaLibrarySection
   ) {
-    setSection(
-      nextSection
-    );
+    setSection(nextSection);
+    setFilters(current=>({...current,status:'all'}));
+    setMedia([]);
+    setLoading(true);
 
     setPage(
       1
@@ -1517,9 +1510,9 @@ export function MediaLibrary({
     updated:
       MediaAsset
   ) {
-    replaceAsset(
-      updated
-    );
+    if (section==='trash'?updated.status!=='trashed':section==='archived'?updated.status!=='archived':updated.status==='archived'||updated.status==='trashed') {
+      removeAsset(updated.id);
+    } else replaceAsset(updated);
 
     /*
      * A metadata edit may change filters/status,

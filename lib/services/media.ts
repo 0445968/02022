@@ -742,11 +742,11 @@ export async function getMediaAssets(
 
   /* FILTERS */
 
+  // Archived and trashed records are opt-in, never part of normal library pages.
   if (opts?.status) {
-    query = query.eq(
-      'status',
-      opts.status
-    );
+    query = query.eq('status', opts.status);
+  } else {
+    query = query.in('status', ['draft','approved','restricted']);
   }
 
   if (opts?.assetType) {
