@@ -1,4 +1,5 @@
 'use client';
+import {MediaUsagePanel} from './MediaUsagePanel';
 import {MediaReferenceReview} from './MediaReferenceReview';
 import * as Dialog from '@radix-ui/react-dialog';
 
@@ -892,6 +893,7 @@ export function MediaInspector({
               sm:p-4
             "
           >
+            <MediaUsagePanel key={asset.id} assetId={asset.id} locale={locale}/>
             {/* ============================================= */}
             {/* PREVIEW */}
             {/* ============================================= */}
