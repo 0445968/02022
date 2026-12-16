@@ -1,6 +1,6 @@
 import {EditorialBlocksView} from './EditorialBlocksView';
 import {StoryVideoPlayer} from './StoryVideoPlayer';
-import {editorialSpec,validEditorialBody} from '@/lib/permissions/editorial-formats';
+import {editorialSpec,validEditorialBody,bodyHasEditorialContent} from '@/lib/permissions/editorial-formats';
 import {ArticleOutline} from './ArticleOutline';
 import {articleOutline} from '@/lib/permissions/article-outline';
 import {RecordedArticleAudio} from './RecordedArticleAudio';
@@ -53,8 +53,8 @@ export function ArticleView({
   const layout=articleLayout(story.body),audio=articleAudioId(story.body);
   const outline=articleOutline(story.body);
   const spec=validEditorialBody(story.body)?editorialSpec(story.body):null;
-  const video=!isPreview&&story.accessLevel==='public'&&(spec?.format==='video'||spec?.format==='short');
-  const compact=video&&(spec?.treatment==='watch'||spec?.treatment==='vertical');
+  const video=!isPreview&&story.accessLevel==='public'&&(spec?.format==='video'||spec?.format==='short'||spec?.format==='audio');
+  const compact=video&&(spec?.treatment==='watch'||spec?.treatment==='vertical'||spec?.treatment==='listen'||spec?.treatment==='episode');
   return (
     <article className="bg-white" data-article-layout={layout}>
       {/* ======================================================
@@ -91,7 +91,7 @@ export function ArticleView({
           {outline.length>0&&<ArticleOutline items={outline} locale={locale}/>}
           <main className="min-w-0">
             {!isPreview&&story.accessLevel==='public'&&audio&&<RecordedArticleAudio key={story.id+':'+audio} storyId={story.id} audioId={audio} locale={locale}/> }
-            {!compact&&<><ArticleListenBar body={story.body} locale={locale}/><ArticleBody body={story.body}/></>}
+            {(!compact||bodyHasEditorialContent(story.body))&&<><ArticleListenBar body={story.body} locale={locale}/><ArticleBody body={story.body}/></>}
 
             <EditorialBlocksView body={story.body} locale={locale}/>
             {/* Tags */}

@@ -27,6 +27,7 @@ export function projectPublicBody(body:unknown,approved:ReadonlyMap<string,strin
    return {type:'image',attrs:{src:a.src,alt:typeof a.alt==='string'?a.alt:'',description:typeof a.description==='string'?a.description:null,credit:typeof a.credit==='string'?a.credit:null}};
   }
   const node={...n};
+  if(depth===0&&object(n.attrs)){const attrs={...n.attrs};delete attrs.editorialMedia;delete attrs.editorialRelationships;node.attrs=attrs;}
   if(Array.isArray(n.content))node.content=n.content.map(c=>visit(c,depth+1)).filter(Boolean);
   if(Array.isArray(n.marks))node.marks=n.marks.filter(m=>object(m)&&(m.type!=='link'||object(m.attrs)&&safeArticleLink(m.attrs.href)));
   return node;
