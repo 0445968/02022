@@ -15,12 +15,14 @@ interface ArticleHeaderProps {
   story: StoryWithRelations;
   locale: Locale;
   dict: Dictionary;
+  suppressFeaturedImage?:boolean;
 }
 
 export function ArticleHeader({
   story,
   locale,
   dict,
+  suppressFeaturedImage=false,
 }: ArticleHeaderProps) {
   const categoryName = story.primaryCategory
     ? categoryLabel(
@@ -167,7 +169,7 @@ export function ArticleHeader({
                 flex-col
               "
             >
-              {story.featuredImage && (
+              {!suppressFeaturedImage&&story.featuredImage && (
                 <img
                   src={story.featuredImage.url}
                   alt={
@@ -186,7 +188,7 @@ export function ArticleHeader({
                 />
               )}
 
-              {(story.imageCaption ||
+              {!suppressFeaturedImage&&(story.imageCaption ||
                 story.imageCredit) && (
                 <figcaption
                   className="

@@ -1,3 +1,5 @@
+import {StoryVideoPlayer} from './StoryVideoPlayer';
+import {editorialSpec,validEditorialBody} from '@/lib/permissions/editorial-formats';
 import {ArticleOutline} from './ArticleOutline';
 import {articleOutline} from '@/lib/permissions/article-outline';
 import {RecordedArticleAudio} from './RecordedArticleAudio';
@@ -49,6 +51,9 @@ export function ArticleView({
 }: ArticleViewProps) {
   const layout=articleLayout(story.body),audio=articleAudioId(story.body);
   const outline=articleOutline(story.body);
+  const spec=validEditorialBody(story.body)?editorialSpec(story.body):null;
+  const video=!isPreview&&story.accessLevel==='public'&&(spec?.format==='video'||spec?.format==='short');
+  const compact=video&&(spec?.treatment==='watch'||spec?.treatment==='vertical');
   return (
     <article className="bg-white" data-article-layout={layout}>
       {/* ======================================================
@@ -58,11 +63,13 @@ export function ArticleView({
         story={story}
         locale={locale}
         dict={dict}
+        suppressFeaturedImage={video}
       />
 
       {/* ======================================================
           MAIN ARTICLE AREA
       ====================================================== */}
+      {video&&<div className={'container-wide py-6 '+(spec?.format==='short'?'max-w-xl':layout==='wide'?'max-w-[80rem]':'max-w-4xl')}><StoryVideoPlayer storyId={story.id} locale={locale} vertical={spec?.format==='short'}/></div>}
       <div className="container-wide">
         <div
           className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(outline.length?(layout==='wide'?'max-w-[80rem] lg:grid-cols-[52px_180px_minmax(0,60rem)] xl:grid-cols-[64px_200px_minmax(0,60rem)]':'max-w-[64rem] lg:grid-cols-[52px_180px_minmax(0,42rem)] xl:grid-cols-[64px_200px_minmax(0,42rem)]'):layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}
@@ -83,14 +90,7 @@ export function ArticleView({
           {outline.length>0&&<ArticleOutline items={outline} locale={locale}/>}
           <main className="min-w-0">
             {!isPreview&&story.accessLevel==='public'&&audio&&<RecordedArticleAudio key={story.id+':'+audio} storyId={story.id} audioId={audio} locale={locale}/> }
-            <ArticleListenBar
-              body={story.body}
-              locale={locale}
-            />
-
-            <ArticleBody
-              body={story.body}
-            />
+            {!compact&&<><ArticleListenBar body={story.body} locale={locale}/><ArticleBody body={story.body}/></>}
 
             {/* Tags */}
             {story.tags.length > 0 && (
