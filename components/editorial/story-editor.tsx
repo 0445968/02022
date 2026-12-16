@@ -1,4 +1,5 @@
 'use client';
+import {hasEditorialBlocks} from '@/lib/permissions/editorial-blocks';
 import {editorialPublicationReady} from '@/lib/permissions/editorial-formats';
 
 import {
@@ -700,8 +701,8 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={Boolean(reviewHref)&&editorialPublicationReady(editor.body)}
-        publicationBlocked={!editorialPublicationReady(editor.body)}
+        reviewEnabled={Boolean(reviewHref)&&editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)}
+        publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
         onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}

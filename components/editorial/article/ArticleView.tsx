@@ -1,3 +1,4 @@
+import {EditorialBlocksView} from './EditorialBlocksView';
 import {StoryVideoPlayer} from './StoryVideoPlayer';
 import {editorialSpec,validEditorialBody} from '@/lib/permissions/editorial-formats';
 import {ArticleOutline} from './ArticleOutline';
@@ -92,6 +93,7 @@ export function ArticleView({
             {!isPreview&&story.accessLevel==='public'&&audio&&<RecordedArticleAudio key={story.id+':'+audio} storyId={story.id} audioId={audio} locale={locale}/> }
             {!compact&&<><ArticleListenBar body={story.body} locale={locale}/><ArticleBody body={story.body}/></>}
 
+            <EditorialBlocksView body={story.body} locale={locale}/>
             {/* Tags */}
             {story.tags.length > 0 && (
               <section
