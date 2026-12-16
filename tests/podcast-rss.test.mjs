@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {approvedRecording,distributionOrigin,renderPodcastFeed,xml} from '../lib/podcasts/rss.ts';
+const id='00000000-0000-4000-8000-000000000001',show='00000000-0000-4000-8000-000000000002';
+const p={episode_id:id,show_id:show,show_title:'News & more',show_description:'A < B',hosts:'Host',title:'Episode "1"',description:'Safe <script>',language:'es',artwork_url:'https://example.com/art.png',recording_path:id+'/snapshot/recording.mp3',mime:'audio/mpeg',published_at:'2026-12-15T12:00:00Z',bytes:123};
+test('distribution fails closed and approval is tied to exact snapshot',()=>{assert.equal(distributionOrigin('https://example.com/'),'https://example.com');assert.equal(distributionOrigin('http://example.com'),null);assert.equal(distributionOrigin('https://example.com/path'),null);assert.equal(approvedRecording(p.recording_path,undefined),false);assert.equal(approvedRecording(p.recording_path,p.recording_path),true);assert.equal(approvedRecording(p.recording_path,p.recording_path+'2'),false);});
+test('RSS escapes XML and uses stable public enclosure and GUID',()=>{const result=renderPodcastFeed('https://example.com',show,[p]);assert.match(result,/News &amp; more/);assert.match(result,/Safe &lt;script&gt;/);assert.match(result,/length="123" type="audio\/mpeg"/);assert.ok(result.includes('/en/podcasts/episode/'+id+'/media'));assert.ok(result.includes('urn:uuid:'+id));assert.ok(!result.includes(p.recording_path));assert.equal(xml('a\u0000b'),'ab');});
+test('invalid or unrelated episodes do not enter a feed',()=>{assert.equal(renderPodcastFeed('https://example.com',show,[{...p,bytes:0},{...p,show_id:id},{...p,published_at:'invalid'}]),null);});
