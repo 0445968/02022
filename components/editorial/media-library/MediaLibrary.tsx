@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import {MultimediaOriginals} from './MultimediaOriginals';
 import {PrivateDraftMediaDialog} from './PrivateDraftMediaDialog';
 import type {Locale} from '@/types';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -223,6 +224,7 @@ export function MediaLibrary({
 }: MediaLibraryProps) {
   const [group,setGroup]=useState<MediaGroup>('all'),[smartView,setSmartView]=useState<MediaSmartView>('all');
   const uploadTrigger=useRef<HTMLElement|null>(null);
+  const [originalRefresh,setOriginalRefresh]=useState(0);
   function openUpload(){uploadTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setUploadOpen(true);}
   /* ======================================================= */
   /* DATA */
@@ -1637,6 +1639,7 @@ export function MediaLibrary({
         {/* CONTENT */}
         {/* ================================================= */}
 
+        {privateDraftsEnabled&&section==='library'&&group!=='images'&&smartView==='all'&&<section className="mb-4 space-y-2"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">{locale==='es'?'Videos, audio y archivos privados':'Private videos, audio & files'}</h2><button type="button" onClick={openUpload} className="text-sm font-semibold text-primary">{locale==='es'?'Subir archivos':'Upload files'}</button></div><MultimediaOriginals key={originalRefresh} locale={locale} userId={userId} hideUpload group={group} query={search}/></section>}
         {loading ? (
           <MediaLoadingState
             label={
@@ -1769,7 +1772,7 @@ export function MediaLibrary({
         {/* UPLOAD DRAWER */}
         {/* ================================================= */}
 
-        {privateDraftsEnabled&&<PrivateDraftMediaDialog open={uploadOpen} onOpenChange={setUploadOpen} canReview={canReviewPrivate} locale={locale} restoreFocus={()=>{if(uploadTrigger.current?.isConnected)uploadTrigger.current.focus();}} onChanged={()=>void fetchMedia()}/>}
+        {privateDraftsEnabled&&<PrivateDraftMediaDialog key={group} userId={userId} initialKind={group==='all'||group==='images'?'images':'recordings'} open={uploadOpen} onOpenChange={setUploadOpen} canReview={canReviewPrivate} locale={locale} restoreFocus={()=>{if(uploadTrigger.current?.isConnected)uploadTrigger.current.focus();}} onChanged={()=>{setOriginalRefresh(n=>n+1);void fetchMedia();}}/>}
         <MediaUploadDrawer
           locale={locale}
           open={

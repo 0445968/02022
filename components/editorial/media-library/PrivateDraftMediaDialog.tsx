@@ -2,17 +2,19 @@
 import {useRef,useState} from 'react';
 import {Upload} from 'lucide-react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import {MultimediaOriginals} from './MultimediaOriginals';
 import {PrivateDraftMediaPanel} from './PrivateDraftMediaPanel';
 import type {Locale} from '@/types';
 
-export function PrivateDraftMediaDialog({open,onOpenChange,canReview,locale,onChanged,restoreFocus}:{open:boolean;onOpenChange:(open:boolean)=>void;canReview:boolean;locale:Locale;onChanged?:()=>void;restoreFocus?:()=>void}){
- const [busy,setBusy]=useState(false);
+export function PrivateDraftMediaDialog({open,onOpenChange,canReview,locale,onChanged,restoreFocus,userId,initialKind='images'}:{open:boolean;onOpenChange:(open:boolean)=>void;canReview:boolean;locale:Locale;onChanged?:()=>void;restoreFocus?:()=>void;userId?:string;initialKind?:'images'|'recordings'}){
+ const [busy,setBusy]=useState(false),[kind,setKind]=useState(initialKind);
  const es=locale==='es';
  return <Dialog open={open} onOpenChange={next=>{if(next||!busy)onOpenChange(next);}}>
   <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto rounded-2xl bg-white p-4" onEscapeKeyDown={e=>{if(busy)e.preventDefault();}} onInteractOutside={e=>{if(busy)e.preventDefault();}} onCloseAutoFocus={e=>{if(restoreFocus){e.preventDefault();restoreFocus();}}}>
    <DialogTitle>{es?'Cargar y revisar archivos':'Upload and review media'}</DialogTitle>
    <DialogDescription>{es?'Los archivos privados permanecen protegidos hasta su aprobación.':'Private files remain protected until approved.'}</DialogDescription>
-   <PrivateDraftMediaPanel canReview={canReview} locale={locale} onBusyChange={setBusy} onChanged={onChanged}/>
+   {userId&&<div className="flex gap-2" role="group" aria-label={es?'Tipo de carga':'Upload type'}>{(['images','recordings'] as const).map(k=><button key={k} type="button" aria-pressed={kind===k} disabled={busy} onClick={()=>setKind(k)} className={'rounded-lg px-3 py-2 text-sm font-semibold '+(kind===k?'bg-deep text-white':'border border-border')}>{k==='images'?(es?'Imágenes':'Images'):(es?'Videos, audio y archivos':'Videos, audio & files')}</button>)}</div>}
+   {userId&&kind==='recordings'?<MultimediaOriginals locale={locale} userId={userId} onBusyChange={setBusy} onChanged={onChanged}/>:<PrivateDraftMediaPanel canReview={canReview} locale={locale} onBusyChange={setBusy} onChanged={onChanged}/>}
   </DialogContent>
  </Dialog>;
 }

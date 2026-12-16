@@ -28,7 +28,6 @@ export default async function MediaPage({searchParams}:{searchParams:Promise<{se
   ])).every(decision=>decision.allowed);
   return (
     <>
-      {privateDraftsEnabled&&(!access||access.fullMedia)&&<div className="px-4 pt-3"><Link href="/newsroom/media/originals" className="inline-flex rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-primary">{locale==='es'?'Originales privados · video, audio y archivos':'Private originals · video, audio & files'}</Link></div>}
       {articleAudioEnabled()&&<div className="px-4 pt-3"><Link href="/newsroom/media/audio" className="rounded-lg border border-border bg-white px-3 py-2 text-sm font-medium text-primary">{locale==='es'?'Audio privado':'Private audio'}</Link></div>}
       {(!access||access.fullMedia)?<MediaLibrary key={initialSearch} initialSearch={initialSearch} dict={dict} userId={user.id} privateAudioEnabled={articleAudioEnabled()} privateDraftsEnabled={privateDraftsEnabled} canReviewPrivate={canReview} locale={locale}/>:privateDraftsEnabled&&access.privateMedia?<PrivateMediaWorkspace canReview={canReview} locale={locale}/>:null}
     </>

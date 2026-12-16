@@ -1,0 +1,3 @@
+# Simplified multimedia upload
+
+Library Upload media offers images or private video/audio/files. Private recordings are visible under All files, Videos, Audio and Files in the main Library. Videos and podcast editors can upload directly and select the stored source automatically. The same source registry is used; files are not made publicly readable by upload. Existing publication rights and delivery checks remain in place. Original limits remain 10 shared reservations/files and 50 MiB recordings; higher quotas, complete lifecycle actions for private originals, private-original selection in Shorts, automatic cover creation and unified publication form are follow-up items. Browser upload verification required.
