@@ -1,3 +1,4 @@
+import {stripEditorialSpec,preserveEditorialSpec} from './editorial-formats.ts';
 /** Article presentation is stored inside the existing versioned body JSON.
  * No new unversioned column or arbitrary CSS/HTML is accepted. */
 export const ARTICLE_LAYOUTS=[['standard','Standard','Estándar'],['focused','Focused reading','Lectura enfocada'],['wide','Wide feature','Reportaje amplio']] as const;
@@ -8,13 +9,14 @@ export function articleLayout(body:unknown):ArticleLayout{
  return obj(body)&&body.type==='doc'&&obj(body.attrs)&&isArticleLayout(body.attrs.articleLayout)?body.attrs.articleLayout:'standard';
 }
 export function withoutArticleLayout(body:Record<string,unknown>):Record<string,unknown>{
+ body=stripEditorialSpec(body);
  if(body.type!=='doc'||!obj(body.attrs)||!('articleLayout' in body.attrs||'articleAudioId' in body.attrs))return body;
  const attrs={...body.attrs};delete attrs.articleLayout;delete attrs.articleAudioId;
  const next={...body};if(Object.keys(attrs).length)next.attrs=attrs;else delete next.attrs;return next;
 }
 export function withArticleLayout(body:Record<string,unknown>,layout:ArticleLayout):Record<string,unknown>{
  if(!isArticleLayout(layout))throw Error('Invalid layout');
- const clean=withArticleAudio(withoutArticleLayout(body),articleAudioId(body));
+ const clean=preserveEditorialSpec(body,withArticleAudio(withoutArticleLayout(body),articleAudioId(body)));
  const doc=clean.type==='doc'?clean:{type:'doc',content:[{type:'paragraph'}]};
  if(layout==='standard')return doc;
  return {...doc,attrs:{...(obj(doc.attrs)?doc.attrs:{}),articleLayout:layout}};
@@ -22,7 +24,7 @@ export function withArticleLayout(body:Record<string,unknown>,layout:ArticleLayo
 /** Tiptap operates only on editable content. Preserve the current root layout
  * in its emitted document without altering paragraph/inline metadata. */
 export function preserveArticleLayout(previous:unknown,next:Record<string,unknown>){
- return withArticleAudio(withArticleLayout(next,articleLayout(previous)),articleAudioId(previous));
+ return preserveEditorialSpec(previous,withArticleAudio(withArticleLayout(stripEditorialSpec(next),articleLayout(previous)),articleAudioId(previous)));
 }
 
 const audioUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
