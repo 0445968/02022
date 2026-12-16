@@ -1,3 +1,4 @@
+import {unifiedEditorialDraftsEnabled} from '@/lib/permissions/unified-editorial-gate';
 import {privateDraftMediaEnabled} from '@/lib/permissions/private-draft-media';
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {homepageHistoryEnabled} from '@/lib/services/homepage-history';
@@ -81,7 +82,7 @@ export default async function NewsroomLayout({
   ownerLaunch={ownerLaunch}
   reviewNavigationExperiment={!!scoped?.allowed&&dashboardReviewDemo(!!onboarding?.roles.some(r=>r.key==='owner'),false,{VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF})}
   reviewVersionedEditorPrefetch={!!scoped?.fullHomepage&&homepageHistoryEnabled()}
-  canCreateStory={scoped?scoped.createStory:await mayCreateStory(user)} storyTypesEnabled={storyTypesEnabled()}
+  canCreateStory={scoped?scoped.createStory:await mayCreateStory(user)} storyTypesEnabled={storyTypesEnabled()} unifiedEditorial={unifiedEditorialDraftsEnabled()}
   liveStatus={!modernOwner&&!ownerLaunch&&!!scoped&&(directMessagesEnabled()||actionReceiptsEnabled())}
   globalSearch={!ownerLaunch&&!!scoped&&newsroomSearchEnabled()}
   notificationCount={unread?.total??null}

@@ -26,5 +26,9 @@ grant execute on function newsroom_private.valid_editorial_spec(jsonb) to authen
 alter table public.stories add constraint unified_editorial_spec_check check(newsroom_private.valid_editorial_spec(body)) not valid;
 alter table public.story_revisions add constraint unified_editorial_spec_check check(newsroom_private.valid_editorial_spec(body)) not valid;
 alter table public.story_versions add constraint unified_editorial_spec_check check(newsroom_private.valid_editorial_spec(body)) not valid;
+-- Until all public renderers and media release checks are implemented, only
+-- the existing written/article format may become public or scheduled. Applies
+-- even to privileged publishing RPCs, not just editor controls.
+alter table public.stories add constraint unified_editorial_draft_only_check check(status::text not in ('published','scheduled') or not coalesce((body->'attrs') ? 'editorial',false) or (body->'attrs'->'editorial'->>'format'='written' and body->'attrs'->'editorial'->>'treatment'='article')) not valid;
 -- Validate constraints only after an explicit data audit.
 commit;

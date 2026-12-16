@@ -1,4 +1,5 @@
 'use client';
+import {editorialPublicationReady} from '@/lib/permissions/editorial-formats';
 
 import {
   useEffect,
@@ -83,6 +84,7 @@ export function StoryEditor({
   reviewedPublication=false,
   ownerLaunch=false,
   audioOptions,
+  unifiedEditorial=false,
 }: StoryEditorProps) {
   const router =
     useRouter();
@@ -698,7 +700,8 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={Boolean(reviewHref)}
+        reviewEnabled={Boolean(reviewHref)&&editorialPublicationReady(editor.body)}
+        publicationBlocked={!editorialPublicationReady(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
         onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
@@ -798,6 +801,8 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          unifiedEditorial={unifiedEditorial}
+          storyType={editor.storyType}
           audioOptions={audioOptions}
           dict={dict}
           language={

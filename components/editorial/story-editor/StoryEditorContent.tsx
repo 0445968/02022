@@ -1,5 +1,9 @@
 'use client';
 
+import {useState} from 'react';
+import {EditorialFormatControls} from './EditorialFormatControls';
+import {editorialSpec,withEditorialSpec,validEditorialBody,editorialPublicationReady,toolsFor,bodyHasEditorialContent} from '@/lib/permissions/editorial-formats';
+import {DEFAULT_STORY_TYPE,type StoryType} from '@/lib/permissions/story-types';
 import {
   Save,
 } from 'lucide-react';
@@ -29,6 +33,8 @@ import {
 
 interface StoryEditorContentProps {
   dict: Dictionary;
+  unifiedEditorial?:boolean;
+  storyType?:StoryType;
   audioOptions?:AudioAsset[];
 
   userId: string;
@@ -76,6 +82,8 @@ interface StoryEditorContentProps {
 
 export function StoryEditorContent({
   dict,
+  unifiedEditorial=false,
+  storyType=DEFAULT_STORY_TYPE,
   audioOptions,
   userId,
   language,
@@ -90,6 +98,12 @@ export function StoryEditorContent({
   setBody,
   onSaveVersion,
 }: StoryEditorContentProps) {
+  const [showOptionalBody,setShowOptionalBody]=useState(false);
+  const safe=validEditorialBody(body),spec=safe?editorialSpec(body):null;
+  const tools=spec?toolsFor(storyType,spec):[];
+  const adaptive=unifiedEditorial&&spec!==null;
+  const showBody=!adaptive||tools.includes('body')||bodyHasEditorialContent(body)||showOptionalBody;
+  const es=language==='es';
   return (
     <div
       className="
@@ -115,13 +129,13 @@ export function StoryEditorContent({
         setSummary={setSummary}
       />
 
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>
+      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 px-6 pt-4 lg:px-12"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>setBody(withEditorialSpec(body,v))} onGeometry={v=>setBody(withArticleLayout(body,v))}/>{!editorialPublicationReady(body)&&<p role="status" className="rounded-lg border border-border bg-surface-muted p-3 text-xs">{es?'Solo borrador: faltan los controles de publicación para este formato.':'Draft only: publication support for this format is not yet enabled.'}</p>}{!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>}
       {/* =================================================== */}
       {/* BODY EDITOR */}
-      {audioOptions!==undefined&&<ArticleAudioPicker body={body} onChange={setBody} locale={language} items={audioOptions} disabled={isSaving}/>}
+      {audioOptions!==undefined&&(!adaptive||spec?.format==='written')&&<ArticleAudioPicker body={body} onChange={setBody} locale={language} items={audioOptions} disabled={isSaving}/>}
       {/* =================================================== */}
 
-      <div
+      {showBody&&<div
         className="
           w-full
           bg-white
@@ -138,7 +152,7 @@ export function StoryEditorContent({
           dict={dict}
           userId={userId}
         />
-      </div>
+      </div>}
 
       {/* =================================================== */}
       {/* MANUAL VERSION SAVE */}

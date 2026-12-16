@@ -98,3 +98,21 @@ export function toolsFor(type:StoryType,spec:EditorialSpec):EditorTool[]{
  }
  return [...tools];
 }
+
+export const FORMAT_LABELS:Record<EditorialFormat,readonly [string,string]>={written:['Written','Texto'],video:['Video','Video'],short:['Short','Video corto'],audio:['Audio','Audio'],photo:['Photography','Fotografía'],live:['Live coverage','En directo']};
+export const TREATMENT_LABELS:Record<EditorialTreatment,readonly [string,string]>={article:['Full article','Artículo completo'],brief:['Brief','Breve'],qa:['Q&A','Preguntas y respuestas'],timeline:['Timeline','Cronología'],fact_check:['Fact check','Verificación'],watch:['Video + caption','Video y descripción'],vertical:['Vertical watch','Video vertical'],listen:['Audio + description','Audio y descripción'],episode:['Podcast episode','Episodio de pódcast'],gallery:['Gallery','Galería'],live_updates:['Live updates','Actualizaciones en directo']};
+export function hasEditorialSpec(body:unknown):boolean{return object(body)&&object(body.attrs)&&Object.prototype.hasOwnProperty.call(body.attrs,'editorial');}
+export function validEditorialBody(body:unknown):boolean{return !hasEditorialSpec(body)||(object(body)&&body.type==='doc'&&object(body.attrs)&&isEditorialSpec(body.attrs.editorial));}
+/** Until corresponding renderers and publication transactions are ready, only
+ * the original written article treatment may be published. */
+export function editorialPublicationReady(body:unknown):boolean{
+ if(!validEditorialBody(body))return false;
+ const spec=editorialSpec(body);return spec.format==='written'&&spec.treatment==='article';
+}
+export function changeEditorialFormat(spec:EditorialSpec,type:StoryType,format:EditorialFormat):EditorialSpec{
+ return spec.format===format?spec:presetFor(type,format);
+}
+export function bodyHasEditorialContent(body:unknown):boolean{
+ if(!object(body)||!Array.isArray(body.content))return false;
+ return body.content.some(n=>!object(n)||n.type!=='paragraph'||(Array.isArray(n.content)&&n.content.length>0));
+}

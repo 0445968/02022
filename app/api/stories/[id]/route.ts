@@ -1,3 +1,4 @@
+import {editorialWriteProblem} from '@/lib/permissions/unified-editorial-gate';
 import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import { NextResponse } from 'next/server';
 import {reviewedPublicationEnabled} from '@/lib/services/reviewed-publication';
@@ -205,6 +206,8 @@ export async function PUT(
 
   if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid request'},{status:400});
   if(body.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(body.storyType)))return NextResponse.json({error:'Invalid or unavailable story type'},{status:422});
+  const editorialProblem=editorialWriteProblem(body.body??story.body,body.status);
+  if(editorialProblem)return NextResponse.json({error:editorialProblem},{status:422});
   const modernOwner=process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
   if(modernOwner&&body.originallyPublishedAt!==undefined&&body.originallyPublishedAt!==null){
     const value=body.originallyPublishedAt;

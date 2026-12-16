@@ -38,6 +38,7 @@ import {
 } from '@/lib/utils';
 
 interface StoryEditorHeaderProps {
+  publicationBlocked?:boolean;
   dict: Dictionary;
   assignmentHref?:string;
   pollPlacementHref?:string;
@@ -128,6 +129,7 @@ export function StoryEditorHeader({
   onBackToStories,
   onPreview,
   onSave,
+  publicationBlocked=false,
   onSubmitReview,
   onPublish,
   onPublishUpdate,
@@ -439,7 +441,7 @@ export function StoryEditorHeader({
                   onSubmitReview
                 }
                 disabled={
-                  isSaving
+                  isSaving||publicationBlocked
                 }
                 className="
                   inline-flex
@@ -489,7 +491,7 @@ export function StoryEditorHeader({
                   onPublish
                 }
                 disabled={
-                  isSaving
+                  isSaving||publicationBlocked
                 }
                 className="
                   inline-flex
@@ -535,7 +537,7 @@ export function StoryEditorHeader({
                   onPublishUpdate
                 }
                 disabled={
-                  isSaving
+                  isSaving||publicationBlocked
                 }
                 className="
                   inline-flex

@@ -46,6 +46,7 @@ export interface StoryEditorUser {
 /* ========================================================= */
 
 export interface StoryEditorProps {
+  unifiedEditorial?:boolean;
   ownerLaunch?:boolean;
   dict: Dictionary;
   assignmentHref?:string;

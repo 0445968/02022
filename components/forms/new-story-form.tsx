@@ -1,23 +1,28 @@
 'use client';
 import {useRef,useState} from 'react';
 import {Loader2} from 'lucide-react';
+import {presetFor,STORY_PRESETS,type EditorialSpec,type EditorFamily} from '@/lib/permissions/editorial-formats';
+import {EditorialFormatControls} from '@/components/editorial/story-editor/EditorialFormatControls';
 import {ARTICLE_LAYOUTS,isArticleLayout,type ArticleLayout} from '@/lib/permissions/article-layout';
 import {STORY_TYPES,DEFAULT_STORY_TYPE,isStoryType,type StoryType} from '@/lib/permissions/story-types';
 import type {Dictionary} from '@/lib/i18n/dictionaries';
 import type {Locale} from '@/types';
 interface NewStoryFormProps {
- dict:Dictionary;locale:Locale;defaultAuthorId:string;storyTypesEnabled?:boolean;
+ dict:Dictionary;locale:Locale;defaultAuthorId:string;storyTypesEnabled?:boolean;unifiedEditorial?:boolean;
  onBusyChange:(busy:boolean)=>void;onCancel:()=>void;onCreated:(id:string)=>void;
 }
-export function NewStoryForm({dict,locale,defaultAuthorId,storyTypesEnabled=false,onBusyChange,onCancel,onCreated}:NewStoryFormProps){
+export function NewStoryForm({dict,locale,defaultAuthorId,storyTypesEnabled=false,unifiedEditorial=false,onBusyChange,onCancel,onCreated}:NewStoryFormProps){
  const es=locale==='es',lock=useRef(false);
- const [headline,setHeadline]=useState(''),[language,setLanguage]=useState<'en'|'es'>('en'),[layout,setLayout]=useState<ArticleLayout>('standard'),[storyType,setStoryType]=useState<StoryType>(DEFAULT_STORY_TYPE),[isCreating,setIsCreating]=useState(false),[error,setError]=useState<string|null>(null);
+ const [headline,setHeadline]=useState(''),[language,setLanguage]=useState<'en'|'es'>(locale),[layout,setLayout]=useState<ArticleLayout>('standard'),[storyType,setStoryType]=useState<StoryType>(DEFAULT_STORY_TYPE),[isCreating,setIsCreating]=useState(false),[error,setError]=useState<string|null>(null);
+ const [spec,setSpec]=useState<EditorialSpec>(()=>presetFor(DEFAULT_STORY_TYPE));
+ const families:readonly [EditorFamily,string,string][]=[['reporting','Reporting','Noticias'],['commentary','Commentary','Opinión'],['interview','Interviews','Entrevistas'],['explanatory','Explainers & service','Explicativos y servicio'],['research','Research & long-form','Investigación'],['multimedia','Multimedia','Multimedia']];
+ function selectType(value:StoryType){setStoryType(value);if(unifiedEditorial){setSpec(presetFor(value));setLayout(STORY_PRESETS[value].geometry);}}
  async function handleCreate(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();if(lock.current)return;const trimmedHeadline=headline.trim();
   if(!trimmedHeadline){setError(es?'Ingresa un título antes de crear el artículo.':'Enter a headline before creating the story.');return;}
   lock.current=true;setIsCreating(true);onBusyChange(true);setError(null);
   try{
-   const response=await fetch('/api/stories/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({headline:trimmedHeadline,language,...(storyTypesEnabled?{storyType}:{}),articleLayout:layout,authorId:defaultAuthorId})});
+   const response=await fetch('/api/stories/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({headline:trimmedHeadline,language,...(storyTypesEnabled?{storyType}:{}),articleLayout:layout,...(unifiedEditorial?{editorialSpec:spec}:{}),authorId:defaultAuthorId})});
    const data=await response.json().catch(()=>null);
    if(!response.ok||typeof data?.id!=='string'||!data.id)throw new Error(typeof data?.error==='string'?data.error:(es?'No se pudo crear el artículo.':'Unable to create story.'));
    onCreated(data.id);
@@ -28,8 +33,8 @@ export function NewStoryForm({dict,locale,defaultAuthorId,storyTypesEnabled=fals
   {error&&<p role="alert" className="rounded-lg border border-breaking/30 bg-breaking/5 p-3 text-sm text-breaking">{error}</p>}
   <label className="block space-y-1.5 text-sm font-semibold text-deep" htmlFor="headline">{dict.stories.columns.headline}<input id="headline" type="text" required autoFocus value={headline} disabled={isCreating} onChange={e=>{setHeadline(e.target.value);if(error)setError(null);}} placeholder={dict.story.headlinePlaceholder} className={field+' font-normal'}/></label>
   <label className="block space-y-1.5 text-sm font-semibold text-deep" htmlFor="language">{dict.story.language}<select id="language" value={language} disabled={isCreating} onChange={e=>setLanguage(e.target.value==='es'?'es':'en')} className={field+' font-normal'}><option value="en">{dict.common.languageEN}</option><option value="es">{dict.common.languageES}</option></select></label>
-  {storyTypesEnabled&&<label className="block space-y-1.5 text-sm font-semibold text-deep" htmlFor="new-story-type">{es?'Tipo de artículo':'Story type'}<select id="new-story-type" value={storyType} disabled={isCreating} onChange={e=>{if(isStoryType(e.target.value))setStoryType(e.target.value);}} className={field+' font-normal'}>{STORY_TYPES.map(([key,en,sp])=><option key={key} value={key}>{es?sp:en}</option>)}</select></label>}
-  <label className="block space-y-1.5 text-sm font-semibold text-deep" htmlFor="new-story-layout">{es?'Diseño del artículo':'Article layout'}<select id="new-story-layout" aria-label={es?'Diseño del artículo':'Article layout'} value={layout} disabled={isCreating} onChange={e=>{if(isArticleLayout(e.target.value))setLayout(e.target.value);}} className={field+' font-normal'}>{ARTICLE_LAYOUTS.map(([key,en,sp])=><option key={key} value={key}>{es?sp:en}</option>)}</select></label>
+  {storyTypesEnabled&&<label className="block space-y-1.5 text-sm font-semibold text-deep" htmlFor="new-story-type">{es?'Tipo de artículo':'Story type'}<select id="new-story-type" value={storyType} disabled={isCreating} onChange={e=>{if(isStoryType(e.target.value))selectType(e.target.value);}} className={field+' font-normal'}>{unifiedEditorial?families.map(([family,en,sp])=><optgroup key={family} label={es?sp:en}>{STORY_TYPES.filter(([key])=>STORY_PRESETS[key].family===family).map(([key,en,sp])=><option key={key} value={key}>{es?sp:en}</option>)}</optgroup>):STORY_TYPES.map(([key,en,sp])=><option key={key} value={key}>{es?sp:en}</option>)}</select></label>}
+  {unifiedEditorial?<><EditorialFormatControls locale={locale} type={storyType} spec={spec} geometry={layout} onSpec={setSpec} onGeometry={setLayout} disabled={isCreating}/>{(spec.format!=='written'||spec.treatment!=='article')&&<p className="text-xs text-muted-foreground">{es?'Formato en desarrollo: solo borradores.':'Format in development: draft only.'}</p>}</>:<label className="block space-y-1.5 text-sm font-semibold text-deep" htmlFor="new-story-layout">{es?'Diseño del artículo':'Article layout'}<select id="new-story-layout" aria-label={es?'Diseño del artículo':'Article layout'} value={layout} disabled={isCreating} onChange={e=>{if(isArticleLayout(e.target.value))setLayout(e.target.value);}} className={field+' font-normal'}>{ARTICLE_LAYOUTS.map(([key,en,sp])=><option key={key} value={key}>{es?sp:en}</option>)}</select></label>}
   <p className="text-xs text-muted-foreground">{es?'El borrador se guardará automáticamente después de crearlo.':'The draft will autosave once you enter the editor.'}</p>
   <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4"><button type="button" onClick={onCancel} disabled={isCreating} className="rounded-lg border border-border px-4 py-2 text-sm font-medium disabled:opacity-50">{es?'Cancelar':'Cancel'}</button><button type="submit" disabled={!headline.trim()||isCreating} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">{isCreating&&<Loader2 className="h-4 w-4 animate-spin" aria-hidden/>}{isCreating?(es?'Creando…':'Creating…'):(es?'Crear artículo':'Create Story')}</button></div>
  </form>;

@@ -14,7 +14,7 @@ export function NewStoryLink({onClick,children,...props}:ComponentProps<typeof L
  const prompt=useNewStoryPrompt();
  return <Link {...props} aria-haspopup={prompt?'dialog':undefined} onClick={e=>{onClick?.(e);if(!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&prompt?.())e.preventDefault();}}>{children}</Link>;
 }
-export function NewStoryPromptProvider({children,dict,locale,authorId,enabled,storyTypesEnabled}:{children:ReactNode;dict:Dictionary;locale:Locale;authorId:string;enabled:boolean;storyTypesEnabled:boolean}){
+export function NewStoryPromptProvider({children,dict,locale,authorId,enabled,storyTypesEnabled,unifiedEditorial=false}:{children:ReactNode;dict:Dictionary;locale:Locale;authorId:string;enabled:boolean;storyTypesEnabled:boolean;unifiedEditorial?:boolean}){
  const router=useRouter(),pathname=usePathname(),params=useSearchParams(),es=locale==='es';
  const [openAt,setOpenAt]=useState<string|null>(null),[busy,setBusy]=useState(false);
  const opener=useRef<HTMLElement|null>(null),locked=useRef(false);
@@ -28,7 +28,7 @@ export function NewStoryPromptProvider({children,dict,locale,authorId,enabled,st
   <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[90] bg-black/40"/>
    <Dialog.Content data-new-story-prompt onEscapeKeyDown={e=>{if(locked.current)e.preventDefault();}} onInteractOutside={e=>{if(locked.current)e.preventDefault();}} onCloseAutoFocus={e=>{e.preventDefault();const target=opener.current;if(target?.isConnected)target.focus();else document.getElementById('newsroom-main')?.focus();opener.current=null;}} className="fixed left-1/2 top-1/2 z-[100] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-white p-5 shadow-xl focus:outline-none sm:p-6">
     <div className="flex items-start justify-between gap-4"><div><Dialog.Title className="font-headline text-xl font-bold text-deep">{dict.story.newStory}</Dialog.Title><Dialog.Description className="mt-1 text-sm text-muted-foreground">{es?'Define los detalles iniciales del artículo. Podrás editarlos después.':'Set the initial story details. You can change them later in the editor.'}</Dialog.Description></div><Dialog.Close asChild><button type="button" disabled={busy} aria-label={es?'Cerrar':'Close'} className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"><X size={20}/></button></Dialog.Close></div>
-    <NewStoryForm dict={dict} locale={locale} defaultAuthorId={authorId} storyTypesEnabled={storyTypesEnabled} onBusyChange={busyChanged} onCancel={close} onCreated={created}/>
+    <NewStoryForm dict={dict} locale={locale} defaultAuthorId={authorId} storyTypesEnabled={storyTypesEnabled} unifiedEditorial={unifiedEditorial} onBusyChange={busyChanged} onCancel={close} onCreated={created}/>
    </Dialog.Content></Dialog.Portal>
  </Dialog.Root></PromptContext.Provider>;
 }

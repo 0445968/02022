@@ -15,3 +15,6 @@ Staged SQL checks metadata shape only. It is not a publication authorization or 
 8: schedule/search/analytics/distribution and performance.
 9: full integration and security rehearsal, backups and migration plan.
 10: corrections and production staging; promotion separate.
+
+## Batch 2 — adaptive draft UI
+Grouped type picker, recommended format/treatment/geometry and shared controls now write the versioned document spec through the authenticated story creation service and existing autosave/revision payload. Compact treatments collapse the empty optional body only; existing body content remains editable. Existing metadata survives TipTap updates and snapshots. The experimental server flag CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED is off by default and refuses production. Enable only on isolated review after the staged SQL constraints are applied and tested. The SQL draft-only constraint blocks unfinished formats from live/scheduled status even through publishing RPCs; the UI disables publication and review actions for these drafts. Legacy written/article rendering is unchanged. Specialized tool presets are not yet working block editors, media upload and public layout integrations remain upcoming. Translation/assigned-editor/restore paths and publication database tests remain mandatory before activation. No production or review writes in batch 2.

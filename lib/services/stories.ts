@@ -1,3 +1,5 @@
+import {isEditorialSpec,withEditorialSpec,type EditorialSpec} from '@/lib/permissions/editorial-formats';
+import {unifiedEditorialDraftsEnabled} from '@/lib/permissions/unified-editorial-gate';
 import {normalizeStorySearch,storySearchSnippet} from '@/lib/permissions/story-search';
 import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import {createDataClient} from '@/lib/db/supabase-data';
@@ -1925,6 +1927,7 @@ import {isArticleLayout,withArticleLayout,type ArticleLayout} from '@/lib/permis
 
 export interface CreateStoryInput {
   articleLayout?:ArticleLayout;
+  editorialSpec?:EditorialSpec;
   storyType?:StoryType;
   headline?: string;
   language?: StoryLanguage;
@@ -1948,6 +1951,9 @@ export async function createStory(
 
   if(input.storyType!==undefined&&(!storyTypesEnabled()||!isStoryType(input.storyType)))return null;
   if(input.articleLayout!==undefined&&!isArticleLayout(input.articleLayout))return null;
+  if(input.editorialSpec!==undefined&&(!unifiedEditorialDraftsEnabled()||!isEditorialSpec(input.editorialSpec)))return null;
+  const initialBody=withArticleLayout({type:'doc',content:[{type:'paragraph'}]},input.articleLayout??'standard');
+  const draftBody=input.editorialSpec?withEditorialSpec(initialBody,input.editorialSpec):initialBody;
   const headline =
     input.headline?.trim() ??
     '';
@@ -2001,7 +2007,7 @@ export async function createStory(
     .insert({
       slug,
       ...(input.storyType!==undefined?{story_type:input.storyType}:{}),
-      ...(input.articleLayout&&input.articleLayout!=='standard'?{body:withArticleLayout({type:'doc',content:[{type:'paragraph'}]},input.articleLayout) as never}:{}),
+      ...(input.editorialSpec||input.articleLayout&&input.articleLayout!=='standard'?{body:draftBody as never}:{}),
       headline,
 
       language:
