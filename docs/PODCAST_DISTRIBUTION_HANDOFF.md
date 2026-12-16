@@ -1,13 +1,12 @@
-# Podcast distribution — staged foundation
+# Podcast distribution — staged owner controls
 
-Distribution is off by default. No production configuration or migration is changed by this commit. The public RSS route uses only the anonymous published projection; audio must also be approved for external distribution per exact immutable recording copy. Website publication is not external distribution approval.
+The staged SQL candidate must be rehearsed after the podcast publication migration and promoted using the approved release manifest. No hosted database changes have been applied. The owner can approve or withdraw a published audio recording from its publication panel, with a reason recorded in private append-only decision history. Every newly published recording requires a new approval. No automatic import of previous environment-based approvals.
 
-Temporary operator configuration (server-side, do not prefix NEXT_PUBLIC):
-- CT_PODCAST_FEED_ORIGIN: canonical HTTPS site origin, no path.
-- CT_PODCAST_DISTRIBUTION_APPROVALS: comma-separated exact recording paths of individually rights-approved published copies. Republish creates a new copy and requires a fresh approval. Do not use wildcard approvals.
+Server configuration: CT_PODCAST_FEED_ORIGIN (canonical HTTPS origin), CT_PODCAST_DISTRIBUTION_ENABLED=true (explicit activation, defaults off). The old CT_PODCAST_DISTRIBUTION_APPROVALS allowlist is no longer used. The feed reads only anonymous public data and the current approved snapshot. Before migration activation, the feed fails closed and the newsroom panel indicates unavailable.
 
 Feed: /en/podcasts/show/{showId}/feed.xml
 Enclosure: /en/podcasts/episode/{episodeId}/media
-Enclosures are stable URLs that issue short-lived signed redirects only after the live projection and approval checks. Existing signed URLs may work for up to five minutes after withdrawal. Third-party downloads cannot be recalled. Video is excluded pending video distribution decisions. Feed is limited to the latest 100 approved audio episodes per show. The English URL is canonical; episode pages use the recording language.
 
-Before release: move approval to owner-only newsroom controls with audit trail, add show-level distribution metadata (category, explicit flag, publisher/contact, language policy), validate external directory compatibility and HTTP HEAD/range behavior, test unpublish/expiry and reapproval, add privacy-conscious site playback analytics (not external platform listening claims), reconcile existing delivery copies, rehearse migrations and build in isolated staging. No platform submission is authorized by this work.
+External copies cannot be recalled; signed redirects expire after five minutes. Audio only, latest 100 approved episodes per show. Platform submission, show-level directory metadata, real HEAD/range checks, scheduled publishing, storage reconciliation and full staging validation remain outstanding.
+
+Playback metrics helper counts time played instead of seeks and paused intervals. It is not yet connected to telemetry, persistence or a dashboard. Do not interpret it as measured listener counts or external platform analytics. Next: implement abuse-resistant, opt-in aggregate telemetry and owner reports, with bounded storage and retention, and test the migration and build before release.
