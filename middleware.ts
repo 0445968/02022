@@ -19,6 +19,8 @@ import {
  *     tool with a single interface language, set per user).
  */
 export async function middleware(request: NextRequest) {
+  // The authenticated multimedia preview must never touch production or use mock authentication.
+  if(process.env.VERCEL_GIT_COMMIT_REF==='review/multimedia-2026-12-15'&&(process.env.VERCEL_ENV!=='preview'||process.env.NEXT_PUBLIC_SUPABASE_URL!=='https://mfyxyyclygeeklvbhawi.supabase.co'||process.env.DEV_AUTH_BYPASS!=='false'||process.env.SUPABASE_SERVICE_ROLE_KEY!=='preview-disabled'))return new NextResponse('Isolated review configuration required',{status:503});
   // The design preview is anonymous and read-only; no account, newsroom, or mutation endpoints.
   if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='design/public-header-2026-12-12'){
     const path=request.nextUrl.pathname;
