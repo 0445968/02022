@@ -4,6 +4,7 @@ const flags=Object.freeze({
   "DEV_AUTH_BYPASS": "false",
   "CT_OWNER_LAUNCH_MODE": "false",
   "CT_STAFF_ACCESS_V2_ENABLED": "true",
+  "CT_MEDIA_PRIVATE_DRAFTS_ENABLED": "true",
   "CT_STAFF_ONBOARDING_ENABLED": "true",
   "CT_READER_ACCOUNT_ENABLED": "true",
   "CT_STORY_TYPES_ENABLED": "true",
