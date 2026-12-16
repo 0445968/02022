@@ -1,4 +1,5 @@
 'use client';
+import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
 import {hasEditorialBlocks} from '@/lib/permissions/editorial-blocks';
 import {editorialPublicationReady} from '@/lib/permissions/editorial-formats';
 
@@ -701,8 +702,8 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={Boolean(reviewHref)&&editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)}
-        publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)}
+        reviewEnabled={Boolean(reviewHref)&&editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body)}
+        publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)||hasEditorialRelationships(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
         onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
@@ -802,6 +803,7 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          storyId={story.id}
           unifiedEditorial={unifiedEditorial}
           storyType={editor.storyType}
           audioOptions={audioOptions}

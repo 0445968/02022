@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {editorialRelationships,withEditorialRelationships,validEditorialRelationships,parseRelationshipChoices} from '../lib/permissions/editorial-relationships.ts';
+import {presetFor,withEditorialSpec} from '../lib/permissions/editorial-formats.ts';
+import {preserveArticleLayout,withoutArticleLayout,withArticleLayout} from '../lib/permissions/article-layout.ts';
+import {editorialWriteProblem} from '../lib/permissions/unified-editorial-gate.ts';
+const show='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002',self='00000000-0000-4000-8000-000000000003';
+const plain={type:'doc',content:[{type:'paragraph'}]},episode=withEditorialSpec(plain,presetFor('podcast_audio'));
+const refs={series:{showId:show,season:1,episode:2},related:[{storyId:other,kind:'coverage'}]};
+test('episode membership and related stories survive body edits and layout changes',()=>{const doc=withEditorialRelationships(episode,refs,self);assert.deepEqual(editorialRelationships(doc),refs);assert.deepEqual(editorialRelationships(preserveArticleLayout(doc,plain)),refs);assert.deepEqual(editorialRelationships(withArticleLayout(doc,'wide')),refs);assert.deepEqual(withoutArticleLayout(doc),plain);});
+test('reject wrong treatment, invalid numbers, self links and duplicates',()=>{assert.throws(()=>withEditorialRelationships(plain,refs));assert.throws(()=>withEditorialRelationships(episode,{series:{showId:show,episode:0}}));assert.throws(()=>withEditorialRelationships(episode,{related:[{storyId:self,kind:'related'}]},self));assert.throws(()=>withEditorialRelationships(episode,{related:[...refs.related,...refs.related]}));assert.equal(validEditorialRelationships({type:'doc',attrs:{editorialRelationships:{version:1,extra:'x'}}}),false);});
+test('even written relationships stay draft-only and gated',()=>{const doc=withEditorialRelationships(plain,{related:refs.related});assert.equal(editorialWriteProblem(doc,'draft',true),null);assert.ok(editorialWriteProblem(doc,'draft',false));assert.ok(editorialWriteProblem(doc,'published',true));assert.ok(editorialWriteProblem(doc,'scheduled',true));});
+test('lookup only parses bounded identifiers and titles',()=>{assert.deepEqual(parseRelationshipChoices({shows:[{id:show,title:'Show',private:'not projected'}],stories:[]}),{shows:[{id:show,title:'Show'}],stories:[]});assert.throws(()=>parseRelationshipChoices({shows:[{id:'bad',title:'X'}],stories:[]}));});
