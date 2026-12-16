@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('review self-profile uses verified actor and no service key or actor argument',()=>{const s=read('lib/services/staff-onboarding.ts'),q=read('supabase/staged/review_read_own_staff_onboarding.sql');assert.match(s,/VERCEL_ENV==='preview'.*review\/multimedia-2026-12-15.*preview-disabled/);assert.match(s,/\.rpc\('read_own_staff_onboarding_review'\)/);assert.match(q,/staff_read_onboarding\(auth\.uid\(\)\)/);assert.match(q,/from public,anon,authenticated,service_role/);assert.match(q,/to authenticated/);assert.doesNotMatch(q,/grant execute on function public\.staff_read_onboarding/);});

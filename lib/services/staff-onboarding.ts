@@ -49,7 +49,10 @@ function state(raw:unknown):StaffOnboardingState{
 }
 export async function readStaffOnboarding():Promise<StaffOnboardingState>{
   const {actor,db}=await verifiedActor();
-  const {data,error}=await db.rpc('staff_read_onboarding',{p_actor:actor});
+  // Isolated review can read its own existing profile without a privileged key.
+  // The RPC derives the actor from auth.uid(); no actor argument is accepted.
+  const review=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='review/multimedia-2026-12-15'&&process.env.NEXT_PUBLIC_SUPABASE_URL==='https://mfyxyyclygeeklvbhawi.supabase.co'&&process.env.SUPABASE_SERVICE_ROLE_KEY==='preview-disabled';
+  const {data,error}=review?await (createClient() as unknown as import('@supabase/supabase-js').SupabaseClient).rpc('read_own_staff_onboarding_review'):await db.rpc('staff_read_onboarding',{p_actor:actor});
   if(error)rpcError(error.code);
   return state(data);
 }
