@@ -20,3 +20,7 @@ Activation requires applying ct_podcast_playback_analytics.sql after ct_podcast_
 ## Initial publication scheduling
 
 Apply ct_podcast_initial_scheduling.sql after publication and distribution controls. The saved planned date (UTC) becomes an immutable snapshot visibility timestamp, using the existing database publication checks in one transaction. No cron is needed: future snapshots remain outside the public projection and become eligible at their timestamp, subject to rights and artwork checks. Existing published episodes cannot be scheduled as replacements; cancel a future schedule before scheduling a different snapshot. Publish now remains explicit. Automatic external distribution approval is not granted. Test anonymous and authenticated storage access, rights expiry, concurrent updates and cancellation in isolated staging.
+
+## Show-level distribution settings
+
+Apply ct_podcast_show_distribution_metadata.sql after distribution controls. An owner can save public publisher name, supported category, primary feed language and an explicit content rating for each show. The feed requires valid metadata as well as approved live audio. No personal contact details are collected or disclosed. This is RSS metadata support, not verified Apple/Spotify directory acceptance. Any platform-required public contact, artwork specifications, or platform submission must be reviewed separately. Test permissions, concurrent revisions, missing metadata and XML output before activation.

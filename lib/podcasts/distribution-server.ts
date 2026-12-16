@@ -11,6 +11,6 @@ export async function readDistributedPodcasts(){
  if(error||approvalError||!Array.isArray(data)||!Array.isArray(paths)||paths.some(p=>typeof p!=='string'))throw Error('Podcast distribution unavailable');
  const approved=new Set<string>(paths);
  const episodes=data.map(parsePublicPodcast).filter((p):p is PublicPodcast=>p!==null&&approved.has(p.recording_path)&&p.mime.startsWith('audio/'));
- return {origin,episodes,bucket:db.storage.from(PODCAST_DELIVERY_BUCKET)};
+ return {origin,episodes,db,bucket:db.storage.from(PODCAST_DELIVERY_BUCKET)};
 }
 export const noStore={'Cache-Control':'no-store'};
