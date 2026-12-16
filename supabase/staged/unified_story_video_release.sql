@@ -62,7 +62,7 @@ begin
    insert into newsroom_private.story_video_release_files values(rid,entry.key,m.id,p_story::text||'/'||rid::text||'/'||file_name,m.mime,m.bytes);
   end loop;
  end if;
- return jsonb_build_object('releaseId',rid,'storyId',p_story,'files',(select jsonb_agg(jsonb_build_object('role',f.role,'sourcePath',m.path,'path',f.path,'mime',f.mime,'bytes',f.bytes,'copied',exists(select 1 from storage.objects o where o.bucket_id='story-video-delivery' and o.name=f.path and o.owner_id=auth.uid()::text and o.metadata->>'size'=f.bytes::text and o.metadata->>'mimetype'=f.mime))) order by f.role) from newsroom_private.story_video_release_files f join newsroom_private.multimedia_originals m on m.id=f.source_id where f.release_id=rid));
+ return jsonb_build_object('releaseId',rid,'storyId',p_story,'files',(select jsonb_agg(jsonb_build_object('role',f.role,'sourcePath',m.path,'path',f.path,'mime',f.mime,'bytes',f.bytes,'copied',exists(select 1 from storage.objects o where o.bucket_id='story-video-delivery' and o.name=f.path and o.owner_id=auth.uid()::text and o.metadata->>'size'=f.bytes::text and o.metadata->>'mimetype'=f.mime)) order by f.role) from newsroom_private.story_video_release_files f join newsroom_private.multimedia_originals m on m.id=f.source_id where f.release_id=rid));
 end $$;
 create function public.staff_prepare_story_video(p_story uuid,p_rights boolean) returns jsonb language sql security invoker set search_path='' as $$
 select newsroom_private.prepare_story_video(p_story,p_rights) $$;
