@@ -10,6 +10,6 @@ export function unifiedEditorialDraftsEnabled(env:Record<string,string|undefined
 export function editorialWriteProblem(body:unknown,status?:string,enabled=unifiedEditorialDraftsEnabled()):string|null{
  if(!validEditorialBody(body)||!validEditorialMedia(body)||!validEditorialBlocks(body)||!validEditorialRelationships(body))return 'Invalid editorial format.';
  if((hasEditorialSpec(body)||hasEditorialMedia(body)||hasEditorialBlocks(body)||hasEditorialRelationships(body))&&!enabled)return 'Unified editorial drafts are not enabled.';
- if((status==='published'||status==='scheduled')&&(!editorialPublicationReady(body)||hasEditorialMedia(body)||hasEditorialBlocks(body)))return 'This format is draft-only until its publication integration is ready.';
+ if((status==='published'||status==='scheduled')&&(!editorialPublicationReady(body)||hasEditorialMedia(body)||hasEditorialBlocks(body)||hasEditorialRelationships(body)))return 'This format is draft-only until its publication integration is ready.';
  return null;
 }
