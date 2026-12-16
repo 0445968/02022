@@ -1640,6 +1640,7 @@ export function MediaLibrary({
         {/* ================================================= */}
 
         {privateDraftsEnabled&&section==='library'&&group!=='images'&&smartView==='all'&&<section className="mb-4 space-y-2"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">{locale==='es'?'Videos, audio y archivos privados':'Private videos, audio & files'}</h2><button type="button" onClick={openUpload} className="text-sm font-semibold text-primary">{locale==='es'?'Subir archivos':'Upload files'}</button></div><MultimediaOriginals key={originalRefresh} locale={locale} userId={userId} hideUpload group={group} query={search}/></section>}
+        {privateDraftsEnabled&&section==='library'&&group!=='images'&&smartView==='all'&&<h2 className="mb-2 text-sm font-semibold">{locale==='es'?'Otros archivos de la biblioteca':'Other Library assets'}</h2>}
         {loading ? (
           <MediaLoadingState
             label={
