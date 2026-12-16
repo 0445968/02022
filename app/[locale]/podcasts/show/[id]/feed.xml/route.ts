@@ -1,3 +1,6 @@
+import {unifiedPodcastDirectoryEnabled,readUnifiedDirectory} from '@/lib/podcasts/unified-directory-server';
+import {episodeArticlePath,episodeDeliveryPath} from '@/lib/permissions/unified-podcast-directory';
+import {distributionOrigin} from '@/lib/podcasts/rss';
 import {parseDistributionMetadata} from '@/lib/podcasts/distribution-metadata';
 import {readDistributedPodcasts,noStore} from '@/lib/podcasts/distribution-server';
 import {renderPodcastFeed,validPodcastId,type FeedEpisode} from '@/lib/podcasts/rss';
@@ -6,6 +9,18 @@ export async function GET(_request:Request,{params}:{params:Promise<{locale:stri
  const {locale,id}=await params;
  if(locale!=='en'||!validPodcastId(id))return new Response(null,{status:404,headers:noStore});
  try{
+ if(unifiedPodcastDirectoryEnabled()){
+  const origin=distributionOrigin(process.env.CT_PODCAST_FEED_ORIGIN);
+  if(!origin||process.env.CT_PODCAST_DISTRIBUTION_ENABLED!=='true')return new Response(null,{status:404,headers:noStore});
+  const data=await readUnifiedDirectory(id);
+  if(!data)return new Response(null,{status:404,headers:noStore});
+  const {data:raw,error}=await data.db.rpc('read_unified_podcast_feed_metadata',{p_show:id});
+  if(error)throw Error('Distribution settings unavailable');
+  const metadata=parseDistributionMetadata(raw);if(!metadata)return new Response(null,{status:404,headers:noStore});
+  const episodes:FeedEpisode[]=data.episodes.filter(p=>p.distributed).map(p=>({episode_id:p.story_id,show_id:p.show_id,show_title:p.show_title,show_description:'',hosts:'',title:p.title,description:p.description,language:p.language,artwork_url:origin+episodeDeliveryPath(p,'artwork'),recording_path:p.recording_path,mime:p.mime,published_at:p.published_at,bytes:p.bytes,article_slug:p.slug}));
+  const xml=renderPodcastFeed(origin,id,episodes,metadata);
+  return xml?new Response(xml,{headers:{...noStore,'Content-Type':'application/rss+xml; charset=utf-8','X-Content-Type-Options':'nosniff'}}):new Response(null,{status:404,headers:noStore});
+ }
  const data=await readDistributedPodcasts();
  if(!data)return new Response(null,{status:404,headers:noStore});
  const {data:rawMetadata,error:metadataError}=await data.db.rpc('read_podcast_show_distribution',{p_show:id});
