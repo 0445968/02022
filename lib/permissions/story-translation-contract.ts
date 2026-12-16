@@ -4,6 +4,15 @@
  * Only selected text segments leave the trusted editorial pipeline; link URLs,
  * embedded media identifiers, credit strings, and formatting stay in the copy.
  */
+import {BLOCK_SCHEMAS,editorialBlocks,hasEditorialBlocks,validEditorialBlocks,type BlockKind} from './editorial-blocks.ts';
+// Explicit editorial text only. Names, timestamps, source citations and
+// numeric values are kept as authored. Never traverse arbitrary root attrs.
+const translatableFields:Record<BlockKind,readonly string[]>={
+ qa:['question','answer'],speaker:['role','bio'],timeline:['title','detail'],
+ live_update:['title','detail'],claim:['claim'],evidence:['title','detail'],
+ verdict:['verdict','reason'],list:['title','detail'],source:[],
+ correction:['detail'],transcript:['text'],table:['label','unit'],chart:['label','unit'],
+};
 export type TranslationLocale='en'|'es';
 export type TranslationCopy={
  headline:string;shortTitle:string|null;subheadline:string|null;summary:string|null;
@@ -43,6 +52,17 @@ function walk(copy:TranslationCopy){
   if(n.content!==undefined){if(!Array.isArray(n.content)||n.type==='image')throw Error('Unsupported children');n.content.forEach((child,i)=>visit(child,[...path,'content',i],depth+1,preserve));}
  }
  visit(copy.body,['body'],0,false);
+ if(hasEditorialBlocks(copy.body)){
+  if(!validEditorialBlocks(copy.body))throw Error('Invalid structured editorial content');
+  const blocks=editorialBlocks(copy.body);
+  blocks.forEach((block,index)=>{
+   for(const key of translatableFields[block.kind]){
+    const field=BLOCK_SCHEMAS[block.kind].fields.find(f=>f.key===key);
+    if(!field)throw Error('Unsupported structured translation field');
+    add(block.fields[key],['body','attrs','editorialBlocks','items',index,'fields',key],field.max);
+   }
+  });
+ }
  return {segments,paths,caps};
 }
 export function prepareTranslation(copy:TranslationCopy,sourceLocale:TranslationLocale,sourceFingerprint:string):TranslationRequest{
@@ -65,6 +85,7 @@ export function applyTranslationResult(copy:TranslationCopy,request:TranslationR
   for(const key of paths[i].slice(0,-1)){parent=parent[key] as Record<string|number,unknown>;}
   parent[paths[i][paths[i].length-1]]=translatedText;
  }
+ if(!validEditorialBlocks(result.body))throw Error('Invalid translated editorial blocks');
  if(size(result)>maxBytes)throw Error('Translated copy too large');
  return result;
 }
