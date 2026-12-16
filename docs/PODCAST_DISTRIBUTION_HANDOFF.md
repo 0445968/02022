@@ -24,3 +24,11 @@ Apply ct_podcast_initial_scheduling.sql after publication and distribution contr
 ## Show-level distribution settings
 
 Apply ct_podcast_show_distribution_metadata.sql after distribution controls. An owner can save public publisher name, supported category, primary feed language and an explicit content rating for each show. The feed requires valid metadata as well as approved live audio. No personal contact details are collected or disclosed. This is RSS metadata support, not verified Apple/Spotify directory acceptance. Any platform-required public contact, artwork specifications, or platform submission must be reviewed separately. Test permissions, concurrent revisions, missing metadata and XML output before activation.
+
+## Maintenance and verification
+
+Apply ct_multimedia_maintenance.sql after both video and podcast publication and analytics schemas in a disposable staging environment. The DBA-only reconciliation report classifies all delivery objects as referenced, recent unreferenced, review candidates older than 48 hours, or missing references. It does not delete storage objects or consider original files. Preserve all snapshots, including future scheduled and expired ones. Before any cleanup, take a verified backup, quiesce publishing and upload operations, rerun the report, review individual paths, and use the Storage API to remove only confirmed stale delivery copies; never delete Storage metadata directly. No deletion is authorized by this candidate. Verify object counts after cleanup.
+
+The retention function deletes only receipts older than 30 days. ct_podcast_retention_job.sql is a separate privileged opt-in script that requires an already approved pg_cron extension; it schedules a daily cleanup at 03:17 in the database cron timezone. Retention must be activated and observed before collection is enabled, including idle periods. No hosted changes applied.
+
+The existing design-branch CI now includes multimedia and podcast unit tests, typecheck and build. The two stale homepage assertions have been aligned with the approved font-body lead and semibold supporting headlines; no visual code was changed. Source-level tests are not database integration tests. Rehearse SQL on an isolated database and inspect CI results before release.

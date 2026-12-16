@@ -2,6 +2,9 @@ name: Public header design checks
 on:
   push:
     branches: ['design/public-header-2026-12-12']
+concurrency:
+  group: public-header-design-checks-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -21,6 +24,6 @@ jobs:
           node-version: '22.16.0'
           cache: npm
       - run: npm ci
-      - run: node --test tests/public-header-design.test.mjs tests/public-shared-avatar.test.mjs
+      - run: node --experimental-strip-types --test tests/public-header-design.test.mjs tests/public-shared-avatar.test.mjs tests/multimedia-originals.test.mjs tests/editorial-video-publication.test.mjs tests/podcast-*.test.mjs tests/multimedia-maintenance.test.mjs
       - run: npm run typecheck
       - run: npm run build

@@ -81,7 +81,7 @@ test('front page lead columns have no vertical rules and More Top Stories spans 
 
 test('front page columns and top stories typography have additional breathing room',()=>{const grid=read('components/editorial/home/LeadNewsGrid.tsx'),top=read('components/editorial/home/TopStoriesColumn.tsx');assert.ok(grid.includes('xl:gap-x-10'));assert.ok(top.includes('mt-8'));assert.ok(top.includes('mb-2 flex items-center gap-2'));assert.ok(top.includes('text-[15px]'));});
 
-test('front page podcast has speech bubble silhouette and top story headlines match supporting headlines',()=>{const top=read('components/editorial/home/TopStoriesColumn.tsx'),p=read('components/editorial/home/HighlightsColumn.tsx');assert.match(top,/text-\[15px\]\s+font-medium/);assert.ok(p.includes('drop-shadow-[3px_3px_0_#000]'));assert.ok(p.includes('bg-primary/10'));assert.ok(p.includes('viewBox="0 0 52 30"'));});
+test('front page podcast has speech bubble silhouette and top story headlines match supporting headlines',()=>{const top=read('components/editorial/home/TopStoriesColumn.tsx'),p=read('components/editorial/home/HighlightsColumn.tsx');assert.match(top,/text-\[15px\]\s+font-semibold/);assert.ok(p.includes('drop-shadow-[3px_3px_0_#000]'));assert.ok(p.includes('bg-primary/10'));assert.ok(p.includes('viewBox="0 0 52 30"'));});
 
 test('homepage article previews have no experimental shadows',()=>{for(const p of ['components/editorial/home/LeadNewsGridShared.tsx','components/editorial/home-page.tsx','components/editorial/home/AcrossTheIslands.tsx'])assert.ok(!read(p).includes('shadow-[2px_2px_0_#000]'));});
 
@@ -91,7 +91,7 @@ test('homepage category tags and article separators use shared editorial styles'
 
 test('More Top Stories uses a blue dash, black uppercase kicker and at most five list articles',()=>{const top=read('components/editorial/home/TopStoriesColumn.tsx');assert.ok(top.includes('h-[3px] w-3 shrink-0 rounded-full bg-[#0567F3]'));assert.ok(top.includes('uppercase tracking-[0.08em] text-black'));assert.ok(top.includes('.slice(0, 5)'));assert.ok(!top.includes('ct-category-tag'));});
 
-test('lead image without category overlay and one-sided fading separators',()=>{const lead=read('components/editorial/home/LeadStoryColumn.tsx'),grid=read('components/editorial/home/LeadNewsGrid.tsx'),top=read('components/editorial/home/TopStoriesColumn.tsx');assert.ok(!lead.includes('absolute left-3 top-3'));assert.match(lead,/mt-4\s+font-headline/);assert.ok(!grid.includes('ct-home-section'));assert.ok(top.includes('font-black uppercase'));});
+test('lead image without category overlay and one-sided fading separators',()=>{const lead=read('components/editorial/home/LeadStoryColumn.tsx'),grid=read('components/editorial/home/LeadNewsGrid.tsx'),top=read('components/editorial/home/TopStoriesColumn.tsx');assert.ok(!lead.includes('absolute left-3 top-3'));assert.match(lead,/mt-4\s+font-body/);assert.ok(!grid.includes('ct-home-section'));assert.ok(top.includes('font-black uppercase'));});
 
 test('unified command panel includes navigation and footer; top stories can fill empty slots',()=>{const search=read('components/navigation/search-mega-menu.tsx'),grid=read('components/editorial/home/LeadNewsGrid.tsx');assert.ok(search.includes('<CommandNavigation'));assert.ok(search.includes('<CommandFooter'));assert.ok(grid.includes('fallbackStories'));assert.ok(grid.includes('topList.length>=5'));});
 
