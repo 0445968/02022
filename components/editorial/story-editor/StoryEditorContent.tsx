@@ -1,6 +1,8 @@
 'use client';
 
-import {useState} from 'react';
+import {useState,type Dispatch,type SetStateAction} from 'react';
+import {EditorialMediaPanel} from './EditorialMediaPanel';
+import {editorialMedia,hasEditorialMedia,withEditorialMedia,stripEditorialMedia,changeMediaRole,isMediaFormat,validEditorialMedia} from '@/lib/permissions/editorial-media';
 import {EditorialFormatControls} from './EditorialFormatControls';
 import {editorialSpec,withEditorialSpec,validEditorialBody,editorialPublicationReady,toolsFor,bodyHasEditorialContent} from '@/lib/permissions/editorial-formats';
 import {DEFAULT_STORY_TYPE,type StoryType} from '@/lib/permissions/story-types';
@@ -66,12 +68,7 @@ interface StoryEditorContentProps {
     value: string
   ) => void;
 
-  setBody: (
-    value: Record<
-      string,
-      unknown
-    >
-  ) => void;
+  setBody: Dispatch<SetStateAction<Record<string,unknown>>>;
 
   onSaveVersion: () => void;
 }
@@ -99,7 +96,7 @@ export function StoryEditorContent({
   onSaveVersion,
 }: StoryEditorContentProps) {
   const [showOptionalBody,setShowOptionalBody]=useState(false);
-  const safe=validEditorialBody(body),spec=safe?editorialSpec(body):null;
+  const safe=validEditorialBody(body)&&validEditorialMedia(body),spec=safe?editorialSpec(body):null;
   const tools=spec?toolsFor(storyType,spec):[];
   const adaptive=unifiedEditorial&&spec!==null;
   const showBody=!adaptive||tools.includes('body')||bodyHasEditorialContent(body)||showOptionalBody;
@@ -129,9 +126,10 @@ export function StoryEditorContent({
         setSummary={setSummary}
       />
 
-      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 px-6 pt-4 lg:px-12"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>setBody(withEditorialSpec(body,v))} onGeometry={v=>setBody(withArticleLayout(body,v))}/>{!editorialPublicationReady(body)&&<p role="status" className="rounded-lg border border-border bg-surface-muted p-3 text-xs">{es?'Solo borrador: faltan los controles de publicación para este formato.':'Draft only: publication support for this format is not yet enabled.'}</p>}{!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>}
+      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 px-6 pt-4 lg:px-12"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>{if(v.format!==spec.format&&hasEditorialMedia(body)&&!window.confirm(es?'¿Quitar las selecciones de multimedia? Los archivos permanecerán en la biblioteca.':'Remove media selections? Files will stay in the Library.'))return;setBody(prev=>withEditorialSpec(v.format!==spec.format?stripEditorialMedia(prev):prev,v));}} onGeometry={v=>setBody(prev=>withArticleLayout(prev,v))}/>{!editorialPublicationReady(body)&&<p role="status" className="rounded-lg border border-border bg-surface-muted p-3 text-xs">{es?'Solo borrador: faltan los controles de publicación para este formato.':'Draft only: publication support for this format is not yet enabled.'}</p>}{!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>}
       {/* =================================================== */}
       {/* BODY EDITOR */}
+      {adaptive&&spec&&isMediaFormat(spec.format)&&<EditorialMediaPanel key={spec.format} userId={userId} locale={es?'es':'en'} format={spec.format} refs={editorialMedia(body)} disabled={isSaving} onChange={(role,id)=>{changeMediaRole(editorialMedia(body),role,id);setBody(prev=>withEditorialMedia(prev,changeMediaRole(editorialMedia(prev),role,id)));}}/>}
       {audioOptions!==undefined&&(!adaptive||spec?.format==='written')&&<ArticleAudioPicker body={body} onChange={setBody} locale={language} items={audioOptions} disabled={isSaving}/>}
       {/* =================================================== */}
 
