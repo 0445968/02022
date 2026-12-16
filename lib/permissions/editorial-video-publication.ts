@@ -1,4 +1,4 @@
-import {hasVttHeader} from './editorial-video';
+import {hasVttHeader} from './editorial-video.ts';
 export const VIDEO_DELIVERY_BUCKET='editorial-video-delivery';
 export const deliveryId=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export function deliveryPath(video:string,nonce:string,kind:'video'|'en'|'es',mime:string){if(!deliveryId(video)||!deliveryId(nonce))throw Error('Invalid delivery id');const name=kind==='video'?(mime==='video/mp4'?'video.mp4':mime==='video/webm'?'video.webm':null):mime==='text/vtt'?kind+'.vtt':null;if(!name)throw Error('Invalid delivery format');return video+'/'+nonce+'/'+name;}
