@@ -20,7 +20,7 @@ return newsroom_private.unified_public_video_directory(p_limit);
 revoke all on function newsroom_private.unified_public_video_directory(integer),public.read_unified_public_videos(integer) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.unified_public_video_directory(integer),public.read_unified_public_videos(integer) to anon,authenticated;
 -- Prioritize exact pinned public videos even if older than the most recent 24.
-create function newsroom_private.unified_curated_videos(p_limit integer,p_pins uuid[]) returns jsonb language plpgsql stable security definer set search_path='' as $
+create function newsroom_private.unified_curated_videos(p_limit integer,p_pins uuid[]) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if p_limit is null or p_limit not between 1 and 24 or p_pins is null or cardinality(p_pins)>6 or array_position(p_pins,null) is not null or (select count(distinct v) from unnest(p_pins) v)<>cardinality(p_pins) then raise exception 'Invalid playlist' using errcode='22023';end if;
  return coalesce((select jsonb_agg(to_jsonb(q)-'priority' order by q.priority nulls last,q."publishedAt" desc,q."storyId") from (
@@ -33,12 +33,12 @@ begin
  and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='cover')
  order by array_position(p_pins,s.id) nulls last,s.published_at desc,s.id limit p_limit
  ) q),'[]'::jsonb);
-end $;
+end $$;
 create function public.read_unified_curated_videos(p_limit integer,p_pins uuid[]) returns jsonb language sql stable security invoker set search_path='' return newsroom_private.unified_curated_videos(p_limit,p_pins);
 revoke all on function newsroom_private.unified_curated_videos(integer,uuid[]),public.read_unified_curated_videos(integer,uuid[]) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.unified_curated_videos(integer,uuid[]),public.read_unified_curated_videos(integer,uuid[]) to anon,authenticated;
 -- Shorts are a separate presentation of the same active story release.
-create function newsroom_private.unified_public_shorts(p_limit integer) returns jsonb language plpgsql stable security definer set search_path='' as $
+create function newsroom_private.unified_public_shorts(p_limit integer) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if p_limit is null or p_limit not between 1 and 24 then raise exception 'Invalid limit' using errcode='22023';end if;
  return coalesce((select jsonb_agg(to_jsonb(q) order by q."publishedAt" desc,q."storyId") from (
@@ -51,7 +51,7 @@ begin
  and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='cover')
  order by s.published_at desc,s.id limit p_limit
  ) q),'[]'::jsonb);
-end $;
+end $$;
 create function public.read_unified_public_shorts(p_limit integer default 12) returns jsonb language sql stable security invoker set search_path='' return newsroom_private.unified_public_shorts(p_limit);
 revoke all on function newsroom_private.unified_public_shorts(integer),public.read_unified_public_shorts(integer) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.unified_public_shorts(integer),public.read_unified_public_shorts(integer) to anon,authenticated;

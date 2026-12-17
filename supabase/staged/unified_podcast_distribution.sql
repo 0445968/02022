@@ -61,7 +61,7 @@ revoke all on function public.read_unified_podcast_feed_metadata(uuid) from publ
 grant execute on function public.read_unified_podcast_feed_metadata(uuid) to anon,authenticated;
 -- Staff-only read of the exact active release. Do not use public directory
 -- state for owner authorization or disclose private decision reasons publicly.
-create function newsroom_private.read_unified_podcast_distribution(p_story uuid) returns jsonb language plpgsql stable security definer set search_path='' as $
+create function newsroom_private.read_unified_podcast_distribution(p_story uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare result jsonb;
 begin
  if not coalesce(newsroom_private.story_video_owner_scope(p_story),false) then return jsonb_build_object('allowed',false);end if;
@@ -74,7 +74,7 @@ begin
  and s.status='published' and s.access_level::text='public' and s.published_at<=statement_timestamp()
  and s.body->'attrs'->'editorial'->>'treatment'='episode' and f.mime like 'audio/%';
  return coalesce(result,jsonb_build_object('allowed',true,'available',false));
-end $;
+end $$;
 create function public.staff_read_unified_podcast_distribution(p_story uuid) returns jsonb language sql stable security invoker set search_path=''
 return newsroom_private.read_unified_podcast_distribution(p_story);
 revoke all on function newsroom_private.read_unified_podcast_distribution(uuid),public.staff_read_unified_podcast_distribution(uuid) from public,anon,authenticated,service_role;

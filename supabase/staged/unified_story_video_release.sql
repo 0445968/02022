@@ -146,7 +146,7 @@ create function public.read_public_story_video(p_story uuid) returns jsonb langu
 revoke all on function newsroom_private.read_story_video(uuid),public.read_public_story_video(uuid) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.read_story_video(uuid),public.read_public_story_video(uuid) to anon,authenticated;
 -- Safe, release-bound context: no show IDs, unpublished target IDs or source metadata.
-create function newsroom_private.read_story_recording_context(p_story uuid) returns jsonb language sql stable security definer set search_path='' as $
+create function newsroom_private.read_story_recording_context(p_story uuid) returns jsonb language sql stable security definer set search_path='' as $$
 select jsonb_build_object('series',case when r.show_id is null then null else jsonb_build_object('title',r.show_title,'season',r.source_body->'attrs'->'editorialRelationships'->'series'->'season','episode',r.source_body->'attrs'->'editorialRelationships'->'series'->'episode') end,
  'related',coalesce((select jsonb_agg(jsonb_build_object('slug',t.slug,'title',t.headline,'language',t.language,'kind',a.ref->>'kind') order by a.ord)
  from pg_catalog.jsonb_array_elements(coalesce(r.source_body->'attrs'->'editorialRelationships'->'related','[]'::jsonb)) with ordinality a(ref,ord)
@@ -154,8 +154,8 @@ select jsonb_build_object('series',case when r.show_id is null then null else js
  where t.status='published' and t.access_level::text='public' and t.published_at<=statement_timestamp()),'[]'::jsonb))
 from newsroom_private.story_video_releases r join public.stories s on s.id=r.story_id
 where s.id=p_story and r.state='active' and s.status='published' and s.access_level::text='public' and s.published_at<=statement_timestamp() and s.body->'attrs'->'editorial'->>'format'=r.format
-$;
-create function public.read_public_story_recording_context(p_story uuid) returns jsonb language sql stable security invoker set search_path='' as $ select newsroom_private.read_story_recording_context(p_story) $;
+$$;
+create function public.read_public_story_recording_context(p_story uuid) returns jsonb language sql stable security invoker set search_path='' as $$ select newsroom_private.read_story_recording_context(p_story) $$;
 revoke all on function newsroom_private.read_story_recording_context(uuid),public.read_public_story_recording_context(uuid) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.read_story_recording_context(uuid),public.read_public_story_recording_context(uuid) to anon,authenticated;
 commit;

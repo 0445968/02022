@@ -39,3 +39,12 @@ export function changeMediaRole(refs:EditorialMedia,role:MediaRole,id:string|nul
  if(id===null)delete next[role];else {if(!originalId(id))throw Error('Invalid media ID');if(Object.entries(next).some(([k,v])=>k!==role&&v===id))throw Error('Select a different file');next[role]=id;}
  return next;
 }
+
+export type LinkedRecordingSources={sourceTitle:string;sourceLanguage:'en'|'es';format:'video'|'short'|'audio';refs:EditorialMedia};
+export function parseLinkedRecordingSources(raw:unknown):LinkedRecordingSources|null{
+ if(raw===null)return null;
+ if(!obj(raw)||typeof raw.sourceTitle!=='string'||!raw.sourceTitle.trim()||raw.sourceTitle.length>500||(raw.sourceLanguage!=='en'&&raw.sourceLanguage!=='es')||(raw.format!=='video'&&raw.format!=='short'&&raw.format!=='audio')||!obj(raw.refs))throw Error('Invalid linked recording');
+ const refs=raw.refs;
+ if(!originalId(refs.primary)||!originalId(refs.cover)||Object.keys(refs).length>4||!Object.entries(refs).every(([k,v])=>(MEDIA_ROLES as readonly string[]).includes(k)&&originalId(v)&&v===v.toLowerCase())||new Set(Object.values(refs)).size!==Object.keys(refs).length)throw Error('Invalid linked recording');
+ return {sourceTitle:raw.sourceTitle,sourceLanguage:raw.sourceLanguage,format:raw.format,refs:refs as EditorialMedia};
+}
