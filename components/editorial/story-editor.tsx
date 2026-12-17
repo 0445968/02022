@@ -1,4 +1,5 @@
 'use client';
+import {canOpenInitialRecordingReview} from '@/lib/permissions/unified-editorial-gate';
 import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
 import {hasEditorialBlocks} from '@/lib/permissions/editorial-blocks';
 import {UnifiedRecordingControls} from '@/components/editorial/story-editor/UnifiedRecordingControls';
@@ -88,6 +89,7 @@ export function StoryEditor({
   ownerLaunch=false,
   audioOptions,
   unifiedEditorial=false,
+  unifiedRecordingPublication=false,
 }: StoryEditorProps) {
   const router =
     useRouter();
@@ -703,7 +705,7 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={Boolean(reviewHref)&&editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body)}
+        reviewEnabled={Boolean(reviewHref)&&((editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body))||canOpenInitialRecordingReview(editor.body,unifiedRecordingPublication,ownerPublicationMode,editor.status))}
         publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)||hasEditorialRelationships(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
@@ -791,7 +793,7 @@ export function StoryEditor({
         </div>
       )}
 
-      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()}/>}
+      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()}/>}
       {/* =================================================== */}
       {/* MAIN EDITOR */}
       {/* =================================================== */}

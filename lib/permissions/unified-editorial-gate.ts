@@ -1,7 +1,7 @@
 import {hasEditorialRelationships,validEditorialRelationships} from './editorial-relationships.ts';
 import {hasEditorialBlocks,validEditorialBlocks} from './editorial-blocks.ts';
-import {hasEditorialMedia,validEditorialMedia} from './editorial-media.ts';
-import {hasEditorialSpec,validEditorialBody,editorialPublicationReady} from './editorial-formats.ts';
+import {editorialMedia,hasEditorialMedia,isMediaFormat,validEditorialMedia} from './editorial-media.ts';
+import {hasEditorialSpec,validEditorialBody,editorialPublicationReady,editorialSpec} from './editorial-formats.ts';
 /** Development/rehearsal only. The production release gate rejects this flag.
  * The staged SQL publication guard must be installed before enabling in review. */
 export function unifiedEditorialDraftsEnabled(env:Record<string,string|undefined>=process.env):boolean{
@@ -12,4 +12,15 @@ export function editorialWriteProblem(body:unknown,status?:string,enabled=unifie
  if((hasEditorialSpec(body)||hasEditorialMedia(body)||hasEditorialBlocks(body)||hasEditorialRelationships(body))&&!enabled)return 'Unified editorial drafts are not enabled.';
  if((status==='published'||status==='scheduled')&&(!editorialPublicationReady(body)||hasEditorialMedia(body)||hasEditorialBlocks(body)||hasEditorialRelationships(body)))return 'This format is draft-only until its publication integration is ready.';
  return null;
+}
+
+/** Separate server flag for isolated initial-publication acceptance. Never on
+ * a production deployment, even when the editor flag is enabled. */
+export function unifiedRecordingPublicationEnabled(env:Record<string,string|undefined>=process.env):boolean{
+ return unifiedEditorialDraftsEnabled(env)&&env.CT_UNIFIED_RECORDING_PUBLICATION_ENABLED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+}
+/** UI entry to the existing owner review page only. This is not authorization. */
+export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
+ if(!enabled||!ownerMode||status!=='draft'||!validEditorialBody(body)||!validEditorialMedia(body)||!validEditorialRelationships(body)||hasEditorialBlocks(body))return false;
+ const refs=editorialMedia(body);return isMediaFormat(editorialSpec(body).format)&&!!refs.primary&&!!refs.cover;
 }
