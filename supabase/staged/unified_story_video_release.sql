@@ -172,7 +172,7 @@ select coalesce(newsroom_private.story_video_owner_scope(p_story),false)
  ) r on true
  where s.id=p_story and s.status='draft' and s.published_at is null and s.access_level::text='public'
  and s.body->'attrs'->'editorial'->>'format'=r.format
- and not coalesce((s.body->'attrs')?'editorialBlocks',false)
+ and newsroom_private.structured_publication_ready(s.body)
  and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='primary')
  and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='cover')
  and (r.show_id is null or exists(select 1 from newsroom_private.podcast_shows p where p.id=r.show_id and p.state='draft' and p.title=r.show_title))
@@ -201,7 +201,7 @@ select coalesce(newsroom_private.story_video_owner_scope(p_story),false)
  where s.id=p_story and s.status='published' and s.access_level::text='public'
  and v.status='draft' and v.access_level::text='public' and v.language in ('en','es')
  and b.format=s.body->'attrs'->'editorial'->>'format' and r.format=b.format and r.format=v.body->'attrs'->'editorial'->>'format'
- and not coalesce((v.body->'attrs')?'editorialBlocks',false)
+ and newsroom_private.structured_publication_ready(v.body)
  and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='primary')
  and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='cover')
  and (r.show_id is null or exists(select 1 from newsroom_private.podcast_shows p where p.id=r.show_id and p.state='draft' and p.title=r.show_title))

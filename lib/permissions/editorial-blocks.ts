@@ -1,7 +1,7 @@
 /** Structured, ordered, versioned editorial fields. No HTML, private paths,
  * storage tokens or arbitrary component names. Gallery images remain ordinary
  * approved inline image nodes and use the existing publication media checks. */
-import type {EditorTool,EditorialSpec} from './editorial-formats.ts';
+import {editorialSpec,validEditorialBody,type EditorTool,type EditorialSpec} from './editorial-formats.ts';
 import {originalId} from './multimedia-originals.ts';
 type Field={key:string;en:string;es:string;max:number;multiline?:boolean};
 const f=(key:string,en:string,es:string,max=300,multiline=false):Field=>({key,en,es,max,multiline});
@@ -68,4 +68,22 @@ export function moveEditorialBlock(items:EditorialBlock[],id:string,delta:-1|1){
 export function chartNumber(value:string):number|null{
  if(!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim()))return null;
  const v=Number(value);return Number.isFinite(v)&&Math.abs(v)<=1e15?v:null;
+}
+
+/** Drafts may contain empty placeholders; a published structured block may not.
+ * Gallery and ongoing live coverage stay draft-only until their lifecycle is ready. */
+export const REQUIRED_BLOCK_FIELDS:Record<BlockKind,readonly string[]>={qa:['question','answer'],speaker:['name'],timeline:['date','title','detail'],live_update:['date','title','detail'],claim:['claim'],evidence:['title','detail','source'],verdict:['verdict','reason'],list:['title','detail'],source:['name','citation'],correction:['date','detail'],transcript:['text'],table:['label','value'],chart:['label','value']};
+export function structuredContentReady(body:unknown):boolean{
+ if(!validEditorialBody(body)||!validEditorialBlocks(body))return false;
+ const spec=editorialSpec(body),items=editorialBlocks(body);
+ if(spec.format==='photo'||spec.format==='live'||items.some(b=>b.kind==='live_update'))return false;
+ if(items.some(b=>REQUIRED_BLOCK_FIELDS[b.kind].some(k=>!b.fields[k].trim())||(b.kind==='chart'&&chartNumber(b.fields.value)===null)))return false;
+ const kinds=new Set(items.map(b=>b.kind));
+ if(spec.treatment==='qa')return kinds.has('qa');
+ if(spec.treatment==='timeline')return kinds.has('timeline');
+ if(spec.treatment==='fact_check')return kinds.has('claim')&&kinds.has('evidence')&&kinds.has('verdict')&&items.filter(b=>b.kind==='verdict').length===1;
+ return true;
+}
+export function needsStructuredPublication(body:unknown):boolean{
+ return validEditorialBody(body)&&(hasEditorialBlocks(body)||(editorialSpec(body).format==='written'&&editorialSpec(body).treatment!=='article'));
 }

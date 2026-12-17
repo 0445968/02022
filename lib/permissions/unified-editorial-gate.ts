@@ -1,5 +1,5 @@
 import {hasEditorialRelationships,validEditorialRelationships} from './editorial-relationships.ts';
-import {hasEditorialBlocks,validEditorialBlocks} from './editorial-blocks.ts';
+import {hasEditorialBlocks,validEditorialBlocks,structuredContentReady,needsStructuredPublication} from './editorial-blocks.ts';
 import {editorialMedia,hasEditorialMedia,isMediaFormat,validEditorialMedia} from './editorial-media.ts';
 import {hasEditorialSpec,validEditorialBody,editorialPublicationReady,editorialSpec} from './editorial-formats.ts';
 /** Development/rehearsal only. The production release gate rejects this flag.
@@ -20,8 +20,8 @@ export function unifiedRecordingPublicationEnabled(env:Record<string,string|unde
  return unifiedEditorialDraftsEnabled(env)&&env.CT_UNIFIED_RECORDING_PUBLICATION_ENABLED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
 }
 /** UI entry to the existing owner review page only. This is not authorization. */
-export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
- if(!enabled||!ownerMode||status!=='draft'||!validEditorialBody(body)||!validEditorialMedia(body)||!validEditorialRelationships(body)||hasEditorialBlocks(body))return false;
+export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,ownerMode:boolean,status:string,structuredEnabled=false):boolean{
+ if(!enabled||!ownerMode||status!=='draft'||!validEditorialBody(body)||!validEditorialMedia(body)||!validEditorialRelationships(body)||(hasEditorialBlocks(body)&&(!structuredEnabled||!structuredContentReady(body))))return false;
  const refs=editorialMedia(body);return isMediaFormat(editorialSpec(body).format)&&!!refs.primary&&!!refs.cover;
 }
 
@@ -29,6 +29,15 @@ export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,owner
 export function unifiedRecordingRevisionEnabled(env:Record<string,string|undefined>=process.env):boolean{
  return unifiedRecordingPublicationEnabled(env)&&env.CT_UNIFIED_RECORDING_REVISION_ENABLED==='true';
 }
-export function canOpenRecordingRevisionReview(body:unknown,liveBody:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
- return status==='published'&&validEditorialBody(liveBody)&&canOpenInitialRecordingReview(body,enabled,ownerMode,'draft')&&editorialSpec(body).format===editorialSpec(liveBody).format;
+export function canOpenRecordingRevisionReview(body:unknown,liveBody:unknown,enabled:boolean,ownerMode:boolean,status:string,structuredEnabled=false):boolean{
+ return status==='published'&&validEditorialBody(liveBody)&&canOpenInitialRecordingReview(body,enabled,ownerMode,'draft',structuredEnabled)&&editorialSpec(body).format===editorialSpec(liveBody).format;
+}
+
+export function unifiedStructuredPublicationEnabled(env:Record<string,string|undefined>=process.env):boolean{
+ return unifiedEditorialDraftsEnabled(env)&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&env.CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED==='true';
+}
+export function canOpenStructuredReview(body:unknown,liveBody:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
+ return enabled&&ownerMode&&(status==='draft'||status==='published')&&validEditorialBody(body)&&validEditorialBody(liveBody)
+ &&editorialSpec(body).format==='written'&&(status==='draft'||editorialSpec(liveBody).format==='written')
+ &&needsStructuredPublication(body)&&structuredContentReady(body)&&!hasEditorialMedia(body)&&!hasEditorialRelationships(body);
 }

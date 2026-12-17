@@ -49,6 +49,7 @@ export interface StoryEditorProps {
   unifiedEditorial?:boolean;
   unifiedRecordingPublication?:boolean;
   unifiedRecordingRevision?:boolean;
+  unifiedStructuredPublication?:boolean;
   ownerLaunch?:boolean;
   dict: Dictionary;
   assignmentHref?:string;

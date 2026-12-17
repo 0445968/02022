@@ -4,7 +4,7 @@ import {useState,type Dispatch,type SetStateAction} from 'react';
 import {EditorialRelationshipsPanel} from './EditorialRelationshipsPanel';
 import {editorialRelationships,hasEditorialRelationships,validEditorialRelationships,withEditorialRelationships,stripEditorialRelationships} from '@/lib/permissions/editorial-relationships';
 import {EditorialBlocksPanel} from './EditorialBlocksPanel';
-import {editorialBlocks,validEditorialBlocks,withEditorialBlocks,blockKindsFor} from '@/lib/permissions/editorial-blocks';
+import {editorialBlocks,validEditorialBlocks,withEditorialBlocks,blockKindsFor,structuredContentReady} from '@/lib/permissions/editorial-blocks';
 import {LinkedRecordingPicker} from './LinkedRecordingPicker';
 import {EditorialMediaPanel} from './EditorialMediaPanel';
 import {editorialMedia,hasEditorialMedia,withEditorialMedia,stripEditorialMedia,changeMediaRole,isMediaFormat,validEditorialMedia} from '@/lib/permissions/editorial-media';
@@ -42,6 +42,8 @@ interface StoryEditorContentProps {
   dict: Dictionary;
   storyId:string;
   unifiedEditorial?:boolean;
+  structuredPublication?:boolean;
+  recordingPublication?:boolean;
   storyType?:StoryType;
   audioOptions?:AudioAsset[];
 
@@ -87,6 +89,8 @@ export function StoryEditorContent({
   dict,
   storyId,
   unifiedEditorial=false,
+  structuredPublication=false,
+  recordingPublication=false,
   storyType=DEFAULT_STORY_TYPE,
   audioOptions,
   userId,
@@ -108,6 +112,7 @@ export function StoryEditorContent({
   const adaptive=unifiedEditorial&&spec!==null;
   const showBody=!adaptive||tools.includes('body')||tools.includes('gallery')||bodyHasEditorialContent(body)||showOptionalBody;
   const es=language==='es';
+  const publicationCandidate=!!spec&&structuredContentReady(body)&&(isMediaFormat(spec.format)?recordingPublication&&(!editorialBlocks(body).length||structuredPublication):spec.format==='written'&&structuredPublication&&!hasEditorialRelationships(body));
   const blocks=safe?editorialBlocks(body):[];
   const relationships=safe?editorialRelationships(body):{};
   const availableBlocks=spec?blockKindsFor(tools,spec):[];
@@ -136,7 +141,7 @@ export function StoryEditorContent({
         setSummary={setSummary}
       />
 
-      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 px-6 pt-4 lg:px-12"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>{if(v.format!==spec.format&&hasEditorialMedia(body)&&!window.confirm(es?'¿Quitar las selecciones de multimedia? Los archivos permanecerán en la biblioteca.':'Remove media selections? Files will stay in the Library.'))return;if(relationships.series&&v.treatment!=='episode'&&!window.confirm(es?'¿Quitar el programa de pódcast?':'Remove the podcast show assignment?'))return;setBody(prev=>{const refs=editorialRelationships(prev);const next=withEditorialSpec(stripEditorialRelationships(v.format!==spec.format?stripEditorialMedia(prev):prev),v);return withEditorialRelationships(next,{...refs,series:v.treatment==='episode'?refs.series:undefined},storyId);});}} onGeometry={v=>setBody(prev=>withArticleLayout(prev,v))}/>{(!editorialPublicationReady(body)||blocks.length>0||hasEditorialRelationships(body))&&<p role="status" className="rounded-lg border border-border bg-surface-muted p-3 text-xs">{es?'Solo borrador: faltan los controles de publicación para este formato.':'Draft only: publication support for this format is not yet enabled.'}</p>}{!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>}
+      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 px-6 pt-4 lg:px-12"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>{if(v.format!==spec.format&&hasEditorialMedia(body)&&!window.confirm(es?'¿Quitar las selecciones de multimedia? Los archivos permanecerán en la biblioteca.':'Remove media selections? Files will stay in the Library.'))return;if(relationships.series&&v.treatment!=='episode'&&!window.confirm(es?'¿Quitar el programa de pódcast?':'Remove the podcast show assignment?'))return;setBody(prev=>{const refs=editorialRelationships(prev);const next=withEditorialSpec(stripEditorialRelationships(v.format!==spec.format?stripEditorialMedia(prev):prev),v);return withEditorialRelationships(next,{...refs,series:v.treatment==='episode'?refs.series:undefined},storyId);});}} onGeometry={v=>setBody(prev=>withArticleLayout(prev,v))}/>{(!editorialPublicationReady(body)||blocks.length>0||hasEditorialRelationships(body))&&<p role="status" className="rounded-lg border border-border bg-surface-muted p-3 text-xs">{publicationCandidate?(es?'Revise y confirme la versión guardada antes de publicar.':'Review and confirm the saved copy before publishing.'):(es?'Solo borrador: complete los campos o habilite la publicación de este formato.':'Draft only: complete required fields or enable publication for this format.')}</p>}{!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>}
       {/* =================================================== */}
       {/* BODY EDITOR */}
       {adaptive&&spec&&isMediaFormat(spec.format)&&<LinkedRecordingPicker key={storyId+':'+spec.format} storyId={storyId} userId={userId} locale={es?'es':'en'} format={spec.format} disabled={isSaving} onSelect={v=>{setBody(prev=>editorialSpec(prev).format===v.format?withEditorialMedia(prev,v.refs):prev);}}/>}

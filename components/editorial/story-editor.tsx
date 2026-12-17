@@ -1,6 +1,6 @@
 'use client';
 import {applyRecordingSelections} from '@/lib/permissions/recording-restoration';
-import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview} from '@/lib/permissions/unified-editorial-gate';
+import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview,canOpenStructuredReview} from '@/lib/permissions/unified-editorial-gate';
 import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
 import {hasEditorialBlocks} from '@/lib/permissions/editorial-blocks';
 import {UnifiedRecordingControls} from '@/components/editorial/story-editor/UnifiedRecordingControls';
@@ -92,6 +92,7 @@ export function StoryEditor({
   unifiedEditorial=false,
   unifiedRecordingPublication=false,
   unifiedRecordingRevision=false,
+  unifiedStructuredPublication=false,
 }: StoryEditorProps) {
   const router =
     useRouter();
@@ -707,7 +708,7 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={Boolean(reviewHref)&&((editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body))||canOpenInitialRecordingReview(editor.body,unifiedRecordingPublication,ownerPublicationMode,editor.status)||canOpenRecordingRevisionReview(editor.body,story.body,unifiedRecordingRevision,ownerPublicationMode,editor.status))}
+        reviewEnabled={Boolean(reviewHref)&&((editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body))||canOpenInitialRecordingReview(editor.body,unifiedRecordingPublication,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenRecordingRevisionReview(editor.body,story.body,unifiedRecordingRevision,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenStructuredReview(editor.body,story.body,unifiedStructuredPublication,ownerPublicationMode,editor.status))}
         publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)||hasEditorialRelationships(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
@@ -811,6 +812,8 @@ export function StoryEditor({
         <StoryEditorContent
           storyId={story.id}
           unifiedEditorial={unifiedEditorial}
+          structuredPublication={unifiedStructuredPublication}
+          recordingPublication={isPublishedStory?unifiedRecordingRevision:unifiedRecordingPublication}
           storyType={editor.storyType}
           audioOptions={audioOptions}
           dict={dict}
