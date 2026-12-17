@@ -1,3 +1,6 @@
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {unifiedRecordingRevisionEnabled} from '@/lib/permissions/unified-editorial-gate';
+import {isRecordingDocument,parseRecordingRestoreBody} from '@/lib/permissions/recording-restoration';
 import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import {
     getDataClient,
@@ -757,6 +760,7 @@ import {
           id,
           slug,
           status,
+          body,
           short_title,
           access_level,
           island,
@@ -803,6 +807,15 @@ import {
       );
     }
   
+    // Never restore a public recording snapshot without its exact private
+    // release mapping. Keep unrelated written restore behavior unchanged.
+    let restoredBody=version.body;
+    if(isRecordingDocument(version.body)||isRecordingDocument(currentStory.body)){
+      if(!unifiedRecordingRevisionEnabled()||!isRecordingDocument(version.body)||!isRecordingDocument(currentStory.body))throw Error('Recording restoration is unavailable for this version.');
+      const {data,error}=await (supabase as unknown as SupabaseClient).rpc('staff_read_recording_restore_body',{p_story:storyId,p_version:versionId});
+      if(error)throw Error('Exact recording history unavailable.');
+      restoredBody=parseRecordingRestoreBody(data,version.body);
+    }
     // ==================================================
     // Load current categories
     // ==================================================
@@ -940,7 +953,7 @@ import {
           version.summary,
   
         body:
-          version.body,
+          restoredBody,
   
         language:
           version.language,

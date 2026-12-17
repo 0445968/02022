@@ -97,8 +97,13 @@ begin
  and newsroom_private.story_video_owner_scope(src.id)
  for share of src,r,f;
  if base_id is not null then
-  select r.recording_language into recording_lang from newsroom_private.story_video_releases r join newsroom_private.story_video_release_files f on f.release_id=r.id and f.role='primary'
-  where r.id=base_id and f.source_id=(refs->>'primary')::uuid;
+  if (select count(distinct r.recording_language) from newsroom_private.story_video_releases r
+      join newsroom_private.story_video_release_files f on f.release_id=r.id and f.role='primary'
+      where r.story_id=p_story and r.state in ('active','retired') and f.source_id=(refs->>'primary')::uuid)>1
+  then raise exception 'Ambiguous historical recording language' using errcode='22023';end if;
+  select coalesce(min(r.recording_language),recording_lang) into recording_lang from newsroom_private.story_video_releases r
+   join newsroom_private.story_video_release_files f on f.release_id=r.id and f.role='primary'
+   where r.story_id=p_story and r.state in ('active','retired') and f.source_id=(refs->>'primary')::uuid;
  end if;
  recording_lang:=coalesce(recording_lang,s.language::text);
  if recording_lang not in ('en','es') then raise exception 'Unsupported recording language' using errcode='22023';end if;
@@ -304,6 +309,54 @@ begin
 end $fn$;
 revoke all on function newsroom_private.capture_recording_version_release() from public,anon,authenticated,service_role;
 create trigger unified_recording_version_release after insert on public.story_versions for each row execute function newsroom_private.capture_recording_version_release();
+
+-- Owner-only recovery of the exact immutable release document. Historical
+-- lookup requires the explicit version mapping; no title/date guesses.
+-- The function is read-only; restoration is saved as a normal private revision.
+create function newsroom_private.read_recording_restore_body(p_story uuid,p_version uuid default null)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare s public.stories%rowtype; v public.story_versions%rowtype;
+ r newsroom_private.story_video_releases%rowtype; expected jsonb; refs jsonb;
+begin
+ if not coalesce(newsroom_private.story_video_owner_scope(p_story),false)
+ or not coalesce(newsroom_private.pcr_owner_publish_scope(auth.uid(),p_story,'revision'),false)
+ or not exists(select 1 from newsroom_private.unified_recording_publication_settings where singleton and enabled and revisions_enabled)
+ then raise exception 'Recording restoration unavailable' using errcode='42501';end if;
+ select * into s from public.stories where id=p_story and status='published' and access_level::text='public';
+ if not found then raise exception 'Published public story required' using errcode='22023';end if;
+ if p_version is null then
+  select * into r from newsroom_private.story_video_releases where story_id=p_story and state='active';
+  expected:=s.body;
+ else
+  select * into v from public.story_versions where id=p_version and story_id=p_story;
+  if not found then raise exception 'Version not found for story' using errcode='22023';end if;
+  select x.* into r from newsroom_private.recording_version_releases m
+  join newsroom_private.story_video_releases x on x.id=m.release_id
+  where m.version_id=v.id and x.story_id=p_story and x.state in ('active','retired');
+  expected:=v.body;
+ end if;
+ if r.id is null or r.format is distinct from s.body->'attrs'->'editorial'->>'format'
+ or r.format is distinct from expected->'attrs'->'editorial'->>'format'
+ or (r.source_body#-'{attrs,editorialMedia}'#-'{attrs,editorialRelationships}') is distinct from expected
+ or not newsroom_private.valid_editorial_media(r.source_body)
+ or not newsroom_private.valid_editorial_relationships(r.source_body)
+ then raise exception 'Exact recording history unavailable' using errcode='22023';end if;
+ refs:=r.source_body->'attrs'->'editorialMedia';
+ if refs is null or not (refs?'primary' and refs?'cover')
+ or (select count(*) from newsroom_private.story_video_release_files f where f.release_id=r.id) <>
+    (select count(*) from pg_catalog.jsonb_object_keys(refs) k where k<>'version')
+ or exists(select 1 from pg_catalog.jsonb_each_text(refs) e where e.key<>'version' and not exists(
+  select 1 from newsroom_private.story_video_release_files f
+  join newsroom_private.multimedia_originals o on o.id=f.source_id and o.state='stored'
+  where f.release_id=r.id and f.role=e.key and f.source_id=e.value::uuid and o.mime=f.mime and o.bytes=f.bytes))
+ then raise exception 'Recording originals unavailable' using errcode='22023';end if;
+ return r.source_body;
+end $fn$;
+create function public.staff_read_recording_restore_body(p_story uuid,p_version uuid default null)
+returns jsonb language sql stable security invoker set search_path=''
+return newsroom_private.read_recording_restore_body(p_story,p_version);
+revoke all on function newsroom_private.read_recording_restore_body(uuid,uuid),public.staff_read_recording_restore_body(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function newsroom_private.read_recording_restore_body(uuid,uuid),public.staff_read_recording_restore_body(uuid,uuid) to authenticated;
 
 -- Internal grouping only: never expose original IDs or translation fingerprints.
 -- A stale, withdrawn, separately recorded or differently formatted story is

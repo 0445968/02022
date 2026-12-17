@@ -1,3 +1,4 @@
+import {isRecordingDocument} from '@/lib/permissions/recording-restoration';
 import {
   NextResponse,
 } from 'next/server';
@@ -142,7 +143,7 @@ export async function POST(
       'story_versions'
     )
     .select(
-      'id, story_id'
+      'id, story_id, body'
     )
     .eq(
       'id',
@@ -192,6 +193,10 @@ export async function POST(
         status: 409,
       }
     );
+  }
+
+  if(story.status!=='published'&&(isRecordingDocument(story.body)||isRecordingDocument(version.body))){
+    return NextResponse.json({error:'Recording history can only be restored into a published story revision.'},{status:409});
   }
 
   // ==================================================

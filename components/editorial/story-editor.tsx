@@ -1,4 +1,5 @@
 'use client';
+import {applyRecordingSelections} from '@/lib/permissions/recording-restoration';
 import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview} from '@/lib/permissions/unified-editorial-gate';
 import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
 import {hasEditorialBlocks} from '@/lib/permissions/editorial-blocks';
@@ -794,7 +795,7 @@ export function StoryEditor({
         </div>
       )}
 
-      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()}/>}
+      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
       {/* =================================================== */}
       {/* MAIN EDITOR */}
       {/* =================================================== */}
