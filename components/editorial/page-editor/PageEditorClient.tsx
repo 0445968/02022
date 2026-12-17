@@ -34,6 +34,7 @@ import {
 } from './front-page/FrontPageController';
 
 interface PageEditorClientProps {
+  unifiedVideos?:boolean;
   unavailableStoryIds?:string[];
   pollPlacementHref?:string;
   ownerLaunch?:boolean;
@@ -70,6 +71,7 @@ const EMPTY_FRONT_PAGE_STATE:
 
 export function PageEditorClient({
   locale,
+  unifiedVideos=false,
   versioned=null,
   unavailableStoryIds=[],
   ownerLaunch=false,
@@ -168,6 +170,7 @@ export function PageEditorClient({
             return (
               <FrontPageController
                 ref={controller}
+                unifiedVideos={unifiedVideos}
                 versioned={versioned}
                 unavailableStoryIds={unavailableStoryIds}
                 locale={

@@ -1,0 +1,20 @@
+'use client';
+import {useEffect,useState} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {createClient} from '@/lib/db/supabase-client';
+import {parseUnifiedVideos,type UnifiedVideo} from '@/lib/permissions/unified-video-directory';
+import {movePlaylistVideo,validVideoPlaylist} from '@/lib/permissions/homepage-arrangement';
+import {UnifiedVideosBlock} from '@/components/editorial/home/UnifiedVideosBlock';
+export function VideoPlaylistEditor({locale,value,disabled,visible,onChange}:{locale:'en'|'es';value:string[];disabled:boolean;visible:boolean;onChange:(ids:string[])=>void}){
+ const t=(en:string,es:string)=>locale==='es'?es:en;
+ const [choices,setChoices]=useState<UnifiedVideo[]>([]),[choice,setChoice]=useState(''),[ready,setReady]=useState(false),[failed,setFailed]=useState(false),[preview,setPreview]=useState(false);
+ const pins=value.join(',');
+ useEffect(()=>{let active=true;const db=createClient() as unknown as SupabaseClient;void(async()=>{try{const {data,error}=await db.rpc('read_unified_curated_videos',{p_limit:24,p_pins:pins?pins.split(','):[]});if(error)throw Error();const items=parseUnifiedVideos(data);if(active){setChoices(items);setReady(true);setFailed(false);}}catch{if(active){setReady(false);setFailed(true);}}})();return()=>{active=false;};},[pins]);
+ const locked=disabled||!ready;
+ function update(ids:string[]){if(!locked&&validVideoPlaylist(ids))onChange(ids);}
+ return <section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{t('Videos — featured & playlist','Videos — destacado y lista')}</h2><button type="button" className="rounded-md border px-3 py-1 text-xs" onClick={()=>setPreview(p=>!p)}>{preview?t('Close preview','Cerrar vista previa'):t('Preview section','Vista previa')}</button></div><p className="mt-1 text-xs text-muted-foreground">{t('First pinned video is featured. Recent published videos fill remaining places. Publish All applies the draft.','El primer video fijado es el destacado. Los videos recientes completan la lista. Publicar todo aplica el borrador.')}</p>
+ {failed&&<p role="status" className="mt-2 text-xs text-muted-foreground">{t('Video inventory unavailable.','Inventario de videos no disponible.')}</p>}
+ <ol className="mt-3 space-y-1">{value.map((id,i)=><li key={id} className="flex items-center gap-2 rounded border p-2 text-xs"><span className="w-5">{i+1}</span><span className="min-w-0 flex-1 truncate">{choices.find(v=>v.storyId===id)?.title??t('Unavailable video','Video no disponible')}{i===0?' · '+t('Featured','Destacado'):''}</span><button type="button" aria-label={t('Move up','Subir')} disabled={locked||i===0} onClick={()=>update(movePlaylistVideo(value,i,i-1))}>↑</button><button type="button" aria-label={t('Move down','Bajar')} disabled={locked||i===value.length-1} onClick={()=>update(movePlaylistVideo(value,i,i+1))}>↓</button><button type="button" className="underline" disabled={locked} onClick={()=>update(value.filter(x=>x!==id))}>{t('Remove','Quitar')}</button></li>)}</ol>
+ <div className="mt-3 flex gap-2"><select aria-label={t('Published video','Video publicado')} className="min-w-0 flex-1 rounded border bg-white p-2 text-xs" value={choice} disabled={locked||value.length>=6} onChange={e=>setChoice(e.target.value)}><option value="">{t('Select published video','Elegir video publicado')}</option>{choices.filter(v=>!value.includes(v.storyId)).map(v=><option key={v.storyId} value={v.storyId}>{v.title}</option>)}</select><button type="button" className="rounded border px-3 text-xs font-semibold disabled:opacity-40" disabled={locked||!choice||value.includes(choice)||value.length>=6} onClick={()=>{update([...value,choice]);setChoice('');}}>{t('Pin','Fijar')}</button></div>
+ {preview&&(visible?<UnifiedVideosBlock locale={locale} limit={6} playlist={value}/>:<p className="mt-3 text-xs">{t('Videos is hidden in this draft.','Videos está oculto en este borrador.')}</p>)}</section>;
+}

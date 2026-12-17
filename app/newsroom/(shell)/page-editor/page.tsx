@@ -1,3 +1,4 @@
+import {unifiedVideoDirectoryEnabled} from '@/lib/permissions/unified-video-directory';
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
 import {canEnterPolls} from '@/lib/services/polls';
@@ -73,6 +74,7 @@ import {
           locale
         }
         versioned={versioned}
+        unifiedVideos={unifiedVideoDirectoryEnabled()}
         unavailableStoryIds={unavailableStoryIds}
         ownerLaunch={ownerLaunch}
         pollPlacementHref={canPlacePoll?'/newsroom/polls?kind=homepage':undefined}

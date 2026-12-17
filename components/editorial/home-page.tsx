@@ -820,7 +820,7 @@ shorts:<>{visibility.shorts&&(<ShortsBlock
           locale
         }
       />)}</>,
-videos:arrangement.videos?(unifiedVideos?<UnifiedVideosBlock locale={locale} limit={6} hideEmpty/>:<EditorialVideosBlock locale={locale} limit={6} hideEmpty/>):null,
+videos:arrangement.videos?(unifiedVideos?<UnifiedVideosBlock locale={locale} limit={6} hideEmpty playlist={arrangement.videoPlaylist}/>:<EditorialVideosBlock locale={locale} limit={6} hideEmpty/>):null,
 section_features:<>{visibility.section_features && (
         <section
           className="
