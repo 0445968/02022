@@ -12,6 +12,7 @@ Staged SQL checks metadata shape only. It is not a publication authorization or 
 5: reusable structured blocks and specialized presets.
 6: podcast episodes, bilingual projections, relationships and transcripts.
 7: public layouts, featured left / dark playlist right homepage Videos, Page Editor.
+7.5: historical written-content readiness checkpoint (operator approved 2026-12-16); independently validate existing production upload path and preserve archive dates, content and images across future migrations. See HISTORICAL_UPLOAD_READINESS.md. Do not wait for multimedia completion if written-content checks pass.
 8: schedule/search/analytics/distribution and performance.
 9: full integration and security rehearsal, backups and migration plan.
 10: corrections and production staging; promotion separate.
@@ -42,3 +43,6 @@ Adds a public-only episode projection and opt-in review-only directory/show page
 
 ## Batch 7A — unified public Videos layout
 Review-only homepage and Videos directory now have a light featured player on the left and dark selectable playlist on the right, stacked on mobile. Source is the new active-release public video projection, not legacy standalone videos. Latest published video is featured by default; playlist selection swaps the existing localized-caption story player. Canonical article links, bounded cover signing, visible focus/selection and empty/unavailable handling included. Existing homepage arrangement.videos controls order and visibility; no competing settings or migration for section ordering. The flag CT_UNIFIED_VIDEO_DIRECTORY_ENABLED defaults off and refuses production. Page Editor draft preview continues to use legacy media unless explicitly wired in a later checkpoint. No manual featured-video/playlist ordering yet. Shorts, podcast distribution owner UI, shared bilingual identity and public transcript activation remain outstanding. Candidate SQL after unified_story_video_release; no migrations applied or deployments. Browser visual review and integration checks still pending.
+
+## Historical upload checkpoint — preparation
+Added read-only content fingerprint SQL and legacy written-content regression tests. The user approved the checkpoint after Batch 7. Do not interpret approval of the plan as verification of production or authorization to install the experimental migrations. Historical content may resume only after explicit PASS receipt; preserve all articles uploaded after that receipt through fresh backup, isolated replay and delta checks before later cutover. See the dedicated checklist. No hosted query, database changes or deployments in this preparation commit.
