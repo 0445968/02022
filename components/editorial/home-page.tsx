@@ -1,3 +1,4 @@
+import {UnifiedShortsBlock} from './home/UnifiedShortsBlock';
 import {UnifiedVideosBlock} from './home/UnifiedVideosBlock';
 import {EditorialVideosBlock} from './home/EditorialVideosBlock';
 import {diverseReadingSelection} from '@/lib/permissions/homepage-reading-selection';
@@ -63,6 +64,7 @@ import type {HomeStory} from '@/lib/services/home';
 
 interface HomePageProps {
   unifiedVideos?:boolean;
+  podcastContent?:ReactNode;
   visibility?:HomeVisibility;
   arrangement?:HomeArrangement;
   mostReadStories?:MostReadStory[]|null;
@@ -353,6 +355,7 @@ export function HomePage({
   placements,
   breakingNews,
   unifiedVideos=false,
+  podcastContent,
   visibility=defaultHomeVisibility(),
   arrangement=defaultHomeArrangement(),
   mostReadStories=null,
@@ -774,7 +777,7 @@ editors_picks:<>{visibility.editors_picks&&<section
           </div>
         </div>
       </section>}</>,
-podcast:<>{visibility.podcast&&(<PodcastBlock
+podcast:<>{visibility.podcast&&(podcastContent!==undefined?podcastContent:<PodcastBlock
         locale={
           locale
         }
@@ -815,7 +818,7 @@ watch_live:<>{visibility.watch_live&&(<WatchLiveBlock
           videoFeature
         }
       />)}</>,
-shorts:<>{visibility.shorts&&(<ShortsBlock
+shorts:<>{visibility.shorts&&(unifiedVideos?<UnifiedShortsBlock locale={locale}/>:<ShortsBlock
         locale={
           locale
         }
