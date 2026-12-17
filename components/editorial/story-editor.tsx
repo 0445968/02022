@@ -1,7 +1,8 @@
 'use client';
 import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
 import {hasEditorialBlocks} from '@/lib/permissions/editorial-blocks';
-import {editorialPublicationReady} from '@/lib/permissions/editorial-formats';
+import {UnifiedRecordingControls} from '@/components/editorial/story-editor/UnifiedRecordingControls';
+import {editorialSpec,validEditorialBody,editorialPublicationReady} from '@/lib/permissions/editorial-formats';
 
 import {
   useEffect,
@@ -790,6 +791,7 @@ export function StoryEditor({
         </div>
       )}
 
+      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()}/>}
       {/* =================================================== */}
       {/* MAIN EDITOR */}
       {/* =================================================== */}

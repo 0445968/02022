@@ -44,8 +44,9 @@ revoke all on function newsroom_private.story_video_owner_scope(uuid) from publi
 create function newsroom_private.prepare_story_video(p_story uuid,p_rights boolean) returns jsonb language plpgsql security definer set search_path='' as $$
 declare s public.stories%rowtype; rid uuid; entry record; m newsroom_private.multimedia_originals%rowtype; fmt text; refs jsonb; file_name text; series jsonb; sid uuid; stitle text;
 begin
- if p_rights is distinct from true or not coalesce(newsroom_private.story_video_owner_scope(p_story),false) then raise exception 'Publication preparation denied' using errcode='42501';end if;
  perform pg_advisory_xact_lock(202611,2302);
+ lock table public.staff_memberships,public.staff_member_roles in share mode;
+ if p_rights is distinct from true or not coalesce(newsroom_private.story_video_owner_scope(p_story),false) then raise exception 'Publication preparation denied' using errcode='42501';end if;
  select * into s from public.stories where id=p_story for update;
  if not found or s.status<>'draft' or s.published_at is not null or s.access_level::text<>'public' then raise exception 'Initial public draft required' using errcode='22023';end if;
  fmt:=s.body->'attrs'->'editorial'->>'format';refs:=s.body->'attrs'->'editorialMedia';
@@ -121,6 +122,7 @@ begin
     or new.body is distinct from old.body then raise exception 'Verified video publication required' using errcode='42501';end if;
   select id into rid from newsroom_private.story_video_releases where story_id=new.id and actor=auth.uid() and state='prepared' and source_body=old.body and source_updated_at=old.updated_at and prepared_at>statement_timestamp()-interval '1 day' order by prepared_at desc limit 1 for update;
   if rid is null or not exists(select 1 from newsroom_private.story_video_release_files where release_id=rid and role='primary') or not exists(select 1 from newsroom_private.story_video_release_files where release_id=rid and role='cover') then raise exception 'Prepare video and cover first' using errcode='22023';end if;
+  perform 1 from newsroom_private.podcast_shows p join newsroom_private.story_video_releases r on r.show_id=p.id where r.id=rid for share of p;
   if exists(select 1 from newsroom_private.story_video_releases r where r.id=rid and r.show_id is not null and not exists(select 1 from newsroom_private.podcast_shows p where p.id=r.show_id and p.state='draft' and p.title=r.show_title)) then raise exception 'Podcast show changed; prepare again' using errcode='22023'; end if;
   perform 1 from storage.objects o join newsroom_private.story_video_release_files f on f.path=o.name where f.release_id=rid and o.bucket_id='story-video-delivery' order by o.name for share of o;
   if exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=rid and not exists(select 1 from storage.objects o where o.bucket_id='story-video-delivery' and o.name=f.path and o.owner_id=auth.uid()::text and o.metadata->>'size'=f.bytes::text and o.metadata->>'mimetype'=f.mime)) then raise exception 'Delivery copy incomplete' using errcode='22023';end if;
