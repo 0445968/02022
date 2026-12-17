@@ -7,7 +7,7 @@ language plpgsql stable security definer set search_path='' set timezone='UTC' a
 declare result jsonb;
 begin
  if not coalesce(newsroom_private.story_video_owner_scope(p_target),false) then raise exception 'Owner recording permission required' using errcode='42501';end if;
- select jsonb_build_object('sourceTitle',s.headline,'sourceLanguage',s.language,'format',r.format,'refs',
+ select jsonb_build_object('sourceTitle',s.headline,'sourceLanguage',r.recording_language,'format',r.format,'refs',
    jsonb_object_agg(f.role,f.source_id))
  into result
  from newsroom_private.story_translation_links l

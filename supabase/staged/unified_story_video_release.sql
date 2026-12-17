@@ -9,6 +9,7 @@ create table newsroom_private.story_video_releases(
  source_body jsonb not null,
  source_updated_at timestamptz not null,
  format text not null check(format in ('video','short','audio')),
+ recording_language text not null check(recording_language in ('en','es')),
  show_id uuid references newsroom_private.podcast_shows(id) on delete restrict,
  show_title text,
  state text not null default 'prepared' check(state in ('prepared','active','retired')),
@@ -42,7 +43,7 @@ $$;
 revoke all on function newsroom_private.story_video_owner_scope(uuid) from public,anon,authenticated,service_role;
 
 create function newsroom_private.prepare_story_video(p_story uuid,p_rights boolean) returns jsonb language plpgsql security definer set search_path='' as $$
-declare s public.stories%rowtype; rid uuid; entry record; m newsroom_private.multimedia_originals%rowtype; fmt text; refs jsonb; file_name text; series jsonb; sid uuid; stitle text;
+declare s public.stories%rowtype; rid uuid; entry record; m newsroom_private.multimedia_originals%rowtype; fmt text; refs jsonb; file_name text; series jsonb; sid uuid; stitle text; recording_lang text;
 begin
  perform pg_advisory_xact_lock(202611,2302);
  lock table public.staff_memberships,public.staff_member_roles in share mode;
@@ -61,12 +62,27 @@ begin
   if not found then raise exception 'Active podcast show required' using errcode='22023'; end if;
  end if;
  if (refs?'captionEn' or refs?'captionEs') and not exists(select 1 from newsroom_private.multimedia_originals where id=(refs->>'primary')::uuid and mime in ('video/mp4','video/webm') and state='stored') then raise exception 'Captions require video' using errcode='22023'; end if;
+ -- Inherit recording language only from the current linked source with
+ -- the exact same immutable primary original. Article language may differ.
+ select r.recording_language into recording_lang
+ from newsroom_private.story_translation_links l
+ join public.stories src on src.id=l.source_id
+ join newsroom_private.story_video_releases r on r.story_id=src.id and r.state='active'
+ join newsroom_private.story_video_release_files f on f.release_id=r.id and f.role='primary'
+ where l.target_id=p_story and l.draft_fingerprint=newsroom_private.translation_source_fingerprint(src.id)
+ and src.status='published' and src.access_level::text='public' and src.published_at<=statement_timestamp()
+ and src.language=l.source_language and s.language=l.target_language
+ and r.format=fmt and f.source_id=(refs->>'primary')::uuid
+ and newsroom_private.story_video_owner_scope(src.id)
+ for share of src,r,f;
+ recording_lang:=coalesce(recording_lang,s.language::text);
+ if recording_lang not in ('en','es') then raise exception 'Unsupported recording language' using errcode='22023';end if;
  -- Reuse exact, unfinished preparation on retry; never overwrite stored bytes.
  select id into rid from newsroom_private.story_video_releases where story_id=p_story and actor=auth.uid()
- and state='prepared' and source_body=s.body and source_updated_at=s.updated_at and show_id is not distinct from sid and show_title is not distinct from stitle and prepared_at>clock_timestamp()-interval '1 day' order by prepared_at desc limit 1;
+ and state='prepared' and source_body=s.body and source_updated_at=s.updated_at and recording_language=recording_lang and show_id is not distinct from sid and show_title is not distinct from stitle and prepared_at>clock_timestamp()-interval '1 day' order by prepared_at desc limit 1;
  if rid is null then
   if (select count(*) from newsroom_private.story_video_releases where story_id=p_story and state='prepared' and prepared_at>clock_timestamp()-interval '1 day')>=5 then raise exception 'Too many pending preparations' using errcode='22023';end if;
-  insert into newsroom_private.story_video_releases(story_id,actor,source_body,source_updated_at,format,show_id,show_title) values(p_story,auth.uid(),s.body,s.updated_at,fmt,sid,stitle) returning id into rid;
+  insert into newsroom_private.story_video_releases(story_id,actor,source_body,source_updated_at,format,recording_language,show_id,show_title) values(p_story,auth.uid(),s.body,s.updated_at,fmt,recording_lang,sid,stitle) returning id into rid;
   for entry in select key,value from pg_catalog.jsonb_each_text(refs) where key<>'version' loop
    select * into m from newsroom_private.multimedia_originals where id=entry.value::uuid and state='stored' for share;
    if not found or not ((entry.key='primary' and (m.mime in ('video/mp4','video/webm') or (fmt='audio' and m.mime in ('audio/mpeg','audio/wav','audio/x-wav','audio/mp4')))) or (entry.key='cover' and m.mime in ('image/jpeg','image/png','image/webp')) or (entry.key in ('captionEn','captionEs') and m.mime='text/vtt')) then raise exception 'Invalid media source' using errcode='22023';end if;
@@ -137,7 +153,7 @@ alter table public.stories drop constraint unified_editorial_draft_only_check;
 alter table public.stories add constraint unified_editorial_draft_only_check check(status::text not in ('published','scheduled') or not coalesce((body->'attrs')?'editorial',false) or (body->'attrs'->'editorial'->>'format'='written' and body->'attrs'->'editorial'->>'treatment'='article') or (status::text='published' and body->'attrs'->'editorial'->>'format' in ('video','short','audio'))) not valid;
 -- Keep unified_private_media_draft_only in force: trigger must strip refs.
 create function newsroom_private.read_story_video(p_story uuid) returns jsonb language sql stable security definer set search_path='' as $$
-select jsonb_build_object('storyId',s.id,'releaseId',r.id,'format',r.format,'language',s.language,'files',(
+select jsonb_build_object('storyId',s.id,'releaseId',r.id,'format',r.format,'language',s.language,'recordingLanguage',r.recording_language,'files',(
  select jsonb_agg(jsonb_build_object('role',f.role,'path',f.path,'mime',f.mime) order by f.role) from newsroom_private.story_video_release_files f where f.release_id=r.id))
 from public.stories s join newsroom_private.story_video_releases r on r.story_id=s.id and r.state='active'
 where s.id=p_story and s.status='published' and s.access_level::text='public' and s.published_at<=statement_timestamp() and s.body->'attrs'->'editorial'->>'format'=r.format
