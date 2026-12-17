@@ -1,4 +1,4 @@
-import {unifiedEditorialDraftsEnabled,unifiedRecordingPublicationEnabled} from '@/lib/permissions/unified-editorial-gate';
+import {unifiedEditorialDraftsEnabled,unifiedRecordingPublicationEnabled,unifiedRecordingRevisionEnabled} from '@/lib/permissions/unified-editorial-gate';
 import {articleAudioEnabled,readAudioInventory} from '@/lib/services/article-audio';
 import {resolveStaffPermissionOnServer} from '@/lib/permissions/server';
 import {storyTranslationsEnabled,readStoryTranslation} from '@/lib/services/story-translations';
@@ -63,6 +63,7 @@ export default async function EditStoryPage(props: PageProps) {
       key={story.id+':'+story.status}
       unifiedEditorial={unifiedEditorialDraftsEnabled()}
       unifiedRecordingPublication={unifiedRecordingPublicationEnabled()}
+      unifiedRecordingRevision={unifiedRecordingRevisionEnabled()}
       ownerLaunch={ownerLaunch}
       ownerPublicationMode={modernOwner}
       audioOptions={audioOptions}

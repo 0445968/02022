@@ -24,3 +24,11 @@ export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,owner
  if(!enabled||!ownerMode||status!=='draft'||!validEditorialBody(body)||!validEditorialMedia(body)||!validEditorialRelationships(body)||hasEditorialBlocks(body))return false;
  const refs=editorialMedia(body);return isMediaFormat(editorialSpec(body).format)&&!!refs.primary&&!!refs.cover;
 }
+
+/** Same-format owner revisions have a separate switch. No legacy direct publish. */
+export function unifiedRecordingRevisionEnabled(env:Record<string,string|undefined>=process.env):boolean{
+ return unifiedRecordingPublicationEnabled(env)&&env.CT_UNIFIED_RECORDING_REVISION_ENABLED==='true';
+}
+export function canOpenRecordingRevisionReview(body:unknown,liveBody:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
+ return status==='published'&&validEditorialBody(liveBody)&&canOpenInitialRecordingReview(body,enabled,ownerMode,'draft')&&editorialSpec(body).format===editorialSpec(liveBody).format;
+}

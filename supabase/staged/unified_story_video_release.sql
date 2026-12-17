@@ -8,6 +8,10 @@ create table newsroom_private.story_video_releases(
  actor uuid not null references auth.users(id),
  source_body jsonb not null,
  source_updated_at timestamptz not null,
+ source_revision_id uuid,
+ base_release_id uuid references newsroom_private.story_video_releases(id) on delete restrict,
+ base_live_updated_at timestamptz,
+ check((source_revision_id is null and base_release_id is null and base_live_updated_at is null) or (source_revision_id is not null and base_release_id is not null and base_live_updated_at is not null)),
  format text not null check(format in ('video','short','audio')),
  recording_language text not null check(recording_language in ('en','es')),
  show_id uuid references newsroom_private.podcast_shows(id) on delete restrict,
@@ -20,7 +24,8 @@ create table newsroom_private.story_video_releases(
 -- Explicit review-only enablement after isolated acceptance. No client writes.
 create table newsroom_private.unified_recording_publication_settings(
  singleton boolean primary key default true check(singleton),
- enabled boolean not null default false
+ enabled boolean not null default false,
+ revisions_enabled boolean not null default false
 );
 insert into newsroom_private.unified_recording_publication_settings(singleton) values(true);
 alter table newsroom_private.unified_recording_publication_settings enable row level security;
@@ -51,13 +56,21 @@ $$;
 revoke all on function newsroom_private.story_video_owner_scope(uuid) from public,anon,authenticated,service_role;
 
 create function newsroom_private.prepare_story_video(p_story uuid,p_rights boolean) returns jsonb language plpgsql security definer set search_path='' as $$
-declare s public.stories%rowtype; rid uuid; entry record; m newsroom_private.multimedia_originals%rowtype; fmt text; refs jsonb; file_name text; series jsonb; sid uuid; stitle text; recording_lang text;
+declare s public.stories%rowtype; rid uuid; entry record; m newsroom_private.multimedia_originals%rowtype; fmt text; refs jsonb; file_name text; series jsonb; sid uuid; stitle text; recording_lang text; rev public.story_revisions%rowtype; base_id uuid; live_updated timestamptz;
 begin
  perform pg_advisory_xact_lock(202611,2302);
  lock table public.staff_memberships,public.staff_member_roles in share mode;
  if p_rights is distinct from true or not coalesce(newsroom_private.story_video_owner_scope(p_story),false) then raise exception 'Publication preparation denied' using errcode='42501';end if;
  select * into s from public.stories where id=p_story for update;
- if not found or s.status<>'draft' or s.published_at is not null or s.access_level::text<>'public' then raise exception 'Initial public draft required' using errcode='22023';end if;
+ if not found or s.access_level::text<>'public' then raise exception 'Public story required' using errcode='22023';end if;
+ if s.status='published' then
+  if not coalesce(newsroom_private.pcr_owner_publish_scope(auth.uid(),p_story,'revision'),false) or not exists(select 1 from newsroom_private.unified_recording_publication_settings where singleton and enabled and revisions_enabled) then raise exception 'Recording revision preparation disabled' using errcode='42501';end if;
+  select id into base_id from newsroom_private.story_video_releases where story_id=s.id and state='active' and format=s.body->'attrs'->'editorial'->>'format' for update;
+  live_updated:=s.updated_at;
+  select * into rev from public.story_revisions where story_id=s.id for update;
+  if not found or base_id is null or rev.status<>'draft' or rev.access_level::text<>'public' or rev.body->'attrs'->'editorial'->>'format' is distinct from s.body->'attrs'->'editorial'->>'format' then raise exception 'Saved same-format public recording revision required' using errcode='22023';end if;
+  s.body:=rev.body; s.updated_at:=rev.updated_at; s.language:=rev.language;
+ elsif s.status<>'draft' or s.published_at is not null then raise exception 'Initial public draft required' using errcode='22023';end if;
  fmt:=s.body->'attrs'->'editorial'->>'format';refs:=s.body->'attrs'->'editorialMedia';
  if fmt is null or fmt not in ('video','short','audio') or not newsroom_private.valid_editorial_spec(s.body) or not newsroom_private.valid_editorial_media(s.body)
  or refs is null or not (refs?'primary' and refs?'cover') then raise exception 'Recording and cover required' using errcode='22023';end if;
@@ -83,14 +96,18 @@ begin
  and r.format=fmt and f.source_id=(refs->>'primary')::uuid
  and newsroom_private.story_video_owner_scope(src.id)
  for share of src,r,f;
+ if base_id is not null then
+  select r.recording_language into recording_lang from newsroom_private.story_video_releases r join newsroom_private.story_video_release_files f on f.release_id=r.id and f.role='primary'
+  where r.id=base_id and f.source_id=(refs->>'primary')::uuid;
+ end if;
  recording_lang:=coalesce(recording_lang,s.language::text);
  if recording_lang not in ('en','es') then raise exception 'Unsupported recording language' using errcode='22023';end if;
  -- Reuse exact, unfinished preparation on retry; never overwrite stored bytes.
  select id into rid from newsroom_private.story_video_releases where story_id=p_story and actor=auth.uid()
- and state='prepared' and source_body=s.body and source_updated_at=s.updated_at and recording_language=recording_lang and show_id is not distinct from sid and show_title is not distinct from stitle and prepared_at>clock_timestamp()-interval '1 day' order by prepared_at desc limit 1;
+ and state='prepared' and source_body=s.body and source_updated_at=s.updated_at and source_revision_id is not distinct from rev.id and base_release_id is not distinct from base_id and base_live_updated_at is not distinct from live_updated and recording_language=recording_lang and show_id is not distinct from sid and show_title is not distinct from stitle and prepared_at>clock_timestamp()-interval '1 day' order by prepared_at desc limit 1;
  if rid is null then
   if (select count(*) from newsroom_private.story_video_releases where story_id=p_story and state='prepared' and prepared_at>clock_timestamp()-interval '1 day')>=5 then raise exception 'Too many pending preparations' using errcode='22023';end if;
-  insert into newsroom_private.story_video_releases(story_id,actor,source_body,source_updated_at,format,recording_language,show_id,show_title) values(p_story,auth.uid(),s.body,s.updated_at,fmt,recording_lang,sid,stitle) returning id into rid;
+  insert into newsroom_private.story_video_releases(story_id,actor,source_body,source_updated_at,source_revision_id,base_release_id,base_live_updated_at,format,recording_language,show_id,show_title) values(p_story,auth.uid(),s.body,s.updated_at,rev.id,base_id,live_updated,fmt,recording_lang,sid,stitle) returning id into rid;
   for entry in select key,value from pg_catalog.jsonb_each_text(refs) where key<>'version' loop
    select * into m from newsroom_private.multimedia_originals where id=entry.value::uuid and state='stored' for share;
    if not found or not ((entry.key='primary' and (m.mime in ('video/mp4','video/webm') or (fmt='audio' and m.mime in ('audio/mpeg','audio/wav','audio/x-wav','audio/mp4')))) or (entry.key='cover' and m.mime in ('image/jpeg','image/png','image/webp')) or (entry.key in ('captionEn','captionEs') and m.mime='text/vtt')) then raise exception 'Invalid media source' using errcode='22023';end if;
@@ -113,7 +130,13 @@ $$;
 create function newsroom_private.story_video_copy_allowed(p_path text) returns boolean language sql stable security definer set search_path='' as $$
 select exists(select 1 from newsroom_private.story_video_release_files f join newsroom_private.story_video_releases r on r.id=f.release_id join public.stories s on s.id=r.story_id
  where f.path=p_path and r.state='prepared' and r.actor=auth.uid() and r.prepared_at>statement_timestamp()-interval '1 day'
- and s.status='draft' and s.body=r.source_body and s.updated_at=r.source_updated_at and newsroom_private.story_video_owner_scope(s.id))
+ and newsroom_private.story_video_owner_scope(s.id)
+ and ((r.source_revision_id is null and s.status='draft' and s.body=r.source_body and s.updated_at=r.source_updated_at)
+ or (r.source_revision_id is not null and s.status='published' and s.access_level::text='public' and s.updated_at=r.base_live_updated_at
+ and exists(select 1 from newsroom_private.story_video_releases b where b.id=r.base_release_id and b.story_id=s.id and b.state='active')
+ and exists(select 1 from public.story_revisions v where v.id=r.source_revision_id and v.story_id=s.id and v.status='draft' and v.access_level::text='public' and v.body=r.source_body and v.updated_at=r.source_updated_at)
+ and exists(select 1 from newsroom_private.unified_recording_publication_settings where singleton and enabled and revisions_enabled)
+ and newsroom_private.pcr_owner_publish_scope(auth.uid(),s.id,'revision'))))
 $$;
 revoke all on function newsroom_private.story_video_live(text),newsroom_private.story_video_copy_allowed(text) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.story_video_live(text) to anon,authenticated;
@@ -138,7 +161,7 @@ select coalesce(newsroom_private.story_video_owner_scope(p_story),false)
  join lateral (
   select r.* from newsroom_private.story_video_releases r
   where r.story_id=s.id and r.actor=auth.uid() and r.state='prepared'
-  and r.source_body=s.body and r.source_updated_at=s.updated_at
+  and r.source_revision_id is null and r.source_body=s.body and r.source_updated_at=s.updated_at
   and r.prepared_at>statement_timestamp()-interval '1 day'
   order by r.prepared_at desc,r.id desc limit 1
  ) r on true
@@ -155,19 +178,63 @@ select coalesce(newsroom_private.story_video_owner_scope(p_story),false)
 $fn$;
 revoke all on function newsroom_private.unified_recording_publish_ready(uuid) from public,anon,authenticated,service_role;
 
+-- Independent current revision readiness; the base release and live timestamp
+-- are part of the preparation identity and must remain unchanged.
+create function newsroom_private.unified_recording_revision_ready(p_story uuid) returns boolean
+language sql stable security invoker set search_path='' as $fn$
+select coalesce(newsroom_private.story_video_owner_scope(p_story),false)
+ and coalesce(newsroom_private.pcr_owner_publish_scope(auth.uid(),p_story,'revision'),false)
+ and exists(select 1 from newsroom_private.unified_recording_publication_settings where singleton and enabled and revisions_enabled)
+ and exists(
+ select 1 from public.stories s join public.story_revisions v on v.story_id=s.id
+ join newsroom_private.story_video_releases b on b.story_id=s.id and b.state='active'
+ join lateral (select r.* from newsroom_private.story_video_releases r
+ where r.story_id=s.id and r.actor=auth.uid() and r.state='prepared'
+ and r.source_revision_id=v.id and r.source_body=v.body and r.source_updated_at=v.updated_at
+ and r.base_release_id=b.id and r.base_live_updated_at=s.updated_at
+ and r.prepared_at>statement_timestamp()-interval '1 day' order by r.prepared_at desc,r.id desc limit 1) r on true
+ where s.id=p_story and s.status='published' and s.access_level::text='public'
+ and v.status='draft' and v.access_level::text='public' and v.language in ('en','es')
+ and b.format=s.body->'attrs'->'editorial'->>'format' and r.format=b.format and r.format=v.body->'attrs'->'editorial'->>'format'
+ and not coalesce((v.body->'attrs')?'editorialBlocks',false)
+ and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='primary')
+ and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and f.role='cover')
+ and (r.show_id is null or exists(select 1 from newsroom_private.podcast_shows p where p.id=r.show_id and p.state='draft' and p.title=r.show_title))
+ and not exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=r.id and not exists(
+  select 1 from storage.objects o where o.bucket_id='story-video-delivery' and o.name=f.path
+  and o.owner_id=auth.uid()::text and o.metadata->>'size'=f.bytes::text and o.metadata->>'mimetype'=f.mime))
+ )
+$fn$;
+revoke all on function newsroom_private.unified_recording_revision_ready(uuid) from public,anon,authenticated,service_role;
+
 -- Last BEFORE trigger: existing publication checks run first, then a verified
 -- preparation is activated in the same transaction. Strip private source IDs
 -- from publicly readable body. Revisions/republication deliberately blocked
 -- until the corresponding private reference restoration path is integrated.
 create function newsroom_private.activate_story_video() returns trigger language plpgsql security definer set search_path='' as $$
-declare fmt text:=new.body->'attrs'->'editorial'->>'format'; rid uuid;
+declare fmt text:=new.body->'attrs'->'editorial'->>'format'; rid uuid; prior_id uuid; rev public.story_revisions%rowtype;
 begin
  if tg_op='UPDATE' and old.status='published' and old.body->'attrs'->'editorial'->>'format' in ('video','short','audio') then
-  if new.body is distinct from old.body then raise exception 'Video revision integration not ready' using errcode='22023';end if;
-  if new.status<>'published' or new.access_level::text<>'public' then update newsroom_private.story_video_releases set state='retired' where story_id=new.id and state='active';end if;
-  return new;
- end if;
- if new.status='published' and fmt in ('video','short','audio') then
+  if new.status<>'published' or new.access_level::text<>'public' then
+   if new.body is distinct from old.body then raise exception 'Archive must not change recording body' using errcode='22023';end if;
+   update newsroom_private.story_video_releases set state='retired' where story_id=new.id and state='active';
+   return new;
+  end if;
+  if not coalesce(newsroom_private.publication_permitted(new.id),false) then
+   if new.body is distinct from old.body then raise exception 'Verified recording revision required' using errcode='42501';end if;
+   return new;
+  end if;
+  lock table newsroom_private.unified_recording_publication_settings in share mode;
+  select * into rev from public.story_revisions where story_id=new.id for update;
+  if not found or new.body is distinct from rev.body or new.language is distinct from rev.language
+   or fmt is distinct from old.body->'attrs'->'editorial'->>'format'
+   or not coalesce(newsroom_private.unified_recording_revision_ready(new.id),false)
+   then raise exception 'Verified recording revision required' using errcode='22023';end if;
+  select id into prior_id from newsroom_private.story_video_releases where story_id=new.id and state='active' for update;
+  select id into rid from newsroom_private.story_video_releases where story_id=new.id and actor=auth.uid() and state='prepared' and source_revision_id=rev.id
+   and source_body=rev.body and source_updated_at=rev.updated_at and base_release_id=prior_id and base_live_updated_at=old.updated_at
+   and prepared_at>statement_timestamp()-interval '1 day' order by prepared_at desc,id desc limit 1 for update;
+ elsif new.status='published' and fmt in ('video','short','audio') then
   if tg_op<>'UPDATE' then raise exception 'Saved draft required' using errcode='22023';end if;
   lock table newsroom_private.unified_recording_publication_settings in share mode;
   if not coalesce(newsroom_private.unified_recording_publish_ready(new.id),false) then raise exception 'Recording preparation is incomplete or publication disabled' using errcode='22023';end if;
@@ -175,12 +242,15 @@ begin
   if old.status<>'draft' or old.published_at is not null or new.access_level::text<>'public'
     or not coalesce(newsroom_private.publication_permitted(new.id),false) or not coalesce(newsroom_private.story_video_owner_scope(new.id),false)
     or new.body is distinct from old.body then raise exception 'Verified video publication required' using errcode='42501';end if;
-  select id into rid from newsroom_private.story_video_releases where story_id=new.id and actor=auth.uid() and state='prepared' and source_body=old.body and source_updated_at=old.updated_at and prepared_at>statement_timestamp()-interval '1 day' order by prepared_at desc,id desc limit 1 for update;
+  select id into rid from newsroom_private.story_video_releases where story_id=new.id and actor=auth.uid() and state='prepared' and source_revision_id is null and source_body=old.body and source_updated_at=old.updated_at and prepared_at>statement_timestamp()-interval '1 day' order by prepared_at desc,id desc limit 1 for update;
+ end if;
+ if new.status='published' and fmt in ('video','short','audio') then
   if rid is null or not exists(select 1 from newsroom_private.story_video_release_files where release_id=rid and role='primary') or not exists(select 1 from newsroom_private.story_video_release_files where release_id=rid and role='cover') then raise exception 'Prepare video and cover first' using errcode='22023';end if;
   perform 1 from newsroom_private.podcast_shows p join newsroom_private.story_video_releases r on r.show_id=p.id where r.id=rid for share of p;
   if exists(select 1 from newsroom_private.story_video_releases r where r.id=rid and r.show_id is not null and not exists(select 1 from newsroom_private.podcast_shows p where p.id=r.show_id and p.state='draft' and p.title=r.show_title)) then raise exception 'Podcast show changed; prepare again' using errcode='22023'; end if;
   perform 1 from storage.objects o join newsroom_private.story_video_release_files f on f.path=o.name where f.release_id=rid and o.bucket_id='story-video-delivery' order by o.name for share of o;
   if exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=rid and not exists(select 1 from storage.objects o where o.bucket_id='story-video-delivery' and o.name=f.path and o.owner_id=auth.uid()::text and o.metadata->>'size'=f.bytes::text and o.metadata->>'mimetype'=f.mime)) then raise exception 'Delivery copy incomplete' using errcode='22023';end if;
+  if prior_id is not null then update newsroom_private.story_video_releases set state='retired' where id=prior_id and state='active';end if;
   update newsroom_private.story_video_releases set state='active',activated_at=clock_timestamp() where id=rid;
   new.body:=new.body#-'{attrs,editorialMedia}'#-'{attrs,editorialRelationships}';
  end if;
@@ -213,6 +283,28 @@ $$;
 create function public.read_public_story_recording_context(p_story uuid) returns jsonb language sql stable security invoker set search_path='' as $$ select newsroom_private.read_story_recording_context(p_story) $$;
 revoke all on function newsroom_private.read_story_recording_context(uuid),public.read_public_story_recording_context(uuid) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.read_story_recording_context(uuid),public.read_public_story_recording_context(uuid) to anon,authenticated;
+-- Bind snapshots of the exact public body to the live release only while an
+-- existing publication permit is held. History never exposes private IDs.
+create table newsroom_private.recording_version_releases(
+ version_id uuid primary key references public.story_versions(id) on delete restrict,
+ release_id uuid not null references newsroom_private.story_video_releases(id) on delete restrict
+);
+alter table newsroom_private.recording_version_releases enable row level security;
+revoke all on newsroom_private.recording_version_releases from public,anon,authenticated,service_role;
+create function newsroom_private.capture_recording_version_release() returns trigger
+language plpgsql security definer set search_path='' as $fn$
+begin
+ if coalesce(newsroom_private.publication_permitted(new.story_id),false) then
+  insert into newsroom_private.recording_version_releases(version_id,release_id)
+  select new.id,r.id from newsroom_private.story_video_releases r join public.stories s on s.id=r.story_id
+  where s.id=new.story_id and s.status='published' and r.state='active' and s.body=new.body and s.language=new.language
+  and s.body->'attrs'->'editorial'->>'format'=r.format;
+ end if;
+ return new;
+end $fn$;
+revoke all on function newsroom_private.capture_recording_version_release() from public,anon,authenticated,service_role;
+create trigger unified_recording_version_release after insert on public.story_versions for each row execute function newsroom_private.capture_recording_version_release();
+
 -- Internal grouping only: never expose original IDs or translation fingerprints.
 -- A stale, withdrawn, separately recorded or differently formatted story is
 -- not collapsed. Podcast series must match for an audio pair.

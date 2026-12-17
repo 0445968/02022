@@ -12,10 +12,11 @@ returns boolean language sql stable security invoker set search_path='' as $fn$
     select 1 from public.story_revisions r where r.story_id=s.id and r.status='draft'
     and r.access_level::text='public' and r.originally_published_at is not distinct from s.originally_published_at))))
  -- Preserve the original owner checks. Recording publication is limited to an
- -- exact initial draft; revision/restore integration is deliberately not open.
+ -- exact initial draft or same-format prepared revision. Restoration stays separate.
  and exists(select 1 from public.stories s where s.id=p_story and
   (case when s.body->'attrs'->'editorial'->>'format' in ('video','short','audio')
-    then p_kind='draft' and newsroom_private.unified_recording_publish_ready(p_story)
+    then (p_kind='draft' and newsroom_private.unified_recording_publish_ready(p_story))
+      or (p_kind='revision' and newsroom_private.unified_recording_revision_ready(p_story))
     when p_kind='revision' and exists(select 1 from public.story_revisions r where r.story_id=s.id
      and r.body->'attrs'->'editorial'->>'format' in ('video','short','audio')) then false
     else true end))
