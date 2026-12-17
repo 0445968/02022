@@ -1,3 +1,4 @@
+import {UnifiedVideosBlock} from './home/UnifiedVideosBlock';
 import {EditorialVideosBlock} from './home/EditorialVideosBlock';
 import {diverseReadingSelection} from '@/lib/permissions/homepage-reading-selection';
 import {Fragment,type ReactNode} from 'react';
@@ -61,6 +62,7 @@ import {
 import type {HomeStory} from '@/lib/services/home';
 
 interface HomePageProps {
+  unifiedVideos?:boolean;
   visibility?:HomeVisibility;
   arrangement?:HomeArrangement;
   mostReadStories?:MostReadStory[]|null;
@@ -350,6 +352,7 @@ export function HomePage({
   locale,
   placements,
   breakingNews,
+  unifiedVideos=false,
   visibility=defaultHomeVisibility(),
   arrangement=defaultHomeArrangement(),
   mostReadStories=null,
@@ -817,7 +820,7 @@ shorts:<>{visibility.shorts&&(<ShortsBlock
           locale
         }
       />)}</>,
-videos:arrangement.videos?<EditorialVideosBlock locale={locale} limit={6} hideEmpty/>:null,
+videos:arrangement.videos?(unifiedVideos?<UnifiedVideosBlock locale={locale} limit={6} hideEmpty/>:<EditorialVideosBlock locale={locale} limit={6} hideEmpty/>):null,
 section_features:<>{visibility.section_features && (
         <section
           className="

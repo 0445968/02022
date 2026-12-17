@@ -1,3 +1,4 @@
+import {unifiedVideoDirectoryEnabled} from '@/lib/permissions/unified-video-directory';
 import {PlacedPolls} from '@/components/polls/PlacedPolls';
 import {readPublicMostRead} from '@/lib/services/newsroom-analytics';
 import {readPublicHomepageVisibility,readPublicHomepageArrangement} from '@/lib/services/public-homepage-visibility';
@@ -54,6 +55,7 @@ export default async function Page(props: PageProps) {
   return (
     <div className="pb-12 sm:pb-16 lg:pb-20">
     <HomePage
+      unifiedVideos={unifiedVideoDirectoryEnabled()}
       dict={dict}
       visibility={visibility}
       arrangement={arrangement}
