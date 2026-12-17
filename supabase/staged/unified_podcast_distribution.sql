@@ -34,6 +34,33 @@ create function public.read_unified_podcast_directory(p_show uuid default null,p
 return newsroom_private.unified_podcast_directory(p_show,p_story);
 revoke all on function newsroom_private.unified_podcast_directory(uuid,uuid),public.read_unified_podcast_directory(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.unified_podcast_directory(uuid,uuid),public.read_unified_podcast_directory(uuid,uuid) to anon,authenticated;
+-- Website list only: distribution and exact episode routes keep the original release-specific lookup.
+create function newsroom_private.unified_localized_podcast_directory(p_show uuid,p_locale text)
+returns jsonb language sql stable security definer set search_path='' as $$
+with pairs as materialized (select * from newsroom_private.unified_current_recording_pairs()),
+ candidates as (
+ select coalesce(p.source_story,s.id) grouping,s.id story_id,r.id release_id,r.show_id,r.show_title,s.slug,s.headline title,coalesce(s.summary,'') description,
+ s.language::text language,s.published_at, f.path recording_path,f.mime,f.bytes,c.path cover_path,
+ (r.source_body->'attrs'->'editorialRelationships'->'series'->>'season')::integer season_number,
+ (r.source_body->'attrs'->'editorialRelationships'->'series'->>'episode')::integer episode_number,
+ coalesce((select a.approved from newsroom_private.unified_podcast_distribution a where a.release_id=r.id order by a.id desc limit 1),false) and f.mime like 'audio/%' as distributed
+ from newsroom_private.story_video_releases r join public.stories s on s.id=r.story_id
+ left join pairs p on s.id in (p.source_story,p.target_story)
+ join newsroom_private.story_video_release_files f on f.release_id=r.id and f.role='primary'
+ join newsroom_private.story_video_release_files c on c.release_id=r.id and c.role='cover'
+ where r.state='active' and r.format='audio' and r.show_id is not null
+ and s.status='published' and s.access_level::text='public' and s.published_at<=statement_timestamp()
+ and s.body->'attrs'->'editorial'->>'treatment'='episode'
+ and (p_show is null or r.show_id=p_show) and p_locale in ('en','es')
+ ), ranked as (
+ select *,max(published_at) over(partition by grouping) group_date,
+ row_number() over(partition by grouping order by (language=p_locale) desc,story_id=grouping desc,story_id) choice from candidates
+ ), selected as (select * from ranked where choice=1 order by group_date desc,grouping limit 100)
+ select coalesce(jsonb_agg(to_jsonb(q)-'grouping'-'group_date'-'choice' order by q.group_date desc,q.grouping),'[]'::jsonb) from selected q
+$$;
+create function public.read_unified_localized_podcasts(p_show uuid,p_locale text) returns jsonb language sql stable security invoker set search_path='' return newsroom_private.unified_localized_podcast_directory(p_show,p_locale);
+revoke all on function newsroom_private.unified_localized_podcast_directory(uuid,text),public.read_unified_localized_podcasts(uuid,text) from public,anon,authenticated,service_role;
+grant execute on function newsroom_private.unified_localized_podcast_directory(uuid,text),public.read_unified_localized_podcasts(uuid,text) to anon,authenticated;
 create function newsroom_private.manage_unified_podcast_distribution(p_story uuid,p_release uuid,p_approved boolean,p_reason text) returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  perform pg_advisory_xact_lock(202611,2302);

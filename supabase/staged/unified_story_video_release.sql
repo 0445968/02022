@@ -174,4 +174,35 @@ $$;
 create function public.read_public_story_recording_context(p_story uuid) returns jsonb language sql stable security invoker set search_path='' as $$ select newsroom_private.read_story_recording_context(p_story) $$;
 revoke all on function newsroom_private.read_story_recording_context(uuid),public.read_public_story_recording_context(uuid) from public,anon,authenticated,service_role;
 grant execute on function newsroom_private.read_story_recording_context(uuid),public.read_public_story_recording_context(uuid) to anon,authenticated;
+-- Internal grouping only: never expose original IDs or translation fingerprints.
+-- A stale, withdrawn, separately recorded or differently formatted story is
+-- not collapsed. Podcast series must match for an audio pair.
+create function newsroom_private.unified_current_recording_pairs()
+returns table(source_story uuid,target_story uuid)
+language sql stable security invoker set search_path='' set timezone='UTC' as $fn$
+ select s.id,t.id
+ from newsroom_private.story_translation_links l
+ join public.stories s on s.id=l.source_id
+ join public.stories t on t.id=l.target_id
+ join newsroom_private.story_video_releases sr on sr.story_id=s.id and sr.state='active'
+ join newsroom_private.story_video_releases tr on tr.story_id=t.id and tr.state='active'
+ join newsroom_private.story_video_release_files sf on sf.release_id=sr.id and sf.role='primary'
+ join newsroom_private.story_video_release_files tf on tf.release_id=tr.id and tf.role='primary'
+ where s.status='published' and t.status='published'
+ and s.access_level::text='public' and t.access_level::text='public'
+ and s.published_at<=statement_timestamp() and t.published_at<=statement_timestamp()
+ and s.language=l.source_language and t.language=l.target_language
+ and l.published_fingerprint is not null and l.published_fingerprint=newsroom_private.translation_source_fingerprint(s.id)
+ and exists(select 1 from newsroom_private.publication_events e where e.story_id=t.id and e.kind='draft')
+ and sr.format=tr.format and sf.source_id=tf.source_id and sf.mime=tf.mime
+ and sr.recording_language=tr.recording_language
+ and s.body->'attrs'->'editorial'->>'format'=sr.format
+ and t.body->'attrs'->'editorial'->>'format'=tr.format
+ and s.body->'attrs'->'editorial'->>'treatment'=t.body->'attrs'->'editorial'->>'treatment'
+ and sr.show_id is not distinct from tr.show_id
+ and sr.source_body->'attrs'->'editorialRelationships'->'series' is not distinct from tr.source_body->'attrs'->'editorialRelationships'->'series'
+ and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=sr.id and f.role='cover')
+ and exists(select 1 from newsroom_private.story_video_release_files f where f.release_id=tr.id and f.role='cover')
+$fn$;
+revoke all on function newsroom_private.unified_current_recording_pairs() from public,anon,authenticated,service_role;
 commit;

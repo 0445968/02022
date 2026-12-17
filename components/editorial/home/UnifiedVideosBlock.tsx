@@ -5,7 +5,6 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {Play} from 'lucide-react';
 import {createClient} from '@/lib/db/supabase-client';
 import {parseUnifiedVideos,selectedVideo,videoArticlePath,type UnifiedVideo} from '@/lib/permissions/unified-video-directory';
-import {arrangePlaylist} from '@/lib/permissions/homepage-arrangement';
 import {STORY_VIDEO_BUCKET} from '@/lib/permissions/story-video-release';
 import {StoryVideoPlayer} from '@/components/editorial/article/StoryVideoPlayer';
 type Item=UnifiedVideo&{cover:string|null};
@@ -15,11 +14,11 @@ export function UnifiedVideosBlock({locale,limit=6,hideEmpty=false,playlist=[]}:
  const pins=playlist.join(',');
  useEffect(()=>{let active=true;setState('loading');setItems([]);setSelected(null);
  const db=createClient() as unknown as SupabaseClient;
- void(async()=>{try{const {data,error}=await db.rpc('read_unified_curated_videos',{p_limit:Math.max(1,Math.min(24,limit)),p_pins:pins?pins.split(','):[]});if(error)throw Error('Unavailable');
- const rows=arrangePlaylist(parseUnifiedVideos(data),pins?pins.split(','):[],limit);
+ void(async()=>{try{const {data,error}=await db.rpc('read_unified_curated_videos',{p_limit:Math.max(1,Math.min(24,limit)),p_pins:pins?pins.split(','):[],p_locale:locale});if(error)throw Error('Unavailable');
+ const rows=parseUnifiedVideos(data); // server preserves group pin order
  const result:Item[]=[];for(let i=0;i<rows.length;i+=6){const batch=await Promise.all(rows.slice(i,i+6).map(async row=>{try{const signed=await db.storage.from(STORY_VIDEO_BUCKET).createSignedUrl(row.coverPath,300);return {...row,cover:signed.error?null:signed.data?.signedUrl??null};}catch{return {...row,cover:null};}}));result.push(...batch);}
  if(active){setItems(result);setState('ready');}}catch{if(active)setState('error');}})();
- return()=>{active=false;};},[limit,pins]);
+ return()=>{active=false;};},[limit,pins,locale]);
  const featured=selectedVideo(items,selected);
  if(hideEmpty&&state!=='loading'&&!featured)return null;
  return <section className="ct-home-section bg-white"><div className="container-wide py-7 lg:py-8"><div aria-hidden="true" className="h-[2px] bg-black"/><div className="mt-3 flex items-center justify-between gap-3"><h2 className="font-headline text-sm font-bold uppercase tracking-[0.08em]">Videos</h2>{hideEmpty&&<Link href={'/'+locale+'/videos'} className="text-sm font-semibold text-primary hover:underline">{t('All videos','Todos los videos')}</Link>}</div>

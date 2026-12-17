@@ -4,7 +4,7 @@ import {readUnifiedDirectory} from '@/lib/podcasts/unified-directory-server';
 export async function UnifiedPodcasts({locale,showId,limit}:{locale:'en'|'es';showId?:string;limit?:number}){
  const t=(en:string,es:string)=>locale==='es'?es:en;
  let episodes:import('@/lib/permissions/unified-podcast-directory').UnifiedEpisode[]=[];let unavailable=false;
- try{const result=await readUnifiedDirectory(showId??null);episodes=result?.episodes??[];}catch{unavailable=true;}
+ try{const result=await readUnifiedDirectory(showId??null,null,locale);episodes=result?.episodes??[];}catch{unavailable=true;}
  const base='/'+locale+'/podcasts';
  if(limit&&!episodes.length)return null;
  return <section className="ct-home-section bg-white"><div className="container-wide py-7"><div className="flex justify-between border-b-2 border-black pb-2"><h2 className="font-headline text-2xl font-bold">{showId?episodes[0]?.show_title??'Podcasts':'Podcasts'}</h2>{(showId||limit)&&<Link href={base}>{t('All podcasts','Todos los podcasts')}</Link>}</div>
