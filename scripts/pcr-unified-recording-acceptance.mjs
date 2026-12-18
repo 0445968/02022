@@ -1,5 +1,6 @@
 /** Real local Storage/RPC and anonymous player acceptance; disposable synthetic data only. */
 import assert from 'node:assert/strict';
+import {isDeepStrictEqual} from 'node:util';
 import {randomUUID,createHash} from 'node:crypto';
 import {parsePreparedVideo,parsePublicStoryVideo,mediaSignature,defaultRecordingCaption} from '../lib/permissions/story-video-release.ts';
 const digest=b=>createHash('sha256').update(b).digest('hex');
@@ -60,6 +61,13 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
   return {id,slug,body,label,refs};
  }
  const replacementCover=await intake('synthetic-revision-cover.png','image/png',Buffer.from(generated.cover,'base64'));
+ // A direct API writer cannot bypass the editor's recording-type selector.
+ for(const [format,treatment,primary,extra] of [['audio','listen',video,{}],['video','watch',audio,{}],['audio','listen',audio,{captionEs:caption.id}]]){
+  const id=randomUUID(),body={type:'doc',attrs:{editorial:{version:1,format,treatment},editorialMedia:{version:1,primary:primary.id,cover:cover.id,...extra}},content:[{type:'paragraph'}]};
+  const wrong=await owner.from('stories').insert({id,slug:'pcr-incompatible-'+id,headline:'Synthetic incompatible recording',body,story_type:format==='audio'?'podcast_audio':'video_story',status:'draft',language:'en',access_level:'public',author_id:users.owner.id,created_by:users.owner.id,updated_by:users.owner.id}).select('id').single();
+  check('direct draft denies incompatible '+format+' recording/captions',wrong.error?.code==='22023');
+  check('incompatible draft did not persist',sql('incompatible recording absent',['-Atc',"select (not exists(select 1 from public.stories where id="+uuid(id)+"))::text"])==='true');
+ }
  const first=await draft('video','Synthetic isolated video','watch');
  const short1=await draft('short','Synthetic isolated Short one','vertical');
  const short2=await draft('short','Synthetic isolated Short two','vertical');
@@ -163,7 +171,7 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  const restored=ok('owner restores current live recording selections',await owner.rpc('staff_read_recording_restore_body',{p_story:first.id,p_version:null}));
  check('restored recording uses original immutable source selections',restored?.attrs?.editorialMedia?.primary===video.id&&restored?.attrs?.editorialMedia?.cover===replacementCover.id);
  const oldBody=ok('owner restores exact retired recording version',await owner.rpc('staff_read_recording_restore_body',{p_story:first.id,p_version:versionBefore}));
- check('historical version reconstructs the earlier immutable cover and body',oldBody?.attrs?.editorialMedia?.cover===cover.id&&oldBody?.attrs?.editorialMedia?.primary===video.id&&JSON.stringify(oldBody.content)===JSON.stringify(originalBody.content));
+ check('historical version reconstructs the earlier immutable cover and body',oldBody?.attrs?.editorialMedia?.cover===cover.id&&oldBody?.attrs?.editorialMedia?.primary===video.id&&isDeepStrictEqual(oldBody.content,originalBody.content));
  check('reader cannot recover private version recording sources',(await reader.rpc('staff_read_recording_restore_body',{p_story:first.id,p_version:versionBefore})).error?.code==='42501');
  check('unrelated version cannot recover originals',(await owner.rpc('staff_read_recording_restore_body',{p_story:episode.id,p_version:versionBefore})).error?.code==='22023');
  check('restoration read does not change the public active release',ok('public active recording after restore read',await publicRelease(first)).releaseId===activeRevision.releaseId);

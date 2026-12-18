@@ -26,7 +26,7 @@ export function parsePreparedVideo(raw:unknown):PreparedVideo{
 }
 export function parsePublicStoryVideo(raw:unknown):PublicStoryVideo{
  const h=header(raw);if((h.raw.format!=='video'&&h.raw.format!=='short'&&h.raw.format!=='audio')||(h.raw.language!=='en'&&h.raw.language!=='es'))throw Error('Invalid video release');
- if(h.raw.format!=='audio'&&h.files.some(f=>f.role==='primary'&&f.mime.startsWith('audio/')))throw Error('Invalid recording format');
+ if(h.files.some(f=>f.role==='primary'&&(h.raw.format==='audio')!==f.mime.startsWith('audio/')))throw Error('Invalid recording format');
  if(h.raw.recordingLanguage!==undefined&&h.raw.recordingLanguage!=='en'&&h.raw.recordingLanguage!=='es')throw Error('Invalid recording language');
  return {storyId:h.storyId,releaseId:h.releaseId,files:h.files,format:h.raw.format,language:h.raw.language,...(h.raw.recordingLanguage===undefined?{}:{recordingLanguage:h.raw.recordingLanguage as 'en'|'es'})};
 }
