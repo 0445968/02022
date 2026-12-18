@@ -40,14 +40,19 @@ dbEnv.PGPASSWORD=decodeURIComponent(db.password);dbEnv.PGCONNECT_TIMEOUT='5';
 const apiOrigin=api.origin,appOrigin='http://localhost:3016';
 const creds=[values.ANON_KEY,values.SERVICE_ROLE_KEY,values.JWT_SECRET,dbEnv.PGPASSWORD].filter(Boolean);
 const redact=x=>creds.reduce((v,k)=>v.split(k).join('[redacted]'),String(x)).replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[redacted jwt]');
+let sqlSequence=0;
 function sql(label,args,input){
+ // Every command gets its own evidence file, including commands within the
+ // same browser stage. Reject missing -c arguments before spawning psql.
+ for(let i=0;i<args.length;i++)if(/^-[A-Za-z]*c$/.test(args[i]))assert.ok(typeof args[i+1]==='string'&&args[i+1].trim(),label+' missing psql command argument');
+ const artifact='sql-'+String(++sqlSequence).padStart(4,'0')+'.log';
  const p=spawnSync('psql',['-X','-w','-h',db.hostname,'-p','54322','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1',...args],{env:dbEnv,encoding:'utf8',input,timeout:90000,maxBuffer:8*1024*1024});
- writeFileSync(resolve(output,'sql-'+String(report.stages.length).padStart(3,'0')+'.log'),redact((p.stdout??'')+(p.stderr??'')));
+ writeFileSync(resolve(output,artifact),redact((p.stdout??'')+(p.stderr??'')));
  if(p.status!==0&&process.env.PCR_MODERN_OWNER_ACCEPTANCE==='yes'){
   // Synthetic-only SQL failures: print only SQLSTATE/error lines from the already-redacted log.
-  console.error(redact(p.stderr??'').split('\n').filter(l=>/ERROR:|FATAL:|SQLSTATE/.test(l)).map(l=>l.slice(0,500)).slice(-5).join('\n'));
+  console.error(redact(p.stderr??'').split('\n').filter(l=>/ERROR:|FATAL:|SQLSTATE|option requires an argument|psql: hint:|psql: error:/i.test(l)).map(l=>l.slice(0,500)).slice(-5).join('\n'));
  }
- assert.equal(p.status,0,label+' failed; inspect redacted SQL stage log');
+ assert.equal(p.status,0,label+' failed; inspect '+artifact);
  return p.stdout.trim();
 }
 const apply=path=>{mark(path);sql(path,['-f',path]);};

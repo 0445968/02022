@@ -15,6 +15,12 @@ export function syntheticWav(){
  for(let i=0;i<count;i++)b.writeInt16LE(Math.round(500*Math.sin(i*2*Math.PI*440/8000)),44+i*2);
  return b;
 }
+/** The SQL adapter takes command SQL in argv after -c, not in stdin. */
+export function recordingPublishedAt(sql,uuid,id){
+ const value=sql('recording publication timestamp',['-Atc','select published_at::text from public.stories where id='+uuid(id)]);
+ assert.ok(typeof value==='string'&&value.trim()&&Number.isFinite(Date.parse(value)),'Published recording timestamp is missing or invalid');
+ return value;
+}
 export async function runRecordingAcceptance({owner,reader,anonymous,users,check,sql,uuid,page,appOrigin,apiOrigin}){
  assert.equal(process.env.CI,'true');assert.equal(process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE,'yes');
  assert.equal(appOrigin,'http://localhost:3016');assert.match(apiOrigin,/^http:\/\/(localhost|127\.0\.0\.1):54321$/);
@@ -154,7 +160,7 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  }
  // Same-format recording revision must use a separate activation switch
  // and create a fresh immutable release without resetting publication time.
- const publishedAt=sql('recording initial timestamp',['-Atc'],'select published_at::text from public.stories where id='+uuid(first.id));
+ const publishedAt=recordingPublishedAt(sql,uuid,first.id);
  const revisedTitle=first.label+' revised';
  const originalBody=structuredClone(first.body);
  first.refs={...first.refs,cover:replacementCover.id};first.body={...first.body,attrs:{...first.body.attrs,editorialMedia:first.refs}};
@@ -166,7 +172,7 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  await copy(first,revisedRelease);
  first.label=revisedTitle;
  const activeRevision=await publish(first,revisedRelease,'revision');
- check('recording revision preserves original publication timestamp',sql('recording revision timestamp',['-Atc'],'select published_at::text from public.stories where id='+uuid(first.id))===publishedAt);
+ check('recording revision preserves original publication timestamp',recordingPublishedAt(sql,uuid,first.id)===publishedAt);
  check('prior manifest is retired and cannot receive a new public signed URL',!!(await anonymous.storage.from(delivery).createSignedUrl(publishedVideo.files[0].path,60)).error);
  const restored=ok('owner restores current live recording selections',await owner.rpc('staff_read_recording_restore_body',{p_story:first.id,p_version:null}));
  check('restored recording uses original immutable source selections',restored?.attrs?.editorialMedia?.primary===video.id&&restored?.attrs?.editorialMedia?.cover===replacementCover.id);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {syntheticWav,runRecordingAcceptance} from '../scripts/pcr-unified-recording-acceptance.mjs';
+import {syntheticWav,recordingPublishedAt,runRecordingAcceptance} from '../scripts/pcr-unified-recording-acceptance.mjs';
 import {mediaSignature,parsePublicStoryVideo} from '../lib/permissions/story-video-release.ts';
 test('synthetic recording fixture is a real PCM WAV with consistent header and samples',()=>{
  const bytes=syntheticWav();
@@ -50,4 +50,18 @@ test('public manifest rejects mismatched primary format in both directions',()=>
  assert.equal(parsePublicStoryVideo({...base,format:'video',files:[video,cover]}).format,'video');
  assert.throws(()=>parsePublicStoryVideo({...base,format:'audio',files:[video,cover]}),/format/);
  for(const format of ['video','short'])assert.throws(()=>parsePublicStoryVideo({...base,format,files:[audio,cover]}),/format/);
+});
+
+test('recording publication time is passed as a psql command argument, with nonempty timestamp',()=>{
+ const id='00000000-0000-4000-8000-000000000001',time='2026-12-18 11:00:00.123456+00';
+ const calls=[];
+ const uuid=value=>{assert.equal(value,id);return "'"+id+"'::uuid";};
+ const sql=(...args)=>{calls.push(args);return time;};
+ assert.equal(recordingPublishedAt(sql,uuid,id),time);
+ assert.equal(calls.length,1);assert.equal(calls[0].length,2);
+ assert.deepEqual(calls[0][1],['-Atc',"select published_at::text from public.stories where id='"+id+"'::uuid"]);
+ assert.throws(()=>recordingPublishedAt(()=>'',uuid,id),/missing or invalid/);
+ const source=readFileSync(new URL('../scripts/pcr-unified-recording-acceptance.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/\['-Atc'\],/);
+ assert.equal((source.match(/recordingPublishedAt\(sql,uuid,first.id\)/g)??[]).length,2);
 });
