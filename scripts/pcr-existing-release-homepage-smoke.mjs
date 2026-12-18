@@ -7,7 +7,40 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {POST_CUTOVER} from './pcr-unified-local-schema.mjs';
 
-export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,client,service,check,mark,apiOrigin,appOrigin,values,output,redact}){
+export async function seedExistingReleaseHomepage({sql,quote,uuid,users,service,check,mark,apiOrigin}){
+ assert.equal(process.env.CI,'true');
+ assert.equal(process.env.PCR_EXISTING_RELEASE_ACCEPTANCE,'yes');
+ assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
+ assert.equal(process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE,'no');
+ assert.match(apiOrigin,/^http:\/\/(localhost|127\.0\.0\.1):54321$/);
+ check('legacy fixture has no modern publication guard yet',sql('legacy seed boundary',['-Atc',"select (to_regclass('public.staff_memberships') is null and to_regprocedure('newsroom_private.guard_reviewed_live_story()') is null and (select count(*) from public.stories)=5)::text"])==='true');
+ mark('Seed existing public homepage and real Storage bytes in legacy fixture (before forward migrations)');
+ const id=randomUUID(),hiddenId=randomUUID(),object='uploads/pcr-home-smoke-'+id+'.png',hiddenObject='uploads/pcr-home-hidden-'+hiddenId+'.png';
+ const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJElEQVR4nGMQSqmiKWIYtWDUglELRi0YtWDUglELRi0YGhYAAFDf0B8K09+iAAAAAElFTkSuQmCC','base64');
+ const upload=await service.storage.from('media').upload(object,bytes,{contentType:'image/png',upsert:false});
+ check('real isolated Storage API upload',!upload.error);
+ const delivery=apiOrigin+'/storage/v1/object/public/media/'+object;
+ const canonical='https://synthetic-pcr-fixture-000000.supabase.co/storage/v1/object/public/media/'+object;
+ const hiddenCanonical='https://synthetic-pcr-fixture-000000.supabase.co/storage/v1/object/public/media/'+hiddenObject;
+ const owner=uuid(users.legacy.id);
+ const mid=uuid(id),hid=uuid(hiddenId);
+ // These are pre-existing historical rows in a disposable legacy schema.
+ // Modern publication guards must never be circumvented to set up fixtures.
+ sql('legacy approved and draft synthetic catalog plus story placement',['-f','-'],`
+ begin;
+ insert into public.media_assets(id,url,storage_path,file_name,mime_type,width,height,file_size,alt_text,credit,uploaded_by,status,rights_status,approved_by,approved_at)
+ values(${mid},${quote(canonical)},${quote(object)},'smoke.png','image/png',32,24,${bytes.length},'Synthetic homepage cover','Synthetic photographer',${owner},'approved','owned',${owner},now()),
+ (${hid},${quote(hiddenCanonical)},${quote(hiddenObject)},'hidden.png','image/png',32,24,${bytes.length},'Synthetic private draft','Synthetic photographer',${owner},'draft','unknown',null,null);
+ update public.stories set language='en',featured_image_id=${mid} where slug='ct15-public';
+ update public.stories set language='es',access_level='public',featured_image_id=${mid} where slug='ct15-registered';
+ insert into public.homepage_slots(slot,story_id,position) select 'lead',id,0 from public.stories where slug='ct15-public';
+ insert into public.homepage_slots(slot,story_id,position) select 'top_left',id,0 from public.stories where slug='ct15-registered';
+ commit;`);
+ check('legacy fixture public stories and placements prepared',sql('legacy placement seed',['-Atc',"select ((select count(*) from public.stories where slug in ('ct15-public','ct15-registered') and status='published' and access_level='public' and featured_image_id="+mid+")=2 and (select count(*) from public.homepage_slots where active)=2)::text"])==='true');
+ return Object.freeze({id,hiddenId,bytes,delivery,canonical});
+}
+
+export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,client,service,existingReleaseFixture,check,mark,apiOrigin,appOrigin,values,output,redact}){
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_EXISTING_RELEASE_ACCEPTANCE,'yes');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
@@ -26,33 +59,31 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,clien
  }
  check('no unified tables introduced',sql('no unified tables',['-Atc',"select (not exists(select 1 from pg_tables where schemaname in ('public','newsroom_private') and (tablename like 'unified_%' or tablename in ('story_video_releases','story_video_release_files','recording_version_releases'))))::text"])==='true');
  check('raw media anonymous access stays denied',sql('media acl',['-Atc',"select (not has_table_privilege('anon','public.media_assets','select') and has_table_privilege('anon','public.media_public_assets','select'))::text"])==='true');
- mark('Seed a public homepage placement with actual Storage bytes');
- const id=randomUUID(),hiddenId=randomUUID(),object='uploads/pcr-home-smoke-'+id+'.png',hiddenObject='uploads/pcr-home-hidden-'+hiddenId+'.png';
- const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJElEQVR4nGMQSqmiKWIYtWDUglELRi0YtWDUglELRi0YGhYAAFDf0B8K09+iAAAAAElFTkSuQmCC','base64');
- const upload=await service.storage.from('media').upload(object,bytes,{contentType:'image/png',upsert:false});
- check('real isolated Storage API upload',!upload.error);
- const delivery=apiOrigin+'/storage/v1/object/public/media/'+object;
- const canonical='https://synthetic-pcr-fixture-000000.supabase.co/storage/v1/object/public/media/'+object;
- const hiddenCanonical='https://synthetic-pcr-fixture-000000.supabase.co/storage/v1/object/public/media/'+hiddenObject;
- const owner=uuid(users.legacy.id);
- const mid=uuid(id),hid=uuid(hiddenId);
- // This uses only disposable fixtures through the local DB owner. It does not
- // exercise the production approval workflow or change any RLS/ACL.
- sql('approved and draft synthetic catalog plus story placement',['-f','-'],`
- begin;
- insert into public.media_assets(id,url,storage_path,file_name,mime_type,width,height,file_size,alt_text,credit,uploaded_by,status,rights_status,approved_by,approved_at)
- values(${mid},${quote(canonical)},${quote(object)},'smoke.png','image/png',32,24,${bytes.length},'Synthetic homepage cover','Synthetic photographer',${owner},'approved','owned',${owner},now()),
- (${hid},${quote(hiddenCanonical)},${quote(hiddenObject)},'hidden.png','image/png',32,24,${bytes.length},'Synthetic private draft','Synthetic photographer',${owner},'draft','unknown',null,null);
- update public.stories set language='en',featured_image_id=${mid} where slug='ct15-public';
- update public.stories set language='es',access_level='public',featured_image_id=${mid} where slug='ct15-registered';
- insert into public.homepage_slots(slot,story_id,position) select 'lead',id,0 from public.stories where slug='ct15-public';
- insert into public.homepage_slots(slot,story_id,position) select 'top_left',id,0 from public.stories where slug='ct15-registered';
- commit;`);
+ mark('Verify existing synthetic public data and unchanged modern publication guard');
+ const {id,hiddenId,bytes,delivery,canonical}=existingReleaseFixture;
+ const mid=uuid(id);
+ check('both legacy placements and approved image survived forward SQL',sql('public fixture intact',['-Atc',"select ((select count(*) from public.stories where slug in ('ct15-public','ct15-registered') and status='published' and access_level='public' and featured_image_id="+mid+")=2 and (select count(*) from public.homepage_slots where active)=2)::text"])==='true');
+ // The previous run hit this protection: prove the denial is intentional.
+ // The attempted mutation is confined to a subtransaction on synthetic data;
+ // even an unexpected success raises and aborts. No trigger or ACL changes.
+ sql('modern live story guard negative probe',['-f','-'],`
+ do $probe$
+ begin
+  begin
+   update public.stories set headline='Must never become public' where slug='ct15-public';
+   raise exception 'Unreviewed live story mutation unexpectedly succeeded';
+  exception when insufficient_privilege then
+   if sqlerrm <> 'Live story changes require reviewed publication' then raise; end if;
+  end;
+ end $probe$;`);
+ check('unreviewed live story change denied without changing protected projection',fp()===baseline);
  sql('refresh local REST schema',['-c',"notify pgrst,'reload schema'"]);
  await new Promise(r=>setTimeout(r,2000));
  const anonymous=client();
  const raw=await anonymous.from('media_assets').select('id').eq('id',id);
  check('real anonymous REST direct private table denied',raw.error?.code==='42501');
+ const oldEmbedded=await anonymous.from('homepage_slots').select('story:stories!homepage_slots_story_id_fkey(featured_image:media_assets!stories_featured_image_id_fkey(id,url,alt_text))').eq('active',true);
+ check('old embedded public homepage query rejected by actual REST',oldEmbedded.error?.code==='42501');
  const projection=await anonymous.from('media_public_assets').select('id,url,alt_text,credit').in('id',[id,hiddenId]);
  check('real anonymous REST approved-only media projection',!projection.error&&projection.data?.length===1&&projection.data[0]?.id===id&&projection.data[0]?.url===canonical);
  const slots=await anonymous.from('homepage_slots').select('story_id').eq('slot','lead');

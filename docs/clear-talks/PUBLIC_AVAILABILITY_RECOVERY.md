@@ -1,5 +1,5 @@
 # Public availability recovery — December 18, 2026
-Status: public availability incident confirmed; exact-source local smoke queued by this change. Neither a production promotion nor a migration is authorized by this document.
+Status: public availability incident confirmed; exact-source local smoke revised after a guarded fixture setup failure and queued for rerun. Neither a production promotion nor a migration is authorized by this document.
 
 ## Observations (read-only)
 - The public custom production alias `https://clear-talks.vercel.app/` redirects to `/en`. The browser rendered the Next.js server-side application error (digest `1978362307`) despite HTTP 200.
@@ -12,6 +12,11 @@ Status: public availability incident confirmed; exact-source local smoke queued 
 ## Existing release qualification (not the unified candidate)
 The dedicated workflow `.github/workflows/pcr-existing-release-homepage-smoke.yml` builds the exact newer source without editing release runtime code or SQL. It overlays only disposable test scripts, using the previously tested fixture harness at `eef6df65d241e659b5b441d37de0e1ca02d2c94b`. It starts a fresh unlinked local platform; verifies the explicit 60-forward/13-existing-post-cutover inventory; prepares existing staged dependencies and **no** unified migration; checks the six unified tables remain absent. All SQL replay here is on synthetic empty infrastructure, never on hosted production or on the real backup.
 
+### Initial run and correction
+Run [50391228837](https://github.com/0445968/02022/actions/runs/50391228837) successfully reached the entire existing-release additive migration set, verified all 23 staged story projections, excluded unified tables, denied anonymous base media access, and successfully uploaded actual synthetic Storage bytes. It stopped before build/browser testing: intentionally guarded live content rejected direct SQL with `Live story changes require reviewed publication`. This was a fixture setup error, not evidence that the newer homepage failed.
+
+The revised test seeds the historical sample stories, placements and image while the legacy fixture is first built, before installing the forward publication guard. After all migrations, it verifies the fixtures survived, explicitly attempts a live headline change in a local subtransaction, requires the exact denial and checks that the original story projection remains unchanged. No trigger, ACL, application, or migration is altered. It also requires the old embedded homepage query to fail via real anonymous REST, making the old-versus-new read path distinction explicit.
+
 The smoke requires:
 - Anonymous raw media API permission denial and approved-only projection with a real approved/draft catalog pair.
 - A real synthetic uploaded image, exact byte delivery and active homepage selection; canonical synthetic URL mapped only to the local Storage object.
@@ -19,7 +24,7 @@ The smoke requires:
 - English and Spanish public homepage real article links and decoded approved image, and article heading on each public article route. HTTP 200 alone is not accepted.
 - No browser JavaScript error or raw media ACL failure in the newer runtime.
 
-The smoke is synthetic and focused: it neither certifies the actual Vercel artifact/environment nor reruns all editorial features. An image/catalog fixture is seeded through the local SQL owner, so it does not assert that an editorial approval workflow was tested here. Previous full unified synthetic service acceptance remains separate.
+The smoke is synthetic and focused: it neither certifies the actual Vercel artifact/environment nor reruns all editorial features. An image/catalog fixture is seeded through the local SQL owner only before the modern guard is installed, so it does not assert that an editorial approval workflow was tested here. Previous full unified synthetic service acceptance remains separate.
 
 ## Release decision
 1. Check the dedicated run and retain its result (if it fails, diagnose without touching production).

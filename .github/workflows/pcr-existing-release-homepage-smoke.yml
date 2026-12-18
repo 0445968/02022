@@ -59,10 +59,16 @@ jobs:
           s=p.read_text()
           a="assertForwardCatalog(forward,readdirSync('supabase/migrations').filter(x=>/^20(?:2611|2612).*\\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x),unified);"
           b="await import('./pcr-modern-owner-acceptance.mjs')"
-          assert s.count(a)==1 and s.count(b)==1
+          c=" // Verify the actual legacy Auth/REST publishing path before the full"
+          d="await runModernOwnerAcceptance({sql,apply,quote,uuid,users,password,client,service,check,mark,apiOrigin,appOrigin,values,output,redact});"
+          assert all(s.count(x)==1 for x in (a,b,c,d))
           # Validate the extra 13 exact existing-release migrations in the
           # inventory without activating any unified fixture or SQL.
           s=s.replace(a,a.replace(',unified);',',true);')).replace(b,"await import('./pcr-existing-release-homepage-smoke.mjs')")
+          # Seed the disposable legacy snapshot before modern guards are
+          # installed, and hand its immutable metadata to the smoke.
+          s=s.replace(c," const {seedExistingReleaseHomepage}=await import('./pcr-existing-release-homepage-smoke.mjs');\n const existingReleaseFixture=await seedExistingReleaseHomepage({sql,quote,uuid,users,service,check,mark,apiOrigin});\n"+c)
+          s=s.replace(d,d.replace("service,check","service,existingReleaseFixture,check"))
           p.write_text(s)
           PY
           git diff --exit-code -- app components lib supabase public next.config.js package.json package-lock.json
