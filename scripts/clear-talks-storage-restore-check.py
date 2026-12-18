@@ -569,6 +569,13 @@ class StorageAPI:
                 "Storage delivery MIME differs from backup")
         require((result["size"], result["sha256"]) == (size, checksum), "Storage round-trip checksum differs")
 
+    def reject_duplicate(self, key, mime):
+        # Synthetic regression only: attempt an incompatible replacement of
+        # an existing path using the same no-upsert API contract.
+        body = b"synthetic attempted replacement (must be rejected)"
+        self.exchange("POST", "object/" + encoded(key), self.service, body, len(body),
+                      {"Content-Type": mime, "x-upsert": "false"}, (400, 409))
+
     def deny_private(self, key):
         for prefix in ("object/public/", "object/authenticated/"):
             self.exchange("GET", prefix + encoded(key), self.anon, expected=(400, 401, 403, 404))
@@ -586,6 +593,11 @@ def replay(stack, buckets, objects):
         stack.verify_isolation()
         api.upload(key, obj)
     stack.verify_isolation()
+    if stack.synthetic:
+        key = next(iter(objects))
+        api.reject_duplicate(key, objects[key][3])
+        print("Duplicate upload denied without overwrite; original bytes will be rechecked.",
+              flush=True)
     actual = stack.catalog()
     require({tuple(b) for b in actual["buckets"]} == set(buckets.items()) and
             len(actual["buckets"]) == len(buckets), "Restored bucket inventory differs")
@@ -609,7 +621,7 @@ def replay(stack, buckets, objects):
             "logical_database_restore_tested_here": False, "hosted_changes": False}
 
 
-def synthetic_backup(root):
+def synthetic_backup(root, large=False):
     buckets = [{"id": "public-media", "public": True}, {"id": "private-media", "public": False}]
     items = [("public-media", "nested/space test.txt", b"public fixture\n", "text/plain"),
              ("private-media", "audio/example.bin", bytes(range(256)) * 1024, "application/octet-stream")]
@@ -620,16 +632,32 @@ def synthetic_backup(root):
         path.write_bytes(data)
         inventory.append({"bucket": b, "name": name, "size": str(len(data))})
         copy.append("\t".join([b, name, json.dumps({"size": len(data), "mimetype": mime})]))
+    if large:
+        # 253 MiB exceeds the total of the pinned 46-object snapshot. A single
+        # successful transfer therefore covers its worst possible object size.
+        b, name, mime = "private-media", "recordings/large-replay.mp4", "video/mp4"
+        path = root / "storage" / b / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        block = bytes(range(256)) * (CHUNK // 256)
+        with path.open("xb") as f:
+            for _ in range(253):
+                f.write(block)
+        size = 253 * CHUNK
+        inventory.append({"bucket": b, "name": name, "size": str(size)})
+        copy.append("\t".join([b, name, json.dumps({"size": size, "mimetype": mime})]))
     (root / "data.sql").write_text("COPY storage.objects (bucket_id, name, metadata) FROM stdin;\n" +
                                    "\n".join(copy) + "\n\\.\n")
     for name in ("roles.sql", "schema.sql", "rollback-reference.json", "managed-schema-reference.sql"):
         (root / name).write_text("synthetic fixture\n")
     (root / "inventory.json").write_text(json.dumps({"buckets": buckets, "objects": inventory, "counts": {}}))
-    manifest = [{"path": str(p.relative_to(root)), "bytes": digest_file(p)[0], "sha256": digest_file(p)[1]}
-                for p in root.rglob("*") if p.is_file()]
+    manifest = []
+    for file in root.rglob("*"):
+        if file.is_file():
+            size, checksum = digest_file(file)
+            manifest.append({"path": str(file.relative_to(root)), "bytes": size, "sha256": checksum})
     (root / "checksums.json").write_text(json.dumps(manifest))
-    (root / "receipt.json").write_text(json.dumps({"counts": {}, "storage_files": len(items),
-                                                    "storage_bytes": sum(len(i[2]) for i in items),
+    (root / "receipt.json").write_text(json.dumps({"counts": {}, "storage_files": len(inventory),
+                                                    "storage_bytes": sum(int(i["size"]) for i in inventory),
                                                     "storage_buckets": len(buckets)}))
 
 
@@ -758,6 +786,11 @@ def execute(root, synthetic=False, preflight=False):
         stack.close()
     receipt["temporary_local_environment_removed"] = True
     receipt["synthetic_fixture"] = synthetic
+    receipt["backup_checksums_verified"] = True
+    receipt["original_database_metadata_restored_here"] = False
+    if not synthetic:
+        receipt.update({"project": PROJECT, "backup_version": 4, "backup_finished_utc": FINISHED,
+                        "backup_manifest_sha256": digest_file(root / "checksums.json")[1]})
     print(json.dumps(receipt, indent=2))
 
 
@@ -778,7 +811,7 @@ def main():
         require(args.backup is None, "Synthetic mode does not accept a backup")
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            synthetic_backup(root)
+            synthetic_backup(root, large=True)
             execute(root, synthetic=True)
     else:
         root = args.backup
