@@ -3,9 +3,14 @@ on:
   push:
     branches:
       - release/pcr-modern-owner-2026-12-08
+      - work/unified-newsroom-2026-12-15
     paths:
       - 'scripts/pcr-modern-owner-acceptance.mjs'
       - 'scripts/pcr-modern-owner-browser.mjs'
+      - 'scripts/pcr-unified-local-schema.mjs'
+      - 'scripts/pcr-unified-historical-browser.mjs'
+      - 'tests/pcr-unified-local-schema.test.mjs'
+      - 'supabase/staged/unified_*.sql'
       - 'scripts/pcr-production-hosted-gate.cjs'
       - 'scripts/pcr-production-hosted-gate.test.cjs'
       - 'next.config.js'
@@ -21,11 +26,12 @@ concurrency:
 jobs:
   acceptance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       CI: 'true'
       CT15_REAL_LOCAL_PLATFORM: 'yes'
       PCR_MODERN_OWNER_ACCEPTANCE: 'yes'
+      PCR_UNIFIED_HISTORICAL_ACCEPTANCE: ${{ github.ref_name == 'work/unified-newsroom-2026-12-15' && 'yes' || 'no' }}
       DEV_AUTH_BYPASS: 'false'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -40,6 +46,9 @@ jobs:
           npm ci --ignore-scripts --strict-peer-deps
           node --check scripts/pcr-modern-owner-acceptance.mjs
           node --check scripts/pcr-modern-owner-browser.mjs
+          node --check scripts/pcr-unified-local-schema.mjs
+          node --check scripts/pcr-unified-historical-browser.mjs
+          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --test tests/pcr-unified-local-schema.test.mjs; fi
           node scripts/pcr-production-hosted-gate.test.cjs
           node --check scripts/ct15-local-platform-integration.mjs
           npm install --prefix "$RUNNER_TEMP/pcr-cli" --no-save supabase@3.2.0
@@ -60,7 +69,7 @@ jobs:
           "$CLI" status -o env > "$RUNNER_TEMP/pcr-status.env"
           chmod 600 "$RUNNER_TEMP/pcr-status.env"
       - name: Run synthetic database, Auth, REST, Storage and build acceptance
-        timeout-minutes: 9
+        timeout-minutes: 18
         run: |
           export CT15_LOCAL_STATUS_FILE="$RUNNER_TEMP/pcr-status.env"
           export CT15_PLAYWRIGHT_MODULE="$RUNNER_TEMP/pcr-browser/node_modules/playwright/index.mjs"

@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
+import {readFileSync,readdirSync} from 'node:fs';
+
+const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
+const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/20(?:2611|2612)[^\x60]+\.sql)\x60(?: —.*)?$/gm)].map(m=>m[1]);
+const actual=readdirSync('supabase/migrations').filter(x=>/^20(?:2611|2612).*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x);
+test('exact 60 legacy and 13 post-cutover inventory',()=>{
+ assert.equal(POST_CUTOVER.length,13);
+ assertForwardCatalog(forward,actual,true);
+ assertForwardCatalog(forward,forward,false);
+ assert.throws(()=>assertForwardCatalog(forward,actual,false));
+ assert.throws(()=>assertForwardCatalog(forward,actual.slice(1),true));
+ assert.throws(()=>assertForwardCatalog(forward,[...actual,'supabase/migrations/20261219999999_unknown.sql'],true));
+});
+test('all ten candidate digests match verified receipt and reject drift',()=>{
+ assert.equal(CANDIDATE.length,10);
+ verifyCandidate();
+ assert.throws(()=>verifyCandidate(path=>Buffer.concat([readFileSync(path),Buffer.from('changed')])),/digest drift/);
+});
+test('local schema application refuses execution without explicit isolated CI flag',()=>{
+ const previous=process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE;
+ process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE='no';
+ try{
+  let applied=0;
+  assert.throws(()=>applyUnifiedSyntheticSchema({apply:()=>applied++,check:()=>{},fingerprint:()=>''}));
+  assert.equal(applied,0);
+ }finally{if(previous===undefined)delete process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE;else process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE=previous;}
+});

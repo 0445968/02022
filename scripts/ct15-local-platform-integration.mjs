@@ -58,6 +58,8 @@ const client=()=>createClient(apiOrigin,values.ANON_KEY,{auth:{persistSession:fa
 const password='Ct15!'+randomBytes(24).toString('hex');
 creds.push(password);
 const modern=process.env.PCR_MODERN_OWNER_ACCEPTANCE==='yes';
+const unified=process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE==='yes';
+assert.ok(!unified||modern);
 assert.ok(!modern||process.env.CT19_LEGACY_ONLY!=='yes');
 const roles=['owner','editor','staff_writer','freelancer','moderator','reader','legacy'];
 const users={};
@@ -184,7 +186,8 @@ try{
  if(process.env.CT19_LEGACY_ONLY!=='yes'){
  const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
  const forward=[...manifest.matchAll(/^\d+\. \x60(supabase\/migrations\/20(?:2611|2612)[^\x60]+\.sql)\x60(?: —.*)?$/gm)].map(m=>m[1]);
- assert.deepEqual(forward,readdirSync('supabase/migrations').filter(x=>/^20(?:2611|2612).*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x));assert.equal(forward.length,60);
+ const {assertForwardCatalog}=await import('./pcr-unified-local-schema.mjs');
+ assertForwardCatalog(forward,readdirSync('supabase/migrations').filter(x=>/^20(?:2611|2612).*\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x),unified);
  function grantSql(role){
   const grants=PROPOSED_STAFF_ROLE_GRANTS[role];
   assert.ok(grants?.length);

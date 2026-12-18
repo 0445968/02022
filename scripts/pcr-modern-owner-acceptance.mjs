@@ -9,6 +9,7 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.match(apiOrigin,/^http:\/\/(localhost|127\.0\.0\.1):54321$/);
+ const unified=process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE==='yes';
  const ownerId=users.owner.id, readerId=users.reader.id;
  const ownerUuid=uuid(ownerId);
  mark('PCR synthetic sole owner bootstrap and staged SQL');
@@ -18,6 +19,10 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  const baseline=fingerprint();
  for(const path of ['ct18_dashboard_metrics','ct21_dashboard_history','ct33_translation_dashboard_history','ct18_quick_links','pcr06_owner_editorial_publication'])apply('supabase/staged/'+path+'.sql');
  check('staged SQL preserves original story projection',fingerprint()===baseline);
+ if(unified){
+  const {applyUnifiedSyntheticSchema}=await import('./pcr-unified-local-schema.mjs');
+  applyUnifiedSyntheticSchema({apply,check,fingerprint});
+ }
  check('owner activation and archive default inactive',sql('inactive',['-Atc',"select (not exists(select 1 from newsroom_private.pcr_owner_release_settings))::text"])==='true');
  check('private activation and audit ACL',sql('ACL',['-Atc',"select (not has_table_privilege('authenticated','newsroom_private.pcr_owner_release_settings','INSERT') and not has_table_privilege('authenticated','newsroom_private.pcr_owner_publication_events','SELECT') and not has_function_privilege('anon','public.staff_pcr_publish_story(uuid,text,uuid,text,text)','EXECUTE'))::text"])==='true');
  sql('refresh schema',['-c',"notify pgrst,'reload schema'"]);
@@ -120,6 +125,7 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  mark('PCR exact local application build');
  const flags={DEV_AUTH_BYPASS:'false',CT_OWNER_LAUNCH_MODE:'false',CT_STAFF_ACCESS_V2_ENABLED:'true',CT_STAFF_ONBOARDING_ENABLED:'true',CT_READER_ACCOUNT_ENABLED:'true',CT_STORY_TYPES_ENABLED:'true',CT_STORY_REVIEW_ENABLED:'true',CT_REVIEWED_PUBLICATION_ENABLED:'true',CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_WORK_ASSIGNMENTS_ENABLED:'true',CT_WORK_OVERVIEW_ENABLED:'true',CT_WORK_SEARCH_ENABLED:'true',CT_EDITORIAL_CALENDAR_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_NEWSROOM_DASHBOARD_METRICS_ENABLED:'true',CT_NEWSROOM_QUICK_LINKS_ENABLED:'true',CT_REVIEWED_SCHEDULING_ENABLED:'false',CT_TRANSLATION_WORKER_ENABLED:'false',CT_TRANSLATION_AZURE_APPROVED:'false'};
  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('CT_')&&!key.startsWith('VERCEL')&&!/SUPABASE|DATABASE_URL|RESEND|CRON_SECRET|STRIPE|SMTP|AZURE|PGPASSWORD/.test(key)));
+ if(unified)Object.assign(flags,{CT_MEDIA_PRIVATE_DRAFTS_ENABLED:'true'});
  Object.assign(env,flags,{NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY});
  const build=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build','--webpack'],{env,encoding:'utf8',timeout:300000,maxBuffer:16*1024*1024});
  writeFileSync(resolve(output,'pcr-build.log'),redact((build.stdout??'')+(build.stderr??'')));
@@ -127,6 +133,6 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  mark('PCR modern owner browser acceptance');
  const browserDraft=await draft();
  const {runModernOwnerBrowser}=await import('./pcr-modern-owner-browser.mjs');
- await runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid});
+ await runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid,unified});
  // Actual-backup staged rehearsal remains a separate gate.
 }

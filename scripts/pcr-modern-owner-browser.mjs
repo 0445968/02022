@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {writeFileSync} from 'node:fs';
 
-export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid}){
+export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid,unified=false}){
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.equal(appOrigin,'http://localhost:3016');
@@ -77,29 +77,42 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    await page.goto(appOrigin+'/newsroom/assignments?mode=personal',{waitUntil:'domcontentloaded',timeout:20000});
    await page.getByText('PCR browser personal task',{exact:true}).first().waitFor({state:'visible',timeout:20000});
    check('browser task persisted to owner personal list',true);
+   const historicalSuite=unified?await import('./pcr-unified-historical-browser.mjs'):null;
+   const historicalUploads=historicalSuite?await historicalSuite.prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,users,check,sql,uuid,json,anonKey:env.NEXT_PUBLIC_SUPABASE_ANON_KEY}):null;
    console.log('STAGE PCR browser publication confirmation');
-   await page.goto(appOrigin+'/newsroom/stories/'+browserDraft+'/edit',{waitUntil:'load'});
+   const publishInBrowser=async (storyId,archived=false)=>{
+   await page.goto(appOrigin+'/newsroom/stories/'+storyId+'/edit',{waitUntil:'load'});
+   if(archived){await page.getByText('Synthetic archived newsroom acceptance copy',{exact:true}).first().waitFor({state:'visible'});check('saved historical article reopens in editor',true);}
    const review=page.getByRole('button',{name:'Publish article',exact:true});
    await review.waitFor({state:'visible'});await review.click();
-   await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+browserDraft+'/review'&&u.searchParams.get('kind')==='draft',{timeout:20000});
+   await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+storyId+'/review'&&u.searchParams.get('kind')==='draft',{timeout:20000});
    await page.getByRole('heading',{name:'Publication',exact:true}).waitFor({state:'visible'});
    const popupPromise=page.waitForEvent('popup');
    await page.getByRole('link',{name:'Preview this version',exact:true}).click();
    const preview=await popupPromise;
    await preview.waitForLoadState('domcontentloaded');
-   check('saved publication preview opens',new URL(preview.url()).pathname==='/newsroom/stories/'+browserDraft+'/preview');
+   check('saved publication preview opens',new URL(preview.url()).pathname==='/newsroom/stories/'+storyId+'/preview');
    await preview.close();
    await page.getByLabel('Publication reason',{exact:true}).fill('Synthetic browser publication approval');
    page.once('dialog',d=>void d.accept());
-   const [pub]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/stories/'+browserDraft+'/publish-own'&&r.request().method()==='POST'),page.getByRole('button',{name:'Publish',exact:true}).click()]);
+   const [pub]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/stories/'+storyId+'/publish-own'&&r.request().method()==='POST'),page.getByRole('button',{name:'Publish',exact:true}).click()]);
    check('actual browser owner publication API (HTTP '+pub.status()+')',pub.ok());
-   check('browser publication committed in database',sql('browser publication persistence',['-Atc',"select (status='published' and access_level='public')::text from public.stories where id="+uuid(browserDraft)])==='true');
+   check('browser publication committed in database',sql('browser publication persistence',['-Atc',"select (status='published' and access_level='public')::text from public.stories where id="+uuid(storyId)])==='true');
+   };
+   await publishInBrowser(browserDraft);
+   if(historicalUploads){
+    for(const draft of historicalUploads.drafts){
+     await publishInBrowser(draft.id,true);
+     await historicalSuite.verifyHistoricalPublication({draft,sql,uuid,check});
+    }
+   }
    console.log('STAGE PCR browser reader boundary and public pages');
    const reader=await contextFor('reader');
    try{
     await reader.page.goto(appOrigin+'/newsroom',{waitUntil:'load'});
     await reader.page.waitForURL(u=>u.pathname==='/newsroom/denied');
     check('reader denied newsroom browser shell',await reader.page.locator('#newsroom-main').count()===0);
+    if(historicalUploads)check('reader denied archived-image private source preview',(await reader.ctx.request.get(appOrigin+'/api/media/drafts/'+historicalUploads.privateDraft+'/preview')).status()===403);
    }finally{await bounded('close reader context',reader.ctx.close(),10000);}
    const pubCtx=await contextFor(null);
    try{
@@ -121,6 +134,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
      return path;
     }
     await verifyArticle(browserDraft,'en','browser-published article publicly visible');
+    if(historicalUploads)await historicalSuite.verifyHistoricalPublicPages({page:pubCtx.page,appOrigin,historicalUploads,check});
     const sourcePath=await verifyArticle(historical,'en','historical article public browser page');
     const targetPath='/es/article/'+slug(tid);
     const spanish=pubCtx.page.locator('a[href="'+targetPath+'"]').filter({hasText:'Leer en español'});
