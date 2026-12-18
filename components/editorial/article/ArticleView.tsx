@@ -1,3 +1,4 @@
+import {RecordingSeekProvider} from './RecordingSeekContext';
 import {EditorialBlocksView} from './EditorialBlocksView';
 import {StoryVideoPlayer} from './StoryVideoPlayer';
 import {editorialSpec,validEditorialBody,bodyHasEditorialContent} from '@/lib/permissions/editorial-formats';
@@ -55,7 +56,7 @@ export function ArticleView({
   const spec=validEditorialBody(story.body)?editorialSpec(story.body):null;
   const video=!isPreview&&story.accessLevel==='public'&&(spec?.format==='video'||spec?.format==='short'||spec?.format==='audio');
   const compact=video&&(spec?.treatment==='watch'||spec?.treatment==='vertical'||spec?.treatment==='listen'||spec?.treatment==='episode');
-  return (
+  const content=(
     <article className="bg-white" data-article-layout={layout}>
       {/* ======================================================
           ARTICLE HEADER + FEATURED IMAGE
@@ -169,4 +170,5 @@ export function ArticleView({
       )}
     </article>
   );
+  return video?<RecordingSeekProvider key={story.id}>{content}</RecordingSeekProvider>:content;
 }

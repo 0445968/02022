@@ -1,4 +1,5 @@
 'use client';
+import {initialOriginalPublicationDate} from '@/lib/permissions/original-publication-date';
 import type {StoryType} from '@/lib/permissions/story-types';
 
 import {
@@ -459,12 +460,7 @@ export function useStoryRevision({
           );
 
           state.setOriginallyPublishedAt(
-            nextRevision.originallyPublishedAt
-              ? nextRevision.originallyPublishedAt.slice(
-                  0,
-                  10
-                )
-              : ''
+            initialOriginalPublicationDate(nextRevision.originallyPublishedAt)
           );
 
           state.setScheduledAt(

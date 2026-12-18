@@ -2,6 +2,7 @@
 import {STORY_TYPES,isStoryType} from '@/lib/permissions/story-types';
 
 import { useState } from 'react';
+import {originalPublicationDateInput,changeOriginalPublicationDate} from '@/lib/permissions/original-publication-date';
 
 import {
   ExternalLink,
@@ -226,9 +227,7 @@ export function StorySettingsPanel({
       return;
     }
 
-    setOriginallyPublishedAt(
-      value
-    );
+    setOriginallyPublishedAt(changeOriginalPublicationDate(originallyPublishedAt,value));
   }
 
   /* ======================================================= */
@@ -379,12 +378,7 @@ export function StorySettingsPanel({
               <input
                 type="date"
                 value={
-                  originallyPublishedAt
-                    ? originallyPublishedAt.slice(
-                        0,
-                        10
-                      )
-                    : ''
+                  originalPublicationDateInput(originallyPublishedAt)
                 }
                 max={today}
                 onChange={(

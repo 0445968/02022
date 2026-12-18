@@ -63,6 +63,13 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  const short1=await draft('short','Synthetic isolated Short one','vertical');
  const short2=await draft('short','Synthetic isolated Short two','vertical');
  const episode=await draft('audio','Synthetic isolated podcast','episode',audio,{version:1,series:{showId:show.id,season:1,episode:1},related:[{storyId:first.id,kind:'related'}]});
+ // A published transcript still requires the existing, independent
+ // structured-content activation gate. Labels may also be editorial prose.
+ episode.body.attrs.editorialBlocks={version:1,items:[
+  {id:randomUUID(),kind:'transcript',fields:{speaker:'Synthetic speaker',time:'0:00.500',text:'Synthetic timed segment'}},
+  {id:randomUUID(),kind:'transcript',fields:{speaker:'Synthetic speaker',time:'Opening',text:'Synthetic untimed segment'}},
+  {id:randomUUID(),kind:'transcript',fields:{speaker:'Synthetic speaker',time:'0:09',text:'Synthetic unavailable time'}}]};
+ ok('save podcast transcript draft',await owner.from('stories').update({body:episode.body,updated_by:users.owner.id}).eq('id',episode.id).select('id').single());
  const prepare=story=>owner.rpc('staff_prepare_story_video',{p_story:story.id,p_rights:true});
  const eligible=async (story,kind='draft')=>ok('read recording publication eligibility',await owner.rpc('staff_pcr_can_publish',{p_story:story.id,p_kind:kind}));
  const publicRelease=story=>anonymous.rpc('read_public_story_video',{p_story:story.id});
@@ -123,7 +130,9 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  const publishedVideo=await publish(first,ready);
  check('old unactivated preparation remains private',!!(await anonymous.storage.from(delivery).createSignedUrl(initial.files[0].path,60)).error);
  for(const story of [short1,short2,episode]){
-  const release=ok('prepare '+story.label,await prepare(story));await copy(story,release);story.release=await publish(story,release);
+  const release=ok('prepare '+story.label,await prepare(story));await copy(story,release);
+  if(story===episode){check('structured transcript remains disabled by default',!(await eligible(story)));sql('activate structured transcript in disposable CI only',['-c',"update newsroom_private.unified_structured_publication_settings set enabled=true where singleton"]);}
+  story.release=await publish(story,release);
  }
  // Same-format recording revision must use a separate activation switch
  // and create a fresh immutable release without resetting publication time.
@@ -161,7 +170,17 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
   const response=await page.goto(appOrigin+'/en/article/'+story.slug,{waitUntil:'load',timeout:20000});
   check('anonymous recording article HTTP '+kind,!!response?.ok());
   await page.getByRole('heading',{level:1,name:story.label,exact:true}).waitFor();
-  await page.getByRole('button',{name:button,exact:true}).click();
+  if(story===episode){
+   // Listen for an actual seek, not merely playback which eventually advances.
+   await page.evaluate(()=>{window.__pcrTranscriptSeeks=[];document.addEventListener('seeking',e=>{if(e.target instanceof HTMLAudioElement)window.__pcrTranscriptSeeks.push(e.target.currentTime);},{capture:true});});
+   await page.getByRole('button',{name:'Play from 0:00.500',exact:true}).click();
+   await page.waitForFunction(()=>window.__pcrTranscriptSeeks.some(t=>t>=0.45&&t<0.75),undefined,{timeout:20000});
+   check('anonymous podcast transcript initiates real timecode seek',true);
+   check('unparseable transcript label remains plain text',await page.getByRole('button',{name:'Play from Opening',exact:true}).count()===0&&await page.getByText('Opening',{exact:true}).isVisible());
+   await page.getByRole('button',{name:'Play from 0:09',exact:true}).click();
+   await page.getByText('This transcript timecode is outside the available recording.',{exact:true}).waitFor();
+   check('out-of-range transcript time is explicitly rejected',true);
+  }else await page.getByRole('button',{name:button,exact:true}).click();
   await page.locator('article '+kind).first().waitFor();
   await page.waitForFunction(k=>[...document.querySelectorAll('article '+k)].some(v=>v.readyState>=2&&!v.error),kind,{timeout:20000});
   check('anonymous browser decodes actual '+kind+' delivery',true);
@@ -178,4 +197,5 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  // Reset only the local synthetic activation switch. Stack teardown removes
  // the fixture; this is not an actual restored-data or production test.
  sql('disable synthetic recording switch',['-c',"update newsroom_private.unified_recording_publication_settings set enabled=false,revisions_enabled=false where singleton"]);
+ sql('disable synthetic structured switch',['-c',"update newsroom_private.unified_structured_publication_settings set enabled=false where singleton"]);
 }

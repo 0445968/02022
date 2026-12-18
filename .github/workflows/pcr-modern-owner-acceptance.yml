@@ -12,6 +12,17 @@ on:
       - 'scripts/pcr-unified-recording-acceptance.mjs'
       - 'tests/unified-editorial-recording-acceptance-fixture.test.mjs'
       - 'components/editorial/story-editor/UnifiedRecordingControls.tsx'
+      - 'components/editorial/story-editor/useStoryEditorState.ts'
+      - 'components/editorial/story-editor/useStoryRevision.ts'
+      - 'components/editorial/story-editor/StorySettingsPanel.tsx'
+      - 'lib/permissions/original-publication-date.ts'
+      - 'tests/unified-editorial-original-publication-date.test.mjs'
+      - 'components/editorial/article/StoryVideoPlayer.tsx'
+      - 'components/editorial/article/RecordingSeekContext.tsx'
+      - 'components/editorial/article/EditorialBlocksView.tsx'
+      - 'components/editorial/article/ArticleView.tsx'
+      - 'lib/permissions/transcript-timecode.ts'
+      - 'tests/unified-editorial-transcript-seeking.test.mjs'
       - 'components/editorial/home/UnifiedShort*.tsx'
       - 'components/editorial/home/ShortVideoPlayer.tsx'
       - 'components/editorial/page-editor/front-page/VideoPlaylistEditor.tsx'
@@ -57,7 +68,7 @@ jobs:
           node --check scripts/pcr-unified-local-schema.mjs
           node --check scripts/pcr-unified-historical-browser.mjs
           node --check scripts/pcr-unified-recording-acceptance.mjs
-          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --experimental-strip-types --test tests/pcr-unified-local-schema.test.mjs tests/unified-editorial-recording-acceptance-fixture.test.mjs; fi
+          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --experimental-strip-types --test tests/pcr-unified-local-schema.test.mjs tests/unified-editorial-recording-acceptance-fixture.test.mjs tests/unified-editorial-transcript-seeking.test.mjs tests/unified-editorial-original-publication-date.test.mjs; fi
           node scripts/pcr-production-hosted-gate.test.cjs
           node --check scripts/ct15-local-platform-integration.mjs
           npm install --prefix "$RUNNER_TEMP/pcr-cli" --no-save supabase@3.2.0

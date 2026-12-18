@@ -1,5 +1,6 @@
 'use client';
 import type {StoryType} from '@/lib/permissions/story-types';
+import {initialOriginalPublicationDate} from '@/lib/permissions/original-publication-date';
 
 import {
   useMemo,
@@ -247,12 +248,7 @@ export function useStoryEditorState({
     originallyPublishedAt,
     setOriginallyPublishedAt,
   ] = useState(
-    story.originallyPublishedAt
-      ? story.originallyPublishedAt.slice(
-          0,
-          10
-        )
-      : ''
+    initialOriginalPublicationDate(story.originallyPublishedAt)
   );
 
   /**

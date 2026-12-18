@@ -112,7 +112,8 @@ export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,use
 }
 
 export async function verifyHistoricalPublication({draft,sql,uuid,check}){
- check('historical '+draft.storyType+' browser publication retains archive chronology and no fresh announcement',sql('historical browser publication',['-Atc',"select (status='published' and access_level='public' and story_type::text='"+draft.storyType+"' and pcr_archive_original_at='"+ORIGINAL+"'::timestamptz and pcr_feed_at='"+ORIGINAL+"'::timestamptz and originally_published_at='"+ORIGINAL+"'::timestamptz and published_at>now()-interval '1 hour' and not exists(select 1 from newsroom_private.reader_notice_events n where n.story_id=s.id and n.kind='story'))::text from public.stories s where id="+uuid(draft.id)])==='true');
+ const results=JSON.parse(sql('historical browser publication',['-Atc',"select jsonb_build_object('published',status='published' and access_level='public','story_type',story_type::text='"+draft.storyType+"','archive_marker',pcr_archive_original_at='"+ORIGINAL+"'::timestamptz,'feed_sort_date',pcr_feed_at='"+ORIGINAL+"'::timestamptz,'original_date',originally_published_at='"+ORIGINAL+"'::timestamptz,'actual_publication_current',published_at>now()-interval '1 hour','no_new_notice',not exists(select 1 from newsroom_private.reader_notice_events n where n.story_id=s.id and n.kind='story')) from public.stories s where id="+uuid(draft.id)]));
+ for(const [field,value] of Object.entries(results))check('historical '+draft.storyType+' '+field,value===true);
 }
 
 export async function verifyHistoricalPublicPages({page,appOrigin,historicalUploads,check}){
