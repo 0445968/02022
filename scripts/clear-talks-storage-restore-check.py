@@ -206,7 +206,8 @@ def verify_port_bindings(configured, active):
 
 
 class LocalStack:
-    def __init__(self):
+    def __init__(self, synthetic=False):
+        self.synthetic = synthetic
         self.name = "ctstorage_" + secrets.token_hex(8)
         self.network = self.name + "_net"
         self.root = Path(tempfile.mkdtemp(prefix="ctstorage-"))
@@ -217,6 +218,35 @@ class LocalStack:
     def run(self, args, label):
         result = subprocess.run(args, cwd=self.root, env=self.env, capture_output=True, text=True,
                                 timeout=1200)
+        if result.returncode and args[:2] == ["supabase", "start"]:
+            # Empty bootstrap has no backup data. Expose only allowlisted
+            # startup failure categories and known container identities.
+            detail = result.stdout + "\n" + result.stderr
+            indicators = ("unhealthy", "health check", "healthcheck", "failed to connect",
+                          "connection refused", "port is already allocated", "network is unreachable",
+                          "error response from daemon", "permission denied", "failed to start",
+                          "context deadline exceeded", "no route to host", "timed out",
+                          "failed to initialize", "invalid configuration", "invalid mount")
+            reasons = [word for word in indicators if word in detail.lower()]
+            services = sorted(set(re.findall(r"supabase_(?:db|kong|auth|rest|storage|imgproxy|realtime|meta)_" +
+                                            re.escape(self.name), detail)))
+            print("Empty bootstrap categories: " + (", ".join(reasons) or "not classified"), flush=True)
+            if services:
+                print("Bootstrap services mentioned: " + ", ".join(v.removesuffix("_" + self.name) for v in services),
+                      flush=True)
+            if self.synthetic:
+                # Runner-generated stack only, never the real backup. Print
+                # short failure messages after stripping credential-bearing
+                # lines, URLs, tokens, and terminal escape sequences.
+                for raw in detail.splitlines()[-70:]:
+                    line = re.sub(r"\x1b\[[0-9;]*m", "", raw).strip()
+                    if not re.search(r"error|fail|unhealthy|refused|timeout|health|denied|invalid", line, re.I):
+                        continue
+                    if re.search(r"password|secret|apikey|api.key|token|authorization|bearer|jwt|postgresql://|postgres://", line, re.I):
+                        continue
+                    line = re.sub(r"https?://[^\s]+", "[local URL]", line)
+                    line = re.sub(r"[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+", "[redacted JWT]", line)
+                    print("Synthetic bootstrap detail: " + line[:250], flush=True)
         require(result.returncode == 0, label + " failed (exit " + str(result.returncode) + ")")
         return result.stdout
 
@@ -268,6 +298,10 @@ class LocalStack:
         names = {x.strip() for x in match.group(1).split(",")}
         keep = {"kong", "gotrue", "postgrest", "storage-api"}
         require(keep <= names, "Missing required Storage services")
+        # The Storage service can depend on the image transformation sidecar
+        # during its own startup even when the replay uses ordinary object GET.
+        if "imgproxy" in names:
+            keep.add("imgproxy")
         # Docker image downloads can occur before private data enters the stack.
         self.docker("network", "create", "--internal", "-o",
                     "com.docker.network.bridge.host_binding_ipv4=127.0.0.1", self.network)
@@ -499,7 +533,7 @@ def execute(root, synthetic=False, preflight=False):
     if not synthetic:
         require(os.isatty(0) and input("Type REHEARSE STORAGE LOCAL: ") == "REHEARSE STORAGE LOCAL",
                 "Local Storage replay not authorized")
-    stack = LocalStack()
+    stack = LocalStack(synthetic=synthetic)
     try:
         print("Starting a fresh unlinked loopback-only internal local stack.", flush=True)
         stack.start()

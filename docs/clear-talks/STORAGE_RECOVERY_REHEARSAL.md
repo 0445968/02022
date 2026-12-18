@@ -18,3 +18,5 @@ A failure is a failed or incomplete rehearsal. Do not bypass isolation checks. N
 ## Status
 - The foundation and complete synthetic platform acceptance on `3445d3c5ab957b54c885f763ff44535c06cf6eb3` passed (GitHub Actions runs 50294212410 and 50294212291). It includes historical publication browser acceptance, immutable video/Shorts/audio releases and revisions, caption tracks, transcript seeking, author/owner/public authorization, and exact approved bilingual RSS enclosure delivery.
 - Offline Storage utility tests pass; the dedicated real synthetic Storage API round-trip is a separate pending CI gate. The actual v4 files remain on the operator's Mac and have not been replayed.
+
+- Dedicated workflow 50295058903 completed its offline checks, then stopped during empty local Supabase startup (exit 1), before object replay. The next attempt retains isolation, includes the Storage image sidecar when listed by the CLI, and emits bounded empty-bootstrap diagnostics. Actual backup replay is not authorized yet.
