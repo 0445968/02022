@@ -9,14 +9,15 @@ import {parseUnifiedVideos,videoArticlePath} from '@/lib/permissions/unified-vid
 import {STORY_VIDEO_BUCKET} from '@/lib/permissions/story-video-release';
 import {StoryVideoPlayer} from '@/components/editorial/article/StoryVideoPlayer';
 import {UnifiedShortCard,type UnifiedShortItem as Item} from './UnifiedShortCard';
-export function UnifiedShortsBlock({locale}:{locale:'en'|'es'}){
+export function UnifiedShortsBlock({locale,playlist=[]}:{locale:'en'|'es';playlist?:string[]}){
  const t=(en:string,es:string)=>locale==='es'?es:en;
  const [items,setItems]=useState<Item[]>([]),[status,setStatus]=useState<'loading'|'ready'|'error'>('loading'),[index,setIndex]=useState<number|null>(null),[edges,setEdges]=useState({left:false,right:false});
+ const pins=playlist.join(',');
  const rail=useRef<HTMLDivElement>(null),focus=useRef<HTMLElement|null>(null);
  const [hovered,setHovered]=useState<string|null>(null);
  const measure=useCallback(()=>{const el=rail.current;if(!el)return;setEdges({left:el.scrollLeft>2,right:el.scrollLeft<el.scrollWidth-el.clientWidth-2});},[]);
  useEffect(()=>{let active=true;setItems([]);setIndex(null);setHovered(null);setStatus('loading');const db=createClient() as unknown as SupabaseClient;
- void(async()=>{try{const {data,error}=await db.rpc('read_unified_public_shorts',{p_limit:12,p_locale:locale});if(error)throw Error();const rows=parseUnifiedVideos(data,'short');const out:Item[]=[];for(let i=0;i<rows.length;i+=4){out.push(...await Promise.all(rows.slice(i,i+4).map(async row=>{try{const signed=await db.storage.from(STORY_VIDEO_BUCKET).createSignedUrl(row.coverPath,300);return {...row,cover:signed.error?null:signed.data?.signedUrl??null};}catch{return {...row,cover:null};}})));}if(active){setItems(out);setStatus('ready');}}catch{if(active)setStatus('error');}})();return()=>{active=false;};},[locale]);
+ void(async()=>{try{const {data,error}=await (pins?db.rpc('read_unified_curated_shorts',{p_limit:12,p_pins:pins.split(','),p_locale:locale}):db.rpc('read_unified_public_shorts',{p_limit:12,p_locale:locale}));if(error)throw Error();const rows=parseUnifiedVideos(data,'short');const out:Item[]=[];for(let i=0;i<rows.length;i+=4){out.push(...await Promise.all(rows.slice(i,i+4).map(async row=>{try{const signed=await db.storage.from(STORY_VIDEO_BUCKET).createSignedUrl(row.coverPath,300);return {...row,cover:signed.error?null:signed.data?.signedUrl??null};}catch{return {...row,cover:null};}})));}if(active){setItems(out);setStatus('ready');}}catch{if(active)setStatus('error');}})();return()=>{active=false;};},[locale,pins]);
  useEffect(()=>{const el=rail.current;if(!el)return;measure();const observer=new ResizeObserver(measure);observer.observe(el);return()=>observer.disconnect();},[items,measure]);
  const active=index===null?null:items[index];
  function move(n:number){setIndex(i=>i===null?null:Math.max(0,Math.min(items.length-1,i+n)));}

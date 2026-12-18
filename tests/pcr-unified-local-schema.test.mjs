@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
+import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,verifyExtension,EXTENSION,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
 import {readFileSync,readdirSync} from 'node:fs';
 
 const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
@@ -19,6 +19,7 @@ test('all ten candidate digests match verified receipt and reject drift',()=>{
  verifyCandidate();
  assert.throws(()=>verifyCandidate(path=>Buffer.concat([readFileSync(path),Buffer.from('changed')])),/digest drift/);
 });
+test('separately staged Shorts digest validates without changing the ten-file receipt',()=>{assert.equal(CANDIDATE.length,10);assert.equal(EXTENSION[0],'supabase/staged/unified_homepage_shorts_playlist.sql');verifyExtension();assert.throws(()=>verifyExtension(()=>Buffer.from('changed')),/extension digest drift/);});
 test('local schema application refuses execution without explicit isolated CI flag',()=>{
  const previous=process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE;
  process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE='no';

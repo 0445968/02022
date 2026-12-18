@@ -77,7 +77,7 @@ export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,use
   check('stored archive draft keeps date, byline, category, cover and inline image',sql('archive draft completeness',['-Atc',"select (status='draft' and originally_published_at='"+ORIGINAL+"'::timestamptz and author_id="+uuid(users.legacy.id)+" and created_by="+uuid(users.owner.id)+" and primary_category_id="+uuid(categoryId)+" and featured_image_id="+uuid(restored.mediaId)+" and (body->'content'->1->'attrs'->>'mediaAssetId')='"+restored.mediaId+"' and exists(select 1 from public.story_versions v where v.story_id=s.id))::text from public.stories s where id="+uuid(storyId)])==='true');
   for(const [table,filter] of [['stories','id'],['story_versions','story_id']]){
    const read=await fetch(apiOrigin+'/rest/v1/'+table+'?select=id&'+filter+'=eq.'+storyId,{headers:{apikey:anonKey,Authorization:'Bearer '+anonKey},redirect:'error',signal:AbortSignal.timeout(10000)});
-   check('anonymous cannot read saved historical '+table,read.status===401||read.status===403||(read.ok()&&Array.isArray(await read.clone().json())&&(await read.json()).length===0));
+   check('anonymous cannot read saved historical '+table,read.status===401||read.status===403||(read.ok&&Array.isArray(await read.clone().json())&&(await read.json()).length===0));
   }
   drafts.push({id:storyId,slug:draft.slug,headline,storyType});
  }

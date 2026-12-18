@@ -1,3 +1,5 @@
+import {unifiedPodcastDirectoryEnabled} from '@/lib/podcasts/unified-directory-server';
+import {UnifiedPodcasts} from '@/components/editorial/home/UnifiedPodcasts';
 import {unifiedVideoDirectoryEnabled} from '@/lib/permissions/unified-video-directory';
 import {reviewPerformanceMark,reviewPerformanceNow} from '@/lib/services/review-performance';
 import {pollPlacementsEnabled} from '@/lib/services/poll-placements';
@@ -75,6 +77,7 @@ import {
         }
         versioned={versioned}
         unifiedVideos={unifiedVideoDirectoryEnabled()}
+        podcastContent={versioned?.arrangement&&unifiedPodcastDirectoryEnabled()?<UnifiedPodcasts locale={locale} limit={4}/>:undefined}
         unavailableStoryIds={unavailableStoryIds}
         ownerLaunch={ownerLaunch}
         pollPlacementHref={canPlacePoll?'/newsroom/polls?kind=homepage':undefined}

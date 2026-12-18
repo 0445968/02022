@@ -22,6 +22,9 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  if(unified){
   const {applyUnifiedSyntheticSchema}=await import('./pcr-unified-local-schema.mjs');
   applyUnifiedSyntheticSchema({apply,check,fingerprint});
+  const shape="jsonb_build_object('order',(newsroom_private.homepage_default_arrangement()->'order')||'[\"videos\"]'::jsonb,'mostRead',true,'videos',true,'shortsPlaylist','[\"00000000-0000-4000-8000-000000000001\"]'::jsonb)";
+  check('Shorts arrangement shape and duplicate rejection',sql('Shorts shape',['-Atc',"select (newsroom_private.valid_homepage_arrangement("+shape+") and not newsroom_private.valid_homepage_arrangement(jsonb_set("+shape+",'{shortsPlaylist}','[\"00000000-0000-4000-8000-000000000001\",\"00000000-0000-4000-8000-000000000001\"]'::jsonb)))::text"])==='true');
+  check('public layout redacts nonexistent Shorts pins (rolled back)',sql('Shorts public redaction',['-Atq','-c',"begin;update newsroom_private.homepage_arrangement set published="+shape+" where singleton;set local role anon;select (public.read_public_homepage_arrangement()->'shortsPlaylist'='[]'::jsonb)::text;rollback;"])==='true');
  }
  check('owner activation and archive default inactive',sql('inactive',['-Atc',"select (not exists(select 1 from newsroom_private.pcr_owner_release_settings))::text"])==='true');
  check('private activation and audit ACL',sql('ACL',['-Atc',"select (not has_table_privilege('authenticated','newsroom_private.pcr_owner_release_settings','INSERT') and not has_table_privilege('authenticated','newsroom_private.pcr_owner_publication_events','SELECT') and not has_function_privilege('anon','public.staff_pcr_publish_story(uuid,text,uuid,text,text)','EXECUTE'))::text"])==='true');
@@ -35,6 +38,12 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
   const login=await c.auth.signInWithPassword({email:users[role].email,password});
   const fresh=await c.auth.getUser();
   check(role+' real Auth verified',!login.error&&!fresh.error&&fresh.data.user?.id===users[role].id);
+ }
+ if(unified){
+  const empty=await anonymous.rpc('read_unified_curated_shorts',{p_limit:12,p_pins:[],p_locale:'en'});
+  check('anonymous curated Shorts default empty in synthetic fixture',!empty.error&&Array.isArray(empty.data)&&empty.data.length===0);
+  const bad=await anonymous.rpc('read_unified_curated_shorts',{p_limit:12,p_pins:[ownerId,ownerId],p_locale:'en'});
+  check('curated Shorts rejects duplicate pins',bad.error?.code==='22023');
  }
  const body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Synthetic editorial acceptance copy'}]}]};
  const reason='Synthetic PCR editorial publication';
@@ -125,7 +134,7 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  mark('PCR exact local application build');
  const flags={DEV_AUTH_BYPASS:'false',CT_OWNER_LAUNCH_MODE:'false',CT_STAFF_ACCESS_V2_ENABLED:'true',CT_STAFF_ONBOARDING_ENABLED:'true',CT_READER_ACCOUNT_ENABLED:'true',CT_STORY_TYPES_ENABLED:'true',CT_STORY_REVIEW_ENABLED:'true',CT_REVIEWED_PUBLICATION_ENABLED:'true',CT_EDITORIAL_PRIVILEGES_ENABLED:'true',CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED:'true',CT_STORY_TRANSLATIONS_ENABLED:'true',CT_WORK_ASSIGNMENTS_ENABLED:'true',CT_WORK_OVERVIEW_ENABLED:'true',CT_WORK_SEARCH_ENABLED:'true',CT_EDITORIAL_CALENDAR_ENABLED:'true',CT_HOMEPAGE_HISTORY_ENABLED:'true',CT_HOMEPAGE_VISIBILITY_ENABLED:'true',CT_NEWSROOM_DASHBOARD_METRICS_ENABLED:'true',CT_NEWSROOM_QUICK_LINKS_ENABLED:'true',CT_REVIEWED_SCHEDULING_ENABLED:'false',CT_TRANSLATION_WORKER_ENABLED:'false',CT_TRANSLATION_AZURE_APPROVED:'false'};
  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('CT_')&&!key.startsWith('VERCEL')&&!/SUPABASE|DATABASE_URL|RESEND|CRON_SECRET|STRIPE|SMTP|AZURE|PGPASSWORD/.test(key)));
- if(unified)Object.assign(flags,{CT_MEDIA_PRIVATE_DRAFTS_ENABLED:'true'});
+ if(unified)Object.assign(flags,{CT_MEDIA_PRIVATE_DRAFTS_ENABLED:'true',CT_UNIFIED_VIDEO_DIRECTORY_ENABLED:'true'});
  Object.assign(env,flags,{NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY});
  const build=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build','--webpack'],{env,encoding:'utf8',timeout:300000,maxBuffer:16*1024*1024});
  const buildLog=redact((build.stdout??'')+(build.stderr??''));

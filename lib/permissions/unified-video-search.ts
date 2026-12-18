@@ -22,13 +22,13 @@ export function parseVideoSearchCandidates(raw:unknown){
  * RPC is the authorization/projection boundary for released video metadata.
  * It may fill empty slots with unrelated recent videos; never expose those
  * as search results or let returned order override the search order. */
-export async function resolveExactPublishedVideos(ids:readonly string[],read:(pins:string[])=>Promise<unknown>):Promise<UnifiedVideo[]>{
+export async function resolveExactPublishedVideos(ids:readonly string[],read:(pins:string[])=>Promise<unknown>,format:'video'|'short'='video'):Promise<UnifiedVideo[]>{
  if(ids.length>VIDEO_SEARCH_PAGE_SIZE||ids.some(id=>!originalId(id))||new Set(ids).size!==ids.length)throw Error('Invalid video identities');
  const batches:string[][]=[];
  for(let i=0;i<ids.length;i+=6)batches.push(ids.slice(i,i+6));
  const results=await Promise.all(batches.map(async batch=>{
   const wanted=new Set(batch);
-  return parseUnifiedVideos(await read(batch)).filter(row=>wanted.has(row.storyId));
+  return parseUnifiedVideos(await read(batch),format).filter(row=>wanted.has(row.storyId));
  }));
  const byId=new Map(results.flat().map(row=>[row.storyId,row]));
  return ids.flatMap(id=>{const row=byId.get(id);return row?[row]:[];});

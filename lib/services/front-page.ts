@@ -1798,7 +1798,11 @@ export async function getFrontPage(): Promise<
 /** Cookie-free, explicitly public and locale-matched candidates for unfilled top-story positions. */
 export async function getPublicTopStoryFallback(locale:'en'|'es'):Promise<FrontPageStoryOption[]>{
  const db=createDataClient() as unknown as SupabaseClient;
- const {data,error}=await db.from('stories').select('id,slug,headline,short_title,language,published_at,primary_category:categories!stories_primary_category_id_fkey(id,slug,name_en,name_es)').eq('status','published').eq('access_level','public').eq('language',locale).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(60);
+ let query=db.from('stories').select('id,slug,headline,short_title,language,published_at,primary_category:categories!stories_primary_category_id_fkey(id,slug,name_en,name_es)').eq('status','published').eq('access_level','public').eq('language',locale).lte('published_at',new Date().toISOString());
+ // Historical imports retain a recent actual site publication timestamp, but
+ // are not fresh news. Only explicitly curated slots can surface them here.
+ if(process.env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true')query=query.is('pcr_archive_original_at',null);
+ const {data,error}=await query.order('published_at',{ascending:false}).limit(60);
  if(error)return [];
  return ((data??[]) as unknown as RawStory[]).map(mapStory);
 }

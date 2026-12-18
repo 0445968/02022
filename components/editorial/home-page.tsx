@@ -818,7 +818,7 @@ watch_live:<>{visibility.watch_live&&(<WatchLiveBlock
           videoFeature
         }
       />)}</>,
-shorts:<>{visibility.shorts&&(unifiedVideos?<UnifiedShortsBlock locale={locale}/>:<ShortsBlock
+shorts:<>{visibility.shorts&&(unifiedVideos?<UnifiedShortsBlock locale={locale} playlist={arrangement.shortsPlaylist}/>:<ShortsBlock
         locale={
           locale
         }

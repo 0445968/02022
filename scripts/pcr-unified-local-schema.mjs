@@ -38,6 +38,9 @@ export const CANDIDATE = Object.freeze([
  ['unified_homepage_video_playlist','c49bb6eff248d59394d2550e85620b58245f28a728ce7f4f338ae02f9f9215b0']
 ].map(([name,digest])=>Object.freeze(['supabase/staged/'+name+'.sql',digest])));
 
+// Separate from the ten actual-backup-rehearsed files; synthetic acceptance only until a new operator receipt.
+export const EXTENSION=Object.freeze(['supabase/staged/unified_homepage_shorts_playlist.sql','a755b5f2c85d5a7bd4ac5418d96b8c1040a41bf7992abab19bde0072de18fea9']);
+export function verifyExtension(read=readFileSync){assert.equal(createHash('sha256').update(read(EXTENSION[0])).digest('hex'),EXTENSION[1],'Unrehearsed extension digest drift');}
 export function verifyCandidate(read=readFileSync){
  for(const [path,digest] of CANDIDATE){
   assert.equal(createHash('sha256').update(read(path)).digest('hex'),digest,'Rehearsed candidate digest drift: '+path);
@@ -51,9 +54,9 @@ export function applyUnifiedSyntheticSchema({apply,check,fingerprint,read=readFi
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.equal(process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE,'yes');
- verifyCandidate(read); // Validate the entire pinned candidate before first apply.
+ verifyCandidate(read); verifyExtension(read); // Validate the entire candidate and separately pinned extension before first apply.
  const before=fingerprint();
- for(const path of [...POST_CUTOVER,...STAGED,...CANDIDATE.map(([path])=>path)]){
+ for(const path of [...POST_CUTOVER,...STAGED,...CANDIDATE.map(([path])=>path),EXTENSION[0]]){
   apply(path);
   check('Synthetic story projection preserved after '+path,fingerprint()===before);
  }

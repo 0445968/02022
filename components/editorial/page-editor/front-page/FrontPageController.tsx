@@ -50,6 +50,8 @@ import type {
 } from '@/types/editorial';
 
 import {VideoPlaylistEditor} from './VideoPlaylistEditor';
+import {DraftHomepagePreview} from './DraftHomepagePreview';
+import {draftPreviewPlacements} from '@/lib/permissions/homepage-draft-preview';
 import {DraftPlacementOverview} from './DraftPlacementOverview';
 import {homeSectionLabel,moveHomeSection,countArrangementChanges,type HomeArrangement,type HomeBodySection} from '@/lib/permissions/homepage-arrangement';
 import {countVisibilityChanges,type HomeVisibility,type HomeSection} from '@/lib/permissions/homepage-visibility';
@@ -69,6 +71,7 @@ import {
 
 interface FrontPageControllerProps {
   unifiedVideos?:boolean;
+  podcastContent?:React.ReactNode;
   unavailableStoryIds?:string[];
   versioned?:VersionedLayout|null;
   locale: Locale;
@@ -249,6 +252,7 @@ export const FrontPageController =
       {
         locale,
         unifiedVideos=false,
+        podcastContent,
         versioned=null,
         unavailableStoryIds=[],
         placements,
@@ -358,6 +362,7 @@ export const FrontPageController =
       const [visibility,setVisibility]=useState<HomeVisibility|null>(versioned?.visibility??null);
       const [publishedVisibility,setPublishedVisibility]=useState<HomeVisibility|null>(versioned?.publishedVisibility??null);
       const visibilityRef=useRef<HomeVisibility|null>(versioned?.visibility??null);
+      const [previewOpen,setPreviewOpen]=useState(false);
       const [arrangement,setArrangement]=useState<HomeArrangement|null>(versioned?.arrangement??null);
       const [publishedArrangement,setPublishedArrangement]=useState<HomeArrangement|null>(versioned?.publishedArrangement??null);
       const arrangementRef=useRef<HomeArrangement|null>(versioned?.arrangement??null);
@@ -1223,6 +1228,7 @@ export const FrontPageController =
               }
             />
 
+            {visibility&&arrangement&&<div className="flex justify-end border-b px-4 py-2"><button id="draft-homepage-preview-trigger" type="button" disabled={busy} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50" onClick={()=>setPreviewOpen(true)}>{locale==='es'?'Vista previa del borrador':'Preview draft homepage'}</button></div>}
             {successMessage && (
               <div role="status" aria-live="polite"
                 className="
@@ -1295,7 +1301,7 @@ export const FrontPageController =
               </div>
             )}
 
-            {unifiedVideos&&arrangement&&<VideoPlaylistEditor locale={locale} value={arrangement.videoPlaylist??[]} disabled={busy} visible={arrangement.videos} onChange={videoPlaylist=>changeArrangement({...arrangement,videoPlaylist})}/>}
+            {unifiedVideos&&arrangement&&<><VideoPlaylistEditor locale={locale} value={arrangement.videoPlaylist??[]} disabled={busy} visible={arrangement.videos} onChange={videoPlaylist=>changeArrangement({...arrangement,videoPlaylist})}/><VideoPlaylistEditor kind="short" locale={locale} value={arrangement.shortsPlaylist??[]} disabled={busy} visible={visibility?.shorts??true} onChange={shortsPlaylist=>changeArrangement({...arrangement,shortsPlaylist})}/></>}
             <DraftPlacementOverview locale={locale} selections={selections} visibility={visibility??null} getStory={getStory}/>
             {staleSelections.length>0&&<div role="alert" className="mx-4 my-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-6"><p>{locale==='es'?'Hay historias archivadas o no publicadas en el borrador. Se quitarán de la selección al cambiar la visibilidad.':'This draft contains archived or unpublished stories. Changing section visibility will remove those stale assignments from the draft only.'}</p><button type="button" disabled={busy} onClick={removeStaleSelections} className="mt-2 rounded-md border border-amber-300 px-3 py-1 font-semibold">{locale==='es'?'Quitar asignaciones no disponibles':'Remove unavailable assignments'} ({staleSelections.length})</button></div>}
             {visibility&&<section className="mx-4 mb-3 rounded-lg border border-border bg-white p-3 sm:mx-6"><h2 className="text-sm font-semibold text-deep">{locale==='es'?'Orden y visibilidad':'Section order and visibility'}</h2><p className="mt-1 text-xs text-muted-foreground">{locale==='es'?'Reordena con las flechas o arrastra las secciones. Publicar todo aplica el borrador.':'Drag sections or use the arrows to rearrange them. Publish All applies the draft. Hidden sections retain their content.'}</p><label className="mt-3 flex items-center justify-between rounded-md border border-border p-2 text-sm"><span>{locale==='es'?'Barra de titulares (fija en cabecera)':'Headline bar (fixed in header)'}</span><input type="checkbox" checked={visibility.headline_bar} disabled={busy} onChange={e=>toggleSection('headline_bar',e.target.checked)}/></label>{arrangement&&<ol className="mt-3 space-y-1">{arrangement.order.map((key,index)=>{const enabled=key==='lead'||(key==='most_read'?arrangement.mostRead:key==='videos'?arrangement.videos:visibility[key]);const label=homeSectionLabel(key,locale);return <li key={key} draggable={!busy} onDragStart={e=>{e.dataTransfer.setData('text/plain',key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>{if(!busy){e.preventDefault();e.dataTransfer.dropEffect='move';}}} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain') as HomeBodySection;changeArrangement(moveHomeSection(arrangement,from,index));}} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><span aria-hidden className="cursor-grab select-none text-muted-foreground">⠿</span><span className="w-6 text-xs tabular-nums text-muted-foreground">{index+1}</span><span className="flex-1">{label}</span><button type="button" aria-label={(locale==='es'?'Subir ':'Move up ')+label} disabled={busy||index===0} className="rounded px-2 py-1 hover:bg-surface-muted disabled:opacity-30" onClick={()=>changeArrangement(moveHomeSection(arrangement,key,index-1))}>↑</button><button type="button" aria-label={(locale==='es'?'Bajar ':'Move down ')+label} disabled={busy||index===arrangement.order.length-1} className="rounded px-2 py-1 hover:bg-surface-muted disabled:opacity-30" onClick={()=>changeArrangement(moveHomeSection(arrangement,key,index+1))}>↓</button><input type="checkbox" aria-label={label} checked={enabled} disabled={busy||key==='lead'} onChange={e=>{if(key==='most_read')changeArrangement({...arrangement,mostRead:e.target.checked});else if(key==='videos')changeArrangement({...arrangement,videos:e.target.checked});else if(key!=='lead')toggleSection(key,e.target.checked);}}/></li>;})}</ol>}</section>}
@@ -1417,6 +1423,7 @@ export const FrontPageController =
             />
           </div>
 
+          {previewOpen&&visibility&&arrangement&&<DraftHomepagePreview locale={locale} {...draftPreviewPlacements(selections,storyById,staleStoryIds)} visibility={visibility} arrangement={arrangement} unifiedVideos={unifiedVideos} podcastContent={podcastContent} onClose={()=>setPreviewOpen(false)}/>}
           <AlertDialog
             open={
               confirmAction !==

@@ -57,6 +57,18 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
     check('modern owner route '+path,!!res?.ok()&&new URL(page.url()).pathname===path);
     timings.push({path,elapsedMs:Math.round(performance.now()-start)});
    }
+   if(unified){
+    await page.locator('#shorts-playlist').waitFor({state:'visible'});
+    const revBefore=sql('preview layout before',['-Atc',"select revision from newsroom_private.homepage_revision where singleton"]);
+    await page.getByRole('button',{name:'Preview draft homepage',exact:true}).click();
+    const preview=page.getByRole('dialog',{name:'Draft homepage preview'});
+    await preview.waitFor({state:'visible'});
+    await preview.getByText('Loading preview…',{exact:true}).waitFor({state:'hidden',timeout:20000});
+    check('owner draft preview loads actual homepage content without publishing',await preview.locator('.ct-home-section').count()>0);
+    await preview.getByRole('button',{name:'Back to editor',exact:true}).click();
+    await preview.waitFor({state:'hidden'});
+    check('preview leaves versioned layout untouched',revBefore===sql('preview layout after',['-Atc',"select revision from newsroom_private.homepage_revision where singleton"]));
+   }
    check('team and review navigation hidden',await page.locator('nav a[href="/newsroom/team"],nav a[href="/newsroom/reviews"]').count()===0);
    check('personal assignments remains in navigation',await page.locator('nav a[href="/newsroom/assignments"]').count()>0);
    await page.goto(appOrigin+'/newsroom/assignments',{waitUntil:'load'});

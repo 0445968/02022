@@ -40,7 +40,7 @@ test('inline preview binds the current short release and uses recording language
 test('Page Editor keeps pinned inventory independent and Shorts lazily request only hovered public release',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const editor=read('components/editorial/page-editor/front-page/VideoPlaylistEditor.tsx');
- for(const marker of ['.eq(\'status\',\'published\')','.eq(\'access_level\',\'public\')','.contains(\'body\'','.range(start,start+VIDEO_SEARCH_PAGE_SIZE)','resolveExactPublishedVideos','abort.abort()','[pins,retry]'])assert.ok(editor.includes(marker),marker);
+ for(const marker of ['.eq(\'status\',\'published\')','.eq(\'access_level\',\'public\')','.contains(\'body\'','.range(start,start+VIDEO_SEARCH_PAGE_SIZE)','resolveExactPublishedVideos','abort.abort()','[pins,retry,kind]'])assert.ok(editor.includes(marker),marker);
  const rail=read('components/editorial/home/UnifiedShortsBlock.tsx'),card=read('components/editorial/home/UnifiedShortCard.tsx'),player=read('components/editorial/home/ShortVideoPlayer.tsx');
  assert.match(rail,/hovered=\{index===null&&hovered===row.storyId\}/);
  assert.match(card,/if\(!hovered\)return/);
