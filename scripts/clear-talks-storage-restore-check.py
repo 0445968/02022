@@ -6,7 +6,7 @@ not replaces, the isolated logical database restoration.
 """
 import argparse
 import hashlib
-import http.client
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -193,7 +193,7 @@ def local_env():
     return {k: os.environ[k] for k in names if k in os.environ}
 
 
-def verify_port_bindings(configured, active):
+def verify_port_bindings(configured, active, isolated=False):
     for bindings in active.values():
         for b in bindings or []:
             require(b["HostIp"] == "127.0.0.1" and b["HostPort"].isdigit()
@@ -201,7 +201,10 @@ def verify_port_bindings(configured, active):
     for port, bindings in configured.items():
         for b in bindings or []:
             require(b["HostIp"] in ("", "127.0.0.1") and b["HostPort"].isdigit()
-                    and {"HostIp": "127.0.0.1", "HostPort": b["HostPort"]} in (active.get(port) or []),
+                    and 1 <= int(b["HostPort"]) <= 65535,
+                    "Unsafe configured host binding")
+            require({"HostIp": "127.0.0.1", "HostPort": b["HostPort"]} in (active.get(port) or [])
+                    or (isolated and not active.get(port)),
                     "Configured port does not match active loopback binding")
 
 
@@ -210,9 +213,14 @@ class LocalStack:
         self.synthetic = synthetic
         self.name = "ctstorage_" + secrets.token_hex(8)
         self.network = self.name + "_net"
+        self.bootstrap = self.name + "_bootstrap"
+        self.members = None
+        self.gateway = None
+        self.storage_cid = None
+        self.created_networks = []
         self.root = Path(tempfile.mkdtemp(prefix="ctstorage-"))
         self.env = local_env()
-        self.started = self.created = False
+        self.started = False
         self.cid = None
 
     def run(self, args, label):
@@ -302,42 +310,75 @@ class LocalStack:
         # during its own startup even when the replay uses ordinary object GET.
         if "imgproxy" in names:
             keep.add("imgproxy")
-        # Docker image downloads can occur before private data enters the stack.
-        self.docker("network", "create", "--internal", "-o",
-                    "com.docker.network.bridge.host_binding_ipv4=127.0.0.1", self.network)
-        self.created = True
+        # Bootstrap with no backup data, using loopback-only port publication.
+        # The CLI checks the host PostgreSQL port during start and cannot do so
+        # on Docker's internal-only bridge. Do not load any private bytes here.
+        self.make_network(self.bootstrap, internal=False)
         self.started = True
-        self.supabase("start", "--network-id", self.network, "--exclude", ",".join(sorted(names - keep)))
-        self.verify_isolation()
+        self.supabase("start", "--network-id", self.bootstrap, "--exclude", ",".join(sorted(names - keep)))
+        members = self.verify_network(self.bootstrap, internal=False)
+        self.members = {item["Id"] for item in members}
         self.linked_guard()
         status = self.supabase("status", "-o", "env")
         env = dict(re.findall(r'^([A-Z_]+)="([^"\r\n]+)"$', status, re.M))
         require(env.get("API_URL") in (f"http://127.0.0.1:{self.port}", f"http://localhost:{self.port}"),
                 "Unexpected local API origin")
-        # The only accepted credentials come from the fresh unlinked local CLI.
-        self.service, self.anon = env.get("SERVICE_ROLE_KEY"), env.get("ANON_KEY")
+        self.service = env.get("SERVICE_ROLE_KEY")
+        self.anon = env.get("ANON_KEY")
         require(self.service and self.anon and self.service != self.anon, "Missing local API credentials")
         require(self.catalog() == {"buckets": [], "objects": []}, "Not an empty local Storage catalog")
 
-    def verify_isolation(self):
-        info = unique_json(self.docker("network", "inspect", self.network))[0]
-        require(info["Internal"] is True and info["Driver"] == "bridge"
+        # Adopt the same known containers and DNS aliases on a new internal
+        # bridge, then remove the bootstrap bridge entirely. No API uploads
+        # occur until every container has exactly the verified internal network.
+        self.make_network(self.network, internal=True)
+        for item in members:
+            name = item["Name"].removeprefix("/")
+            aliases = set(item["NetworkSettings"]["Networks"][self.bootstrap].get("Aliases") or [])
+            aliases.add(name)
+            require(all(re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", alias) for alias in aliases),
+                    "Unexpected local network alias")
+            flags = [arg for alias in sorted(aliases) for arg in ("--alias", alias)]
+            self.docker("network", "connect", *flags, self.network, item["Id"])
+        for item in members:
+            self.docker("network", "disconnect", self.bootstrap, item["Id"])
+        self.docker("network", "rm", self.bootstrap)
+        self.created_networks.remove(self.bootstrap)
+        self.verify_isolation()
+        self.linked_guard()
+        require(self.catalog() == {"buckets": [], "objects": []}, "Storage catalog changed before isolation")
+        self.docker("exec", self.storage_cid, "node", "--version")
+        print("Verified internal-only service network; bootstrap bridge removed; private replay may start.",
+              flush=True)
+        self.wait_gateway()
+
+    def make_network(self, name, internal):
+        flags = ["--internal"] if internal else []
+        self.docker("network", "create", *flags, "-o",
+                    "com.docker.network.bridge.host_binding_ipv4=127.0.0.1", name)
+        self.created_networks.append(name)
+
+    def verify_network(self, name, internal):
+        info = unique_json(self.docker("network", "inspect", name))[0]
+        require(info["Internal"] is internal and info["Driver"] == "bridge"
                 and info["Options"].get("com.docker.network.bridge.host_binding_ipv4") == "127.0.0.1",
-                "Local network is not internal and loopback-only")
+                "Local bridge isolation or binding differs from expected")
         containers = info["Containers"]
         require(containers and len(containers) <= 8, "Unexpected local network membership")
         members = unique_json(self.docker("inspect", *containers))
-        kong = []
+        require(len(members) == len(containers) and
+                (self.members is None or {item["Id"] for item in members} == self.members),
+                "Local service membership changed")
+        kong = None
+        self.cid = self.storage_cid = None
         for item in members:
             require(item["Name"].endswith("_" + self.name), "Unrelated container in local network")
             host = item["HostConfig"]
-            require(set(item["NetworkSettings"]["Networks"]) == {self.network} and
+            require(set(item["NetworkSettings"]["Networks"]) == {name} and item["State"]["Running"] and
                     not host.get("Privileged") and not host.get("PublishAllPorts") and
                     host.get("PidMode") != "host" and host.get("IpcMode") != "host",
                     "Unsafe container configuration")
             for mount in item["Mounts"]:
-                # An empty CLI stack may mount its own temp config or a uniquely
-                # named Docker volume. No backing host project or Docker socket.
                 if mount["Type"] == "bind":
                     source = Path(mount["Source"])
                     require(self.root.resolve() in source.resolve().parents, "Unexpected host bind mount")
@@ -347,14 +388,39 @@ class LocalStack:
                     require(mount["Type"] == "tmpfs", "Unknown mount type")
             active = item["NetworkSettings"].get("Ports") or {}
             configured = host.get("PortBindings") or {}
-            verify_port_bindings(configured, active)
+            verify_port_bindings(configured, active, isolated=internal)
             if item["Name"] == "/supabase_kong_" + self.name:
-                active = item["NetworkSettings"]["Ports"]
-                kong = active.get("8000/tcp") or []
+                kong = configured.get("8000/tcp") or []
+                addr = item["NetworkSettings"]["Networks"][name]["IPAddress"]
+                require(ipaddress.ip_address(addr).version == 4 and ipaddress.ip_address(addr).is_private,
+                        "Gateway address not a private IPv4 endpoint")
+                self.gateway = addr
             if item["Name"] == "/supabase_db_" + self.name:
                 self.cid = item["Id"]
-        require(kong == [{"HostIp": "127.0.0.1", "HostPort": str(self.port)}] and self.cid,
-                "Local gateway binding or database differs from expected")
+            if item["Name"] == "/supabase_storage_" + self.name:
+                self.storage_cid = item["Id"]
+        require(len(kong or []) == 1 and kong[0]["HostPort"] == str(self.port)
+                and self.cid and self.storage_cid and self.gateway,
+                "Local gateway binding or required service differs from expected")
+        return members
+
+    def verify_isolation(self):
+        self.verify_network(self.network, internal=True)
+        names = self.docker("network", "ls", "--format", "{{.Name}}").splitlines()
+        require(self.bootstrap not in names, "Externally routed bootstrap network still exists")
+
+    def wait_gateway(self):
+        import time
+        api = StorageAPI(self)
+        for attempt in range(20):
+            self.verify_isolation()
+            try:
+                api.exchange("GET", "bucket", self.service)
+                return
+            except Failure:
+                if attempt == 19:
+                    raise Failure("Internal Storage API did not become ready after isolation") from None
+                time.sleep(2)
 
     def catalog(self):
         sql = """select json_build_object('buckets',coalesce((select json_agg(json_build_array(id,public) order by id) from storage.buckets),'[]'::json),'objects',coalesce((select json_agg(json_build_array(bucket_id,name,(metadata->>'size')::bigint,metadata->>'mimetype') order by bucket_id,name) from storage.objects),'[]'::json));"""
@@ -364,8 +430,8 @@ class LocalStack:
     def close(self):
         if self.started:
             self.supabase("stop", "--no-backup")
-        if self.created:
-            self.docker("network", "rm", self.network)
+        for name in reversed(self.created_networks):
+            self.docker("network", "rm", name)
         for kind in ("container", "volume", "network"):
             extra = ["-a"] if kind == "container" else []
             names = self.docker(kind, "ls", *extra,
@@ -374,61 +440,138 @@ class LocalStack:
         shutil.rmtree(self.root)
 
 
-class StorageAPI:
-    def __init__(self, port, service, anon):
-        self.port, self.service, self.anon = port, service, anon
+# Run the request from inside the already verified Storage container (Node is
+# its runtime), not from the host. Only the private gateway IPv4 is addressed.
+# The stdin wire format is one JSON header line followed by exact request bytes.
+# No secrets or object paths are included in docker exec command arguments.
+NODE_TRANSPORT = r"""
+const http = require('node:http');
+const net = require('node:net');
+const crypto = require('node:crypto');
+const { once } = require('node:events');
+const fatal = () => process.exit(1);
+process.on('uncaughtException', fatal);
+process.on('unhandledRejection', fatal);
+setTimeout(fatal, 180000).unref();
+(async () => {
+  const input = process.stdin[Symbol.asyncIterator]();
+  let buffer = Buffer.alloc(0), cut = -1;
+  while (cut < 0) {
+    const chunk = await input.next();
+    if (chunk.done) return fatal();
+    buffer = Buffer.concat([buffer, chunk.value]);
+    cut = buffer.indexOf(10);
+    if ((cut < 0 && buffer.length > 16384) || cut > 16384) return fatal();
+  }
+  const p = JSON.parse(buffer.subarray(0, cut));
+  if (!net.isIPv4(p.host) || !['GET', 'POST'].includes(p.method) ||
+      !p.path.startsWith('/storage/v1/') || !Number.isSafeInteger(p.length) ||
+      p.length < 0 || p.length > 536870912 ||
+      !Number.isSafeInteger(p.max_response) || p.max_response < 0 ||
+      p.max_response > 536870912) return fatal();
+  const req = http.request({host: p.host, port:8000, method:p.method, path:p.path,
+    headers:{...p.headers, 'Content-Length':String(p.length)}}, res => {
+    const hash = crypto.createHash('sha256');
+    let size = 0;
+    res.on('error', fatal);
+    res.on('data', chunk => {
+      size += chunk.length;
+      if (size > p.max_response) return fatal();
+      hash.update(chunk);
+    });
+    res.on('end', () => {
+      process.stdout.write(JSON.stringify({status:res.statusCode, size,
+        sha256:hash.digest('hex'), mime:res.headers['content-type'] || '',
+        encoding:res.headers['content-encoding'] || 'identity'}) + '\n');
+    });
+  });
+  req.on('error', fatal);
+  req.setTimeout(120000, fatal);
+  let count = 0;
+  async function send(chunk) {
+    count += chunk.length;
+    if (count > p.length) return fatal();
+    if (chunk.length && !req.write(chunk)) await once(req, 'drain');
+  }
+  await send(buffer.subarray(cut + 1));
+  for (;;) {
+    const chunk = await input.next();
+    if (chunk.done) break;
+    await send(chunk.value);
+  }
+  if (count !== p.length) return fatal();
+  req.end();
+})().catch(fatal);
+"""
 
-    def exchange(self, method, path, key, body=None, headers=None, expected=(200,)):
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
-        try:
-            auth = {"apikey": key, "Authorization": "Bearer " + key, "Accept-Encoding": "identity"}
-            conn.request(method, "/storage/v1/" + path, body=body, headers=auth | (headers or {}))
-            response = conn.getresponse()
-            require(response.status in expected, "Unexpected local Storage HTTP " + str(response.status))
-            require(response.getheader("Content-Encoding", "identity").lower() == "identity",
-                    "Unexpected response encoding")
-            return conn, response
-        except BaseException:
-            conn.close()
-            raise
+
+def transport(command, meta, body, env, cwd):
+    proc = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        proc.stdin.write(json.dumps(meta, separators=(",", ":")).encode("ascii") + b"\n")
+        if isinstance(body, bytes):
+            proc.stdin.write(body)
+        elif body is not None:
+            for chunk in iter(lambda: body.read(CHUNK), b""):
+                proc.stdin.write(chunk)
+        proc.stdin.close()
+        proc.stdin = None
+        output, _ = proc.communicate(timeout=190)
+        require(proc.returncode == 0 and 0 < len(output) < 4096, "Internal Storage transport failed")
+        result = unique_json(output.decode())
+        require(set(result) == {"status", "size", "sha256", "mime", "encoding"},
+                "Unexpected internal Storage response")
+        return result
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        raise Failure("Internal Storage transport failed") from None
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
+class StorageAPI:
+    def __init__(self, stack):
+        self.stack = stack
+        self.service, self.anon = stack.service, stack.anon
+
+    def exchange(self, method, path, key, body=None, length=0, headers=None, expected=(200,),
+                 max_response=CHUNK):
+        meta = {"host": self.stack.gateway, "method": method, "path": "/storage/v1/" + path,
+                "length": length, "max_response": max_response,
+                "headers": {"apikey": key, "Authorization": "Bearer " + key,
+                            "Accept-Encoding": "identity"} | (headers or {})}
+        result = transport(["docker", "exec", "-i", self.stack.storage_cid, "node", "-e", NODE_TRANSPORT],
+                           meta, body, self.stack.env, self.stack.root)
+        require(result["status"] in expected, "Unexpected local Storage HTTP " + str(result["status"]))
+        require(result["encoding"].lower() == "identity", "Unexpected response encoding")
+        return result
 
     def create(self, bucket, public):
         body = json.dumps({"id": bucket, "name": bucket, "public": public}).encode()
-        conn, response = self.exchange("POST", "bucket", self.service, body,
-                                       {"Content-Type": "application/json"}, (200, 201))
-        conn.close()
+        self.exchange("POST", "bucket", self.service, body, len(body),
+                      {"Content-Type": "application/json"}, (200, 201))
 
     def upload(self, key, obj):
         path, size, checksum, mime = obj
-        # Recheck immediately before transmitting; no overwrite on conflicts.
         require(digest_file(path) == (size, checksum), "Backup bytes changed before replay")
         with path.open("rb") as f:
-            conn, response = self.exchange("POST", "object/" + encoded(key), self.service, f,
-                                           {"Content-Type": mime, "Content-Length": str(size),
-                                            "x-upsert": "false"}, (200, 201))
-            conn.close()
+            self.exchange("POST", "object/" + encoded(key), self.service, f, size,
+                          {"Content-Type": mime, "x-upsert": "false"}, (200, 201))
 
     def download(self, key, obj, public):
         _, size, checksum, mime = obj
         prefix = "object/public/" if public else "object/authenticated/"
-        conn, response = self.exchange("GET", prefix + encoded(key), self.anon if public else self.service)
-        try:
-            h, count = hashlib.sha256(), 0
-            require(response.getheader("Content-Type", "").split(";")[0].strip().lower() == mime.lower(),
-                    "Storage delivery MIME differs from backup")
-            for chunk in iter(lambda: response.read(CHUNK), b""):
-                count += len(chunk)
-                require(count <= size, "Unexpected extra object bytes")
-                h.update(chunk)
-            require((count, h.hexdigest()) == (size, checksum), "Storage round-trip checksum differs")
-        finally:
-            conn.close()
+        result = self.exchange("GET", prefix + encoded(key), self.anon if public else self.service,
+                               max_response=size)
+        require(result["mime"].split(";")[0].strip().lower() == mime.lower(),
+                "Storage delivery MIME differs from backup")
+        require((result["size"], result["sha256"]) == (size, checksum), "Storage round-trip checksum differs")
 
     def deny_private(self, key):
         for prefix in ("object/public/", "object/authenticated/"):
-            conn, response = self.exchange("GET", prefix + encoded(key), self.anon,
-                                           expected=(400, 401, 403, 404))
-            conn.close()
+            self.exchange("GET", prefix + encoded(key), self.anon, expected=(400, 401, 403, 404))
 
 
 def encoded(key):
@@ -436,10 +579,11 @@ def encoded(key):
 
 
 def replay(stack, buckets, objects):
-    api = StorageAPI(stack.port, stack.service, stack.anon)
+    api = StorageAPI(stack)
     for bucket, public in buckets.items():
         api.create(bucket, public)
     for key, obj in objects.items():
+        stack.verify_isolation()
         api.upload(key, obj)
     stack.verify_isolation()
     actual = stack.catalog()
@@ -449,6 +593,7 @@ def replay(stack, buckets, objects):
             {(b, n, o[1], o[3]) for (b, n), o in objects.items()} and
             len(actual["objects"]) == len(objects), "Restored object inventory differs")
     for index, (key, obj) in enumerate(objects.items(), 1):
+        stack.verify_isolation()
         api.download(key, obj, False)
         if buckets[key[0]]:
             api.download(key, obj, True)
@@ -488,6 +633,68 @@ def synthetic_backup(root):
                                                     "storage_buckets": len(buckets)}))
 
 
+def transport_self_test():
+    # The Node runtime is in the actual Storage container; CI also has Node
+    # locally so exercise its framing/streaming on generated bytes first.
+    node = shutil.which("node")
+    if not node:
+        print("Host Node unavailable; in-container transport will be verified by synthetic integration.",
+              flush=True)
+        return
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+    payload = bytes(range(256)) * 8193
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+        def do_POST(self):
+            data = self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(201 if data == payload and self.path == "/storage/v1/object/test.bin" else 400)
+            self.end_headers()
+        def do_GET(self):
+            if self.path == "/storage/v1/redirect":
+                self.send_response(302)
+                self.send_header("Location", "http://127.0.0.1:" + str(server.server_port) + "/storage/v1/object")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            try:
+                self.wfile.write(payload)
+            except OSError:
+                pass
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        cmd = [node, "-e", NODE_TRANSPORT.replace("port:8000", f"port:{server.server_port}", 1)]
+        meta = {"host": "127.0.0.1", "path": "/storage/v1/object/test.bin",
+                "method": "POST", "length": len(payload), "max_response": CHUNK, "headers": {}}
+        try:
+            import io
+            post = transport(cmd, meta, io.BytesIO(payload), local_env(), Path.cwd())
+            require(post["status"] == 201, "Internal streaming upload fixture failed")
+            get = meta | {"method": "GET", "length": 0, "max_response": len(payload)}
+            result = transport(cmd, get, None, local_env(), Path.cwd())
+            require(result["size"] == len(payload) and result["sha256"] == hashlib.sha256(payload).hexdigest(),
+                    "Internal streaming download fixture failed")
+            redirect = transport(cmd, get | {"path": "/storage/v1/redirect"}, None, local_env(), Path.cwd())
+            require(redirect["status"] == 302, "Unexpected transport redirect following")
+            for bad in (get | {"max_response": 1}, get | {"path": "http://example.invalid/"},
+                        get | {"host": "example.invalid"}):
+                try:
+                    transport(cmd, bad, None, local_env(), Path.cwd())
+                except Failure:
+                    pass
+                else:
+                    raise Failure("Unsafe transport fixture accepted")
+        finally:
+            server.shutdown()
+            thread.join()
+    print("Internal transport streaming, exact digest, redirect refusal and response limit tests passed.", flush=True)
+
+
 def self_test():
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
@@ -521,6 +728,14 @@ def self_test():
             pass
         else:
             raise Failure("Unsafe active binding accepted")
+    verify_port_bindings(loopback, {}, isolated=True)
+    try:
+        verify_port_bindings(loopback, {})
+    except Failure:
+        pass
+    else:
+        raise Failure("Missing bootstrap port accepted")
+    transport_self_test()
     print("Storage backup validation, path encoding, COPY decoding, tamper and port isolation tests passed.", flush=True)
 
 
@@ -535,7 +750,7 @@ def execute(root, synthetic=False, preflight=False):
                 "Local Storage replay not authorized")
     stack = LocalStack(synthetic=synthetic)
     try:
-        print("Starting a fresh unlinked loopback-only internal local stack.", flush=True)
+        print("Starting empty loopback-only bootstrap, then isolating the stack before replay.", flush=True)
         stack.start()
         receipt = replay(stack, buckets, objects)
     finally:
