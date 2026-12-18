@@ -128,7 +128,9 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  if(unified)Object.assign(flags,{CT_MEDIA_PRIVATE_DRAFTS_ENABLED:'true'});
  Object.assign(env,flags,{NEXT_PUBLIC_SUPABASE_URL:apiOrigin,NEXT_PUBLIC_SUPABASE_ANON_KEY:values.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:values.SERVICE_ROLE_KEY});
  const build=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build','--webpack'],{env,encoding:'utf8',timeout:300000,maxBuffer:16*1024*1024});
- writeFileSync(resolve(output,'pcr-build.log'),redact((build.stdout??'')+(build.stderr??'')));
+ const buildLog=redact((build.stdout??'')+(build.stderr??''));
+ writeFileSync(resolve(output,'pcr-build.log'),buildLog);
+ if(build.status!==0)console.error(buildLog.split('\n').filter(line=>/error TS\d+|Type error:|Failed to |Error:|Module not found/i.test(line)).slice(-12).map(line=>line.slice(0,500)).join('\n'));
  check('modern owner Next application build',build.status===0);
  mark('PCR modern owner browser acceptance');
  const browserDraft=await draft();

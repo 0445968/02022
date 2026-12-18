@@ -2,19 +2,19 @@
 import {useEffect,useRef,useState} from 'react';
 import {createClient} from '@/lib/db/supabase-client';
 import {SHORT_CAPTION_BUCKET,type ShortCaptionTrack} from '@/lib/permissions/short-captions';
-import {defaultCaptionLanguage,type VideoLanguage} from '@/lib/permissions/editorial-video';
+import {defaultCaptionLanguage,hasVttHeader,type VideoLanguage} from '@/lib/permissions/editorial-video';
 import {Play,Pause,Volume2,VolumeX} from '@/components/icons/solar-icons';
-export type PublicShort={id:string;title:string;caption:string;language:'en'|'es';video:string;cover:string;tracks:ShortCaptionTrack[]};
+export type PublicShort={id:string;title:string;caption:string;language:'en'|'es';video:string;cover:string;tracks:ShortCaptionTrack[];recordingLanguage?:VideoLanguage};
 const PLAYER_EVENT='ct-short-play';
 function time(n:number){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');}
-export function ShortVideoPlayer({short,locale,expanded=false,onOpen}:{short:PublicShort;locale:'en'|'es';expanded?:boolean;onOpen?:()=>void}){
+export function ShortVideoPlayer({short,locale,expanded=false,onOpen,autoPreview=false,captionBucket=SHORT_CAPTION_BUCKET}:{short:PublicShort;locale:'en'|'es';expanded?:boolean;onOpen?:()=>void;autoPreview?:boolean;captionBucket?:string}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const video=useRef<HTMLVideoElement>(null);
  const identity=useRef(Symbol('short-player'));
  const hoverGeneration=useRef(0);
  const [captionFiles,setCaptionFiles]=useState<{language:VideoLanguage;url:string}[]>([]),[captionChoice,setCaptionChoice]=useState<VideoLanguage|null>(null);
  const tracksKey=JSON.stringify(short.tracks??[]);
- useEffect(()=>{let active=true;const urls:string[]=[];setCaptionFiles([]);setCaptionChoice(null);const db=createClient();void(async()=>{const loaded:{language:VideoLanguage;url:string}[]=[];for(const track of JSON.parse(tracksKey) as ShortCaptionTrack[]){try{const {data,error}=await db.storage.from(SHORT_CAPTION_BUCKET).download(track.path);if(error||!data||data.size>1048576||!active)continue;const url=URL.createObjectURL(new Blob([await data.text()],{type:'text/vtt'}));if(!active){URL.revokeObjectURL(url);continue;}urls.push(url);loaded.push({language:track.language,url});}catch{}}if(active){setCaptionFiles(loaded);setCaptionChoice(defaultCaptionLanguage(short.language,locale,loaded.map(a=>a.language)));}})();return()=>{active=false;for(const url of urls)URL.revokeObjectURL(url);};},[tracksKey,short.language,locale]);
+ useEffect(()=>{let active=true;const urls:string[]=[];setCaptionFiles([]);setCaptionChoice(null);const db=createClient();void(async()=>{const loaded:{language:VideoLanguage;url:string}[]=[];for(const track of JSON.parse(tracksKey) as ShortCaptionTrack[]){try{const {data,error}=await db.storage.from(captionBucket).download(track.path);if(error||!data||data.size>1048576||!active)continue;const text=await data.text();if(!hasVttHeader(text)||!active)continue;const url=URL.createObjectURL(new Blob([text],{type:'text/vtt'}));if(!active){URL.revokeObjectURL(url);continue;}urls.push(url);loaded.push({language:track.language,url});}catch{}}if(active){setCaptionFiles(loaded);setCaptionChoice(defaultCaptionLanguage(short.recordingLanguage??short.language,locale,loaded.map(a=>a.language)));}})();return()=>{active=false;for(const url of urls)URL.revokeObjectURL(url);};},[tracksKey,short.language,short.recordingLanguage,locale,captionBucket]);
  useEffect(()=>{const el=video.current;if(el)for(const track of Array.from(el.textTracks))track.mode=track.language===captionChoice?'showing':'disabled';},[captionFiles,captionChoice]);
  function cycleCaptions(){const choices:(VideoLanguage|null)[]=[null,...captionFiles.map(a=>a.language)];setCaptionChoice(c=>choices[(choices.indexOf(c)+1)%choices.length]??null);}
  const [playing,setPlaying]=useState(false),[muted,setMuted]=useState(!expanded),[volume,setVolume]=useState(1),[duration,setDuration]=useState(0),[position,setPosition]=useState(0),[failed,setFailed]=useState(false),[volumeOpen,setVolumeOpen]=useState(false);
@@ -22,6 +22,9 @@ export function ShortVideoPlayer({short,locale,expanded=false,onOpen}:{short:Pub
  useEffect(()=>{if(expanded){const el=video.current;if(el)void el.play().catch(()=>{});}},[expanded]);
  function startHoverPreview(pointerType:string){if(expanded||pointerType!=='mouse'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const el=video.current;if(!el)return;const attempt=++hoverGeneration.current;el.muted=true;setMuted(true);void el.play().catch(()=>{if(attempt===hoverGeneration.current&&el.error)setFailed(true);});}
  function stopHoverPreview(){if(expanded)return;hoverGeneration.current++;video.current?.pause();}
+ // Unified story cards mount only after a hovered exact release is signed.
+ // The legacy player does not opt into this behavior.
+ useEffect(()=>{if(!autoPreview||expanded)return;startHoverPreview('mouse');return()=>{stopHoverPreview();};},[autoPreview,expanded,short.video]);
  function toggle(){const el=video.current;if(!el)return;if(el.paused)void el.play().catch(()=>setFailed(true));else el.pause();}
  function adjust(value:number){const el=video.current;if(!el)return;el.volume=value;el.muted=value===0;setVolume(value);setMuted(el.muted);}
  function toggleMute(){const el=video.current;if(!el)return;if(el.muted||el.volume===0){if(el.volume===0)el.volume=1;el.muted=false;}else el.muted=true;setMuted(el.muted);setVolume(el.volume);}
