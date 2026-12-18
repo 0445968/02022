@@ -1,3 +1,4 @@
+import {originalPublicationDateProblem} from '@/lib/permissions/original-publication-date';
 import {editorialWriteProblem} from '@/lib/permissions/unified-editorial-gate';
 import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import { NextResponse } from 'next/server';
@@ -210,14 +211,8 @@ export async function PUT(
   if(editorialProblem)return NextResponse.json({error:editorialProblem},{status:422});
   const modernOwner=process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
   if(modernOwner&&body.originallyPublishedAt!==undefined&&body.originallyPublishedAt!==null){
-    const value=body.originallyPublishedAt;
-    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/.test(value)){
-      return NextResponse.json({error:'Invalid original publication date.'},{status:422});
-    }
-    const date=new Date(value);
-    if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value.slice(0,10)||date.getTime()>Date.now()){
-      return NextResponse.json({error:'Original publication date must be a valid past or current date.'},{status:422});
-    }
+    const problem=originalPublicationDateProblem(body.originallyPublishedAt);
+    if(problem)return NextResponse.json({error:problem==='invalid'?'Invalid original publication date.':'Original publication date must be a valid past or current date.'},{status:422});
   }
   // Do not permit a status-only call or clearing the historical date in the
   // same publication request to bypass the staged archive acceptance gate.

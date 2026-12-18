@@ -18,3 +18,16 @@ export function parseUnifiedEpisodes(raw:unknown):UnifiedEpisode[]{
 }
 export const episodeArticlePath=(p:UnifiedEpisode)=>'/'+p.language+'/article/'+encodeURIComponent(p.slug);
 export const episodeDeliveryPath=(p:UnifiedEpisode,kind:'media'|'artwork')=>'/en/podcasts/episode/'+p.story_id+'/'+kind;
+
+/** Only the dedicated public feed projection may attach a canonical GUID. Its
+ * selected story ID is still the one independently approved for distribution. */
+export type UnifiedFeedEpisode=UnifiedEpisode&{feed_id:string};
+export function parseUnifiedFeedEpisodes(raw:unknown,showId:string):UnifiedFeedEpisode[]{
+ if(!originalId(showId)||!Array.isArray(raw))throw Error('Invalid feed');
+ const episodes=parseUnifiedEpisodes(raw),seen=new Set<string>();
+ return episodes.map((episode,i)=>{
+  const row=raw[i];
+  if(!obj(row)||!originalId(row.feed_id)||seen.has(row.feed_id)||!episode.distributed||episode.show_id!==showId)throw Error('Invalid feed identity');
+  seen.add(row.feed_id);return {...episode,feed_id:row.feed_id};
+ });
+}

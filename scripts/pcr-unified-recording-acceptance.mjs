@@ -164,6 +164,50 @@ export async function runRecordingAcceptance({owner,reader,anonymous,users,check
  check('external distribution appears in public directory',(await episodeRead())?.distributed===true);
  check('owner withdraws distribution',ok('exact release distribution withdrawal',await owner.rpc('staff_manage_unified_podcast_distribution',{...args,p_approved:false})).ok===true);
  check('website remains public after distribution withdrawal',(await episodeRead())?.distributed===false);
+
+ // Publish a genuinely linked manual Spanish copy using the same immutable
+ // audio and independently prepared delivery; never infer distribution consent
+ // from the source story, the translation link or the public website listing.
+ const link=ok('read published podcast translation state',await owner.rpc('staff_read_story_translation',{p_story:episode.id}));
+ const label='Podcast sintetico traducido';
+ const translated=ok('create linked Spanish podcast draft',await owner.rpc('staff_create_story_translation',{p_source:episode.id,p_expected:link.sourceFingerprint,p_headline:label,p_request:randomUUID(),p_reason:'Synthetic localized podcast publication'}));
+ const targetBody=structuredClone(episode.body);
+ targetBody.content=[{type:'paragraph',content:[{type:'text',text:'Texto sintetico de traduccion'}]}];
+ for(const item of targetBody.attrs.editorialBlocks.items)item.fields.text='Texto sintetico traducido';
+ const savedTarget=ok('save Spanish recording draft',await owner.from('stories').update({body:targetBody,summary:'Descripcion sintetica',updated_by:users.owner.id}).eq('id',translated.targetId).select('slug').single());
+ const target={id:translated.targetId,slug:savedTarget.slug,label,body:targetBody,refs:episode.refs};
+ check('linked translated recording exposes exact reusable sources',ok('linked recording source lookup',await owner.rpc('staff_read_linked_recording_sources',{p_target:target.id}))?.refs?.primary===audio.id);
+ const targetRelease=ok('prepare exact translated audio',await prepare(target));await copy(target,targetRelease);target.release=await publish(target,targetRelease);
+ check('current verified pair shares only the immutable recording identity',sql('verified podcast recording pair',['-Atc',"select exists(select 1 from newsroom_private.unified_current_recording_pairs() where source_story="+uuid(episode.id)+" and target_story="+uuid(target.id)+")::text"])==='true');
+ const metadata=ok('owner saves show distribution metadata',await owner.rpc('staff_manage_podcast_show_distribution',{p_action:'save',p_show:show.id,p_revision:-1,p_payload:{publisher:'Synthetic publisher',category:'News',language:'en',explicit:false}}));
+ check('explicit distribution metadata persisted',metadata.metadata?.revision===0);
+ const feed=async()=>ok('anonymous approved podcast feed projection',await anonymous.rpc('read_unified_podcast_feed',{p_show:show.id}));
+ const feedMeta=async()=>ok('anonymous podcast feed metadata',await anonymous.rpc('read_unified_podcast_feed_metadata',{p_show:show.id}));
+ const feedUrl=appOrigin+'/en/podcasts/show/'+show.id+'/feed.xml';
+ const deliveryUrl=id=>appOrigin+'/en/podcasts/episode/'+id+'/media';
+ const fetchLocal=url=>fetch(url,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+ check('neither public copy implies distribution consent',(await feed()).length===0&&await feedMeta()===null&&(await fetchLocal(feedUrl)).status===404);
+ const targetArgs={...args,p_story:target.id,p_release:target.release.releaseId};
+ const approve=async (a,on)=>ok('owner makes exact release decision',await owner.rpc('staff_manage_unified_podcast_distribution',{...a,p_approved:on}));
+ async function assertFeed(selected,deniedId=null){
+  const rows=await feed();
+  check('one approved feed entry retains canonical source GUID and exact selected release',rows.length===1&&rows[0].feed_id===episode.id&&rows[0].story_id===selected.id&&rows[0].release_id===selected.release.releaseId&&rows[0].distributed===true);
+  check('approved feed metadata public',(await feedMeta())?.publisher==='Synthetic publisher');
+  const res=await fetchLocal(feedUrl),xml=await res.text();
+  check('actual RSS HTTP returns exactly one canonical GUID',res.status===200&&res.headers.get('content-type')?.includes('application/rss+xml')&&xml.split('urn:uuid:'+episode.id).length===2&&(xml.match(/<item>/g)??[]).length===1);
+  check('actual RSS points to exact selected public article, enclosure and artwork',xml.includes('/'+(selected===episode?'en':'es')+'/article/'+selected.slug)&&xml.includes('/episode/'+selected.id+'/media')&&xml.includes('/episode/'+selected.id+'/artwork')&&!xml.includes(rows[0].recording_path));
+  const media=await fetchLocal(deliveryUrl(selected.id));
+  check('selected approved enclosure returns a signed local delivery redirect',media.status===307&&new URL(media.headers.get('location')).origin===apiOrigin);
+  const exact=await fetch(media.headers.get('location'),{redirect:'error',signal:AbortSignal.timeout(10000)});
+  check('feed enclosure returns the exact selected published audio bytes',exact.ok&&digest(Buffer.from(await exact.arrayBuffer()))===digest(bytesById.get(audio.id)));
+  if(deniedId)check('unapproved alternate copy cannot obtain enclosure redirect',(await fetchLocal(deliveryUrl(deniedId))).status===404);
+ }
+ await approve(targetArgs,true);await assertFeed(target,episode.id);
+ await approve(args,true);await assertFeed(episode);
+ await approve(args,false);await assertFeed(target,episode.id);
+ await approve(targetArgs,false);
+ check('both withdrawals remove feed and public distribution metadata',(await feed()).length===0&&await feedMeta()===null&&(await fetchLocal(feedUrl)).status===404&&(await fetchLocal(deliveryUrl(target.id))).status===404);
+ check('both website podcast releases remain public after external withdrawal',!!(await publicRelease(episode)).data&&!!(await publicRelease(target)).data);
  // Anonymous real browser: actual media element decodes delivered video
  // and audio; exact signed paths and byte equality were verified above.
  for(const [story,kind,button] of [[first,'video','Play video'],[short2,'video','Play video'],[episode,'audio','Play recording']]){

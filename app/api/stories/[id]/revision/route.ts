@@ -1,3 +1,4 @@
+import {originalPublicationDateProblem} from '@/lib/permissions/original-publication-date';
 import {editorialWriteProblem} from '@/lib/permissions/unified-editorial-gate';
 import {isStoryType,storyTypesEnabled,type StoryType} from '@/lib/permissions/story-types';
 import {
@@ -353,7 +354,10 @@ export async function PUT(request: Request, props: RouteContext) {
   // Date validation
   // --------------------------------------------------
 
-  if (
+  if(process.env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&body.originallyPublishedAt!==undefined&&body.originallyPublishedAt!==null){
+    const problem=originalPublicationDateProblem(body.originallyPublishedAt);
+    if(problem)return NextResponse.json({error:problem==='invalid'?'Invalid original publication date.':'Original publication date must be a valid past or current date.'},{status:422});
+  } else if (
     body.originallyPublishedAt
   ) {
     const originalDate =

@@ -41,6 +41,8 @@ export const CANDIDATE = Object.freeze([
 // Separate from the ten actual-backup-rehearsed files; synthetic acceptance only until a new operator receipt.
 export const EXTENSION=Object.freeze(['supabase/staged/unified_homepage_shorts_playlist.sql','a755b5f2c85d5a7bd4ac5418d96b8c1040a41bf7992abab19bde0072de18fea9']);
 export function verifyExtension(read=readFileSync){assert.equal(createHash('sha256').update(read(EXTENSION[0])).digest('hex'),EXTENSION[1],'Unrehearsed extension digest drift');}
+export const FEED_EXTENSION=Object.freeze(['supabase/staged/unified_podcast_feed_identity.sql','4ed53d2ee5780c15a30bc5a96548d8c4fd2014f5eb32bd7d8d80cacb804107d0']);
+export function verifyFeedExtension(read=readFileSync){assert.equal(createHash('sha256').update(read(FEED_EXTENSION[0])).digest('hex'),FEED_EXTENSION[1],'Unrehearsed feed extension digest drift');}
 export function verifyCandidate(read=readFileSync){
  for(const [path,digest] of CANDIDATE){
   assert.equal(createHash('sha256').update(read(path)).digest('hex'),digest,'Rehearsed candidate digest drift: '+path);
@@ -54,9 +56,9 @@ export function applyUnifiedSyntheticSchema({apply,check,fingerprint,read=readFi
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.equal(process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE,'yes');
- verifyCandidate(read); verifyExtension(read); // Validate the entire candidate and separately pinned extension before first apply.
+ verifyCandidate(read); verifyExtension(read); verifyFeedExtension(read); // Validate the entire candidate and separately pinned extension before first apply.
  const before=fingerprint();
- for(const path of [...POST_CUTOVER,...STAGED,...CANDIDATE.map(([path])=>path),EXTENSION[0]]){
+ for(const path of [...POST_CUTOVER,...STAGED,...CANDIDATE.map(([path])=>path),EXTENSION[0],FEED_EXTENSION[0]]){
   apply(path);
   check('Synthetic story projection preserved after '+path,fingerprint()===before);
  }

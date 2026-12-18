@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 
-const ORIGINAL='2001-02-03T12:00:00Z';
+const ORIGINAL='2001-02-03T23:30:00.123456-05:00';
 const COPY='Synthetic archived newsroom acceptance copy';
 const CREDIT='Synthetic fixture photographer';
 const ALT='Synthetic archival image';
@@ -102,6 +102,18 @@ export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,use
   const saved=await ctx.request.put(appOrigin+'/api/stories/'+storyId,{...write,data:{headline,body,originallyPublishedAt:ORIGINAL,featuredImageId:restored.mediaId,imageCredit:CREDIT,imageCaption:ALT,primaryCategoryId:categoryId,categoryIds:[categoryId],createVersion:true}});
   check('cookie-authenticated historical '+storyType+' save with version and approved image (HTTP '+saved.status()+')',saved.ok());
   check('stored archive draft keeps date, byline, category, cover and inline image',sql('archive draft completeness',['-Atc',"select (status='draft' and originally_published_at='"+ORIGINAL+"'::timestamptz and author_id="+uuid(users.legacy.id)+" and created_by="+uuid(users.owner.id)+" and primary_category_id="+uuid(categoryId)+" and featured_image_id="+uuid(restored.mediaId)+" and (body->'content'->1->'attrs'->>'mediaAssetId')='"+restored.mediaId+"' and exists(select 1 from public.story_versions v where v.story_id=s.id))::text from public.stories s where id="+uuid(storyId)])==='true');
+  // Re-save the actual database serialization, including offset and
+  // microseconds. Also require the API to reject malformed/future inputs
+  // without altering the persisted exact source instant.
+  const roundTrip=sql('archive stored ISO timestamp',['-Atc',"select to_jsonb(originally_published_at)#>>'{}' from public.stories where id="+uuid(storyId)]);
+  assert.match(roundTrip,/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.123456(?:Z|[+-]\d{2}:\d{2})$/);
+  const resaved=await ctx.request.put(appOrigin+'/api/stories/'+storyId,{...write,data:{originallyPublishedAt:roundTrip}});
+  check('cookie-authenticated resave of exact stored timezone/microseconds (HTTP '+resaved.status()+')',resaved.ok());
+  for(const invalid of ['2001-02-30T00:00:00+00:00','2001-02-03T24:00:00Z','9999-12-31T23:59:59Z']){
+   const denied=await ctx.request.put(appOrigin+'/api/stories/'+storyId,{...write,data:{originallyPublishedAt:invalid}});
+   check('invalid historical timestamp denied (HTTP '+denied.status()+')',denied.status()===422);
+  }
+  check('original instant preserved after valid and rejected resaves',sql('exact timestamp resave',['-Atc',"select (originally_published_at='"+ORIGINAL+"'::timestamptz)::text from public.stories where id="+uuid(storyId)])==='true');
   for(const [table,filter] of [['stories','id'],['story_versions','story_id']]){
    const read=await fetch(apiOrigin+'/rest/v1/'+table+'?select=id&'+filter+'=eq.'+storyId,{headers:{apikey:anonKey,Authorization:'Bearer '+anonKey},redirect:'error',signal:AbortSignal.timeout(10000)});
    check('anonymous cannot read saved historical '+table,read.status===401||read.status===403||(read.ok&&Array.isArray(await read.clone().json())&&(await read.json()).length===0));

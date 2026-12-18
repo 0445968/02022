@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,verifyExtension,EXTENSION,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
+import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,verifyExtension,EXTENSION,verifyFeedExtension,FEED_EXTENSION,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
 import {readFileSync,readdirSync} from 'node:fs';
 
 const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
@@ -28,4 +28,15 @@ test('local schema application refuses execution without explicit isolated CI fl
   assert.throws(()=>applyUnifiedSyntheticSchema({apply:()=>applied++,check:()=>{},fingerprint:()=>''}));
   assert.equal(applied,0);
  }finally{if(previous===undefined)delete process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE;else process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE=previous;}
+});
+
+test('feed extension is independently pinned and refuses digest drift before any apply',()=>{
+ assert.equal(CANDIDATE.length,10);assert.notEqual(FEED_EXTENSION[0],EXTENSION[0]);
+ verifyFeedExtension();assert.throws(()=>verifyFeedExtension(()=>Buffer.from('changed')),/feed extension digest drift/);
+ const old=Object.fromEntries(['CI','PCR_MODERN_OWNER_ACCEPTANCE','PCR_UNIFIED_HISTORICAL_ACCEPTANCE'].map(key=>[key,process.env[key]]));
+ try{
+  Object.assign(process.env,{CI:'true',PCR_MODERN_OWNER_ACCEPTANCE:'yes',PCR_UNIFIED_HISTORICAL_ACCEPTANCE:'yes'});
+  let applied=0;assert.throws(()=>applyUnifiedSyntheticSchema({apply:()=>applied++,check:()=>{},fingerprint:()=>'',read:path=>path===FEED_EXTENSION[0]?Buffer.from('changed'):readFileSync(path)}),/feed extension digest drift/);
+  assert.equal(applied,0);
+ }finally{for(const [key,value] of Object.entries(old))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });

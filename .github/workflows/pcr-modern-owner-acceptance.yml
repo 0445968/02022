@@ -15,6 +15,12 @@ on:
       - 'components/editorial/story-editor/useStoryEditorState.ts'
       - 'components/editorial/story-editor/useStoryRevision.ts'
       - 'components/editorial/story-editor/StorySettingsPanel.tsx'
+      - 'app/api/stories/[id]/route.ts'
+      - 'app/api/stories/[id]/revision/route.ts'
+      - 'app/**/podcasts/**/route.ts'
+      - 'lib/podcasts/**'
+      - 'lib/permissions/unified-podcast-directory.ts'
+      - 'tests/unified-editorial-podcast-directory.test.mjs'
       - 'lib/permissions/original-publication-date.ts'
       - 'tests/unified-editorial-original-publication-date.test.mjs'
       - 'components/editorial/article/StoryVideoPlayer.tsx'
@@ -68,7 +74,7 @@ jobs:
           node --check scripts/pcr-unified-local-schema.mjs
           node --check scripts/pcr-unified-historical-browser.mjs
           node --check scripts/pcr-unified-recording-acceptance.mjs
-          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --experimental-strip-types --test tests/pcr-unified-local-schema.test.mjs tests/unified-editorial-recording-acceptance-fixture.test.mjs tests/unified-editorial-transcript-seeking.test.mjs tests/unified-editorial-original-publication-date.test.mjs; fi
+          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --experimental-strip-types --test tests/pcr-unified-local-schema.test.mjs tests/unified-editorial-recording-acceptance-fixture.test.mjs tests/unified-editorial-transcript-seeking.test.mjs tests/unified-editorial-original-publication-date.test.mjs tests/unified-editorial-podcast-directory.test.mjs; fi
           node scripts/pcr-production-hosted-gate.test.cjs
           node --check scripts/ct15-local-platform-integration.mjs
           npm install --prefix "$RUNNER_TEMP/pcr-cli" --no-save supabase@3.2.0
