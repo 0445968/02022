@@ -43,6 +43,8 @@ export const EXTENSION=Object.freeze(['supabase/staged/unified_homepage_shorts_p
 export function verifyExtension(read=readFileSync){assert.equal(createHash('sha256').update(read(EXTENSION[0])).digest('hex'),EXTENSION[1],'Unrehearsed extension digest drift');}
 export const FEED_EXTENSION=Object.freeze(['supabase/staged/unified_podcast_feed_identity.sql','4ed53d2ee5780c15a30bc5a96548d8c4fd2014f5eb32bd7d8d80cacb804107d0']);
 export function verifyFeedExtension(read=readFileSync){assert.equal(createHash('sha256').update(read(FEED_EXTENSION[0])).digest('hex'),FEED_EXTENSION[1],'Unrehearsed feed extension digest drift');}
+export const RPC_EXTENSION=Object.freeze(['supabase/staged/unified_recording_rpc_boundaries.sql','effbef9cd5635e0948754ff2b729eebe270b99be12df0bd8561cd60ccb18ccea']);
+export function verifyRpcExtension(read=readFileSync){assert.equal(createHash('sha256').update(read(RPC_EXTENSION[0])).digest('hex'),RPC_EXTENSION[1],'Unrehearsed recording RPC extension digest drift');}
 export function verifyCandidate(read=readFileSync){
  for(const [path,digest] of CANDIDATE){
   assert.equal(createHash('sha256').update(read(path)).digest('hex'),digest,'Rehearsed candidate digest drift: '+path);
@@ -56,9 +58,9 @@ export function applyUnifiedSyntheticSchema({apply,check,fingerprint,read=readFi
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.equal(process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE,'yes');
- verifyCandidate(read); verifyExtension(read); verifyFeedExtension(read); // Validate the entire candidate and separately pinned extension before first apply.
+ verifyCandidate(read); verifyExtension(read); verifyFeedExtension(read); verifyRpcExtension(read); // Validate the entire candidate and separately pinned extension before first apply.
  const before=fingerprint();
- for(const path of [...POST_CUTOVER,...STAGED,...CANDIDATE.map(([path])=>path),EXTENSION[0],FEED_EXTENSION[0]]){
+ for(const path of [...POST_CUTOVER,...STAGED,...CANDIDATE.map(([path])=>path),EXTENSION[0],FEED_EXTENSION[0],RPC_EXTENSION[0]]){
   apply(path);
   check('Synthetic story projection preserved after '+path,fingerprint()===before);
  }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,verifyExtension,EXTENSION,verifyFeedExtension,FEED_EXTENSION,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
+import {assertForwardCatalog,POST_CUTOVER,CANDIDATE,verifyCandidate,verifyExtension,EXTENSION,verifyFeedExtension,FEED_EXTENSION,verifyRpcExtension,RPC_EXTENSION,applyUnifiedSyntheticSchema} from '../scripts/pcr-unified-local-schema.mjs';
 import {readFileSync,readdirSync} from 'node:fs';
 
 const manifest=readFileSync('docs/clear-talks/CT15_FORWARD_MIGRATION_MANIFEST.md','utf8');
@@ -37,6 +37,17 @@ test('feed extension is independently pinned and refuses digest drift before any
  try{
   Object.assign(process.env,{CI:'true',PCR_MODERN_OWNER_ACCEPTANCE:'yes',PCR_UNIFIED_HISTORICAL_ACCEPTANCE:'yes'});
   let applied=0;assert.throws(()=>applyUnifiedSyntheticSchema({apply:()=>applied++,check:()=>{},fingerprint:()=>'',read:path=>path===FEED_EXTENSION[0]?Buffer.from('changed'):readFileSync(path)}),/feed extension digest drift/);
+  assert.equal(applied,0);
+ }finally{for(const [key,value] of Object.entries(old))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+});
+
+test('recording RPC boundary extension is independently pinned and rejects drift before any SQL',()=>{
+ assert.equal(CANDIDATE.length,10);assert.ok(![EXTENSION[0],FEED_EXTENSION[0]].includes(RPC_EXTENSION[0]));
+ verifyRpcExtension();assert.throws(()=>verifyRpcExtension(()=>Buffer.from('changed')),/recording RPC extension digest drift/);
+ const old=Object.fromEntries(['CI','PCR_MODERN_OWNER_ACCEPTANCE','PCR_UNIFIED_HISTORICAL_ACCEPTANCE'].map(key=>[key,process.env[key]]));
+ try{
+  Object.assign(process.env,{CI:'true',PCR_MODERN_OWNER_ACCEPTANCE:'yes',PCR_UNIFIED_HISTORICAL_ACCEPTANCE:'yes'});
+  let applied=0;assert.throws(()=>applyUnifiedSyntheticSchema({apply:()=>applied++,check:()=>{},fingerprint:()=>'',read:path=>path===RPC_EXTENSION[0]?Buffer.from('changed'):readFileSync(path)}),/recording RPC extension digest drift/);
   assert.equal(applied,0);
  }finally{for(const [key,value] of Object.entries(old))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
