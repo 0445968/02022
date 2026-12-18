@@ -14,4 +14,40 @@ Only issue **PRODUCTION READY — HISTORICAL WRITTEN ARTICLE UPLOADS APPROVED** 
 ## After approval
 User may continue uploading ordinary written articles on the existing live production deployment. Keep review isolated. At the eventual release freeze, obtain a fresh consistent backup including all intervening uploads, compare current production against that backup rather than the old baseline, and repeat the exact candidate migration replay and recovery checks. Never restore an old snapshot over newly uploaded articles. Vercel rollback alone cannot undo SQL. Future production migration/promotion requires its own authorization.
 ## Current status
-Preparation only; no hosted checks, fresh backup, restore, SQL execution or browser acceptance performed in this commit. Upload hold remains. Existing production is unchanged.
+2026-12-17 operator-provided v21 isolated rehearsal receipt: **SQL recovery PASS; historical upload approval still BLOCKED.** No hosted writes, deployments, or promotion.
+
+### Verified recovery evidence
+- Backup v4 finished 2026-12-17T01:52:53.108154Z. Verified 52 files including 46 Storage objects / 264,727,670 bytes, 33 managed COPY table headers. Restored counts: 24 stories (18 published), 43 versions, five revisions, 25 media, four Auth accounts, three editorial accounts, 19 homepage slots, one homepage draft.
+- Database restoration, modern baseline and all 18 independently captured production fingerprints passed; 116 original protected relations compared after every candidate migration and unchanged. All 39 managed policies matched the original snapshot and were reconstructed from the verified dump reference (eight multiline). Four known Auth additive compatibility columns recovered only in the disposable local environment.
+- Exact candidate source `aa08dc0b44cf8f942da8f1b5107243fe8b713aaf` (contract workflow 50092932632 successful). All ten staged SQL files ran in dependency order, all 16 candidate constraints validated, original row projections preserved. RLS all application tables, owner configured, anonymous publication denied, authenticated RPC available, new release table empty, recording and structured settings disabled, and local owner archive authorization probe all passed. Network-none, no host port, isolated Unix socket and cleanup were verified.
+- Local bootstrap default grants caused a restored public owner-publication RPC ACL discrepancy during earlier runs. v21 independently verified underlying routine contracts against production catalog metadata and recovered the public RPC ACL locally to exactly postgres/authenticated; no RLS or routine configuration repair was needed. This is targeted owner-publication security fidelity, not an exhaustive audit of every routine ACL. Source backup and hosted database were not modified.
+- Operator receipt is evidence of local execution, not independently run hosted SQL. Actual Storage API restore and synthetic owner browser publication acceptance explicitly remain untested.
+
+### Current live deployment discrepancy (read-only Vercel verification, 2026-12-17)
+- Public alias `clear-talks.vercel.app` still resolves to READY deployment `dpl_y2kRCvDEs8YrgT6n1o69Tn29zfSY`, source `f5c0140fb2db165e43303a064f7bc15b765d4505` (main; December 8). Confirmed independently by deployment lookup and alias lookup.
+- Latest READY production-target deployment `dpl_4Cwvutc5xeHfGhC8MGqLKSkY2hkA`, source `6d2cee9365f048a6299873f3876f764165b2ac66` (`release/pcr-modern-owner-2026-12-08`), is separate and has only its release branch alias `clear-talks-git-release-pcr-moder-1f08de-clear-talks-enterprise.vercel.app`. This production-target artifact is not an isolated review database. Do not create synthetic tests there or repoint aliases without explicit approval.
+- Verify exact production-target database configuration and flags, existing public media/read-only routes and owner editor, then resolve which deployment must serve actual public publishing. Public alias mismatch blocks approval of live historical uploads. No promotion authorized or performed.
+
+### Remaining gates
+1. Confirm correct environment pairing and staging/alias intent; verify on the correct artifact without publishing test content to production.
+2. Isolated review actual Storage API restoration and owner-authenticated historical written/opinion/bilingual publication plus edit/provenance/browser denial acceptance, using only synthetic editorial test data in review and keeping any restored real backups local and isolated.
+3. Read-only existing production public pages/media and existing authorized owner editor smoke check. Record explicit PASS for each gate before issuing upload approval.
+
+**Do not upload historical articles yet**. Future different candidate source requires its own pinned replay; never restore this snapshot over newer production content.
+
+
+### Pinned migration receipt
+All files in `supabase/staged/`; every original projection matched.
+
+| Position | SQL file | SHA-256 |
+|---:|---|---|
+| 1 | `unified_editorial_spec.sql` | `f1cdec7e53cf02e022a551e34357281fc8ed1df209b99e7c532aa40237063262` |
+| 2 | `unified_multimedia_library.sql` | `1aeaff57b9d39f79e23d21fb72b9bc7cd9394982524d66e9ceb60efd5df0ab4d` |
+| 3 | `unified_editorial_blocks.sql` | `7e90a4a0dd8e55dd5f9b556516ad426c7ca7a456928f916de9bd974d01e8bc32` |
+| 4 | `unified_editorial_relationships.sql` | `dd1c1eb84ffe7a26bbee4f0fa0a88340ab5e073fbc9447f62f314607aaef025c` |
+| 5 | `unified_story_video_release.sql` | `2f43c9241329e0985ecd8a63f33459bb4cd6645ddcdd5451d872d520f5efeddd` |
+| 6 | `unified_recording_owner_publication.sql` | `0163393ee24db729afe6504843ff5ad2ff8f8e82d84877934e2d7a2ca8ba53f4` |
+| 7 | `unified_bilingual_recording_sources.sql` | `e1486e0e52e295e6775a5ac81ad2368a6e8c47e79ec887773ccb010ef22785b1` |
+| 8 | `unified_podcast_distribution.sql` | `71606dcadc717759ee1d19bc2d1f65fb4d807c86fdcbc5423dc9f4357a099c46` |
+| 9 | `unified_public_video_directory.sql` | `d0a37903234cba5a06f9dca44fdec4ec12e98fe33c90e7f1ca351cc59a5ec1c0` |
+| 10 | `unified_homepage_video_playlist.sql` | `c49bb6eff248d59394d2550e85620b58245f28a728ce7f4f338ae02f9f9215b0` |
