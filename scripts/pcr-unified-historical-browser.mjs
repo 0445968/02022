@@ -8,7 +8,7 @@ const CREDIT='Synthetic fixture photographer';
 const ALT='Synthetic archival image';
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 
-export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,users,check,sql,uuid,json,anonKey}){
+export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,users,check,sql,uuid,json,anonKey,registerFixtureMedia}){
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_UNIFIED_HISTORICAL_ACCEPTANCE,'yes');
  assert.equal(appOrigin,'http://localhost:3016');
@@ -62,6 +62,33 @@ export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,use
  check('synthetic Storage replay public bytes verified',downloaded.ok&&hash(Buffer.from(await downloaded.arrayBuffer()))===sourceDigest);
  const replay=await ctx.request.post(endpoint+'/'+restoredDraft+'/approve',{...write,data:rights});
  check('owner approval replay preserves catalog identity',replay.ok()&&(await json('approval replay',replay)).mediaId===restored.mediaId);
+ // The exact production admission view deliberately refuses loopback URLs.
+ // Keep its SQL and all rights rules intact. After verifying the actual local
+ // upload and replay above, give ONLY the disposable catalog row a canonical
+ // HTTPS-shaped URL. The browser intercept maps that exact URL to the real
+ // local public Storage object; no request goes to a hosted Supabase project.
+ check('production admission rejects loopback catalog URL',sql('local origin guard',['-Atc',"select (not exists(select 1 from newsroom_private.assigned_approved_media where id="+uuid(restored.mediaId)+"))::text"])==='true');
+ const deliveryUrl=restored.url;
+ const canonicalUrl='https://synthetic-pcr-fixture-000000.supabase.co'+new URL(deliveryUrl).pathname;
+ const quote=value=>"'"+value.replaceAll("'","''")+"'";
+ const normalized=sql('canonical fixture catalog URL',['-Atc',"update public.media_assets set url="+quote(canonicalUrl)+" where id="+uuid(restored.mediaId)+" and url="+quote(deliveryUrl)+" returning id"]);
+ check('only disposable approved catalog row normalized',normalized.split('\n').includes(restored.mediaId));
+ registerFixtureMedia(canonicalUrl,deliveryUrl);
+ restored.url=canonicalUrl;
+ const nodeJson=sql('read exact approved image node',['-Atc','select node from newsroom_private.assigned_approved_media where id='+uuid(restored.mediaId)]);
+ check('production media eligibility admits canonical fixture path',!!nodeJson);
+ const inline=JSON.parse(nodeJson);
+ assert.equal(inline.attrs.src,canonicalUrl);assert.equal(inline.attrs.alt,ALT);assert.equal(inline.attrs.credit,CREDIT);
+ // Never invent approval attributes. Use the same exact projection required
+ // by check_publication_media, including optional description and credit.
+ const altered=structuredClone(inline);altered.attrs.credit='Unapproved changed credit';
+ const invalidBody={type:'doc',content:[altered]};
+ sql('altered approved image must fail',['-v','ON_ERROR_STOP=1','-c',`do $test$ begin
+  begin perform newsroom_private.check_publication_media(${quote(JSON.stringify(invalidBody))}::jsonb,null,null);
+   raise exception 'Modified credit passed';
+  exception when sqlstate '22023' then null;end;
+ end $test$;`]);
+ check('exact publication validator rejects modified approved image credit',true);
  const categoryId=sql('synthetic category',['-Atc','select id from public.categories where active order by id limit 1']);
  uuid(categoryId); // Require a category in the seeded fixture, do not silently omit it.
  const drafts=[];
@@ -71,7 +98,7 @@ export async function prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,use
   check('cookie-authenticated historical '+storyType+' draft creation (HTTP '+create.status()+')',create.ok());
   const draft=await json('historical creation',create);
   const storyId=draft.id;uuid(storyId);assert.match(draft.slug,/^[a-z0-9-]+$/);
-  const body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:COPY}]},{type:'image',attrs:{src:restored.url,alt:ALT,mediaAssetId:restored.mediaId,approvedAttachment:true,credit:CREDIT}}]};
+  const body={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:COPY}]},inline]};
   const saved=await ctx.request.put(appOrigin+'/api/stories/'+storyId,{...write,data:{headline,body,originallyPublishedAt:ORIGINAL,featuredImageId:restored.mediaId,imageCredit:CREDIT,imageCaption:ALT,primaryCategoryId:categoryId,categoryIds:[categoryId],createVersion:true}});
   check('cookie-authenticated historical '+storyType+' save with version and approved image (HTTP '+saved.status()+')',saved.ok());
   check('stored archive draft keeps date, byline, category, cover and inline image',sql('archive draft completeness',['-Atc',"select (status='draft' and originally_published_at='"+ORIGINAL+"'::timestamptz and author_id="+uuid(users.legacy.id)+" and created_by="+uuid(users.owner.id)+" and primary_category_id="+uuid(categoryId)+" and featured_image_id="+uuid(restored.mediaId)+" and (body->'content'->1->'attrs'->>'mediaAssetId')='"+restored.mediaId+"' and exists(select 1 from public.story_versions v where v.story_id=s.id))::text from public.stories s where id="+uuid(storyId)])==='true');

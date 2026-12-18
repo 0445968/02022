@@ -9,6 +9,8 @@ on:
       - 'scripts/pcr-modern-owner-browser.mjs'
       - 'scripts/pcr-unified-local-schema.mjs'
       - 'scripts/pcr-unified-historical-browser.mjs'
+      - 'scripts/pcr-unified-recording-acceptance.mjs'
+      - 'tests/unified-editorial-recording-acceptance-fixture.test.mjs'
       - 'components/editorial/story-editor/UnifiedRecordingControls.tsx'
       - 'components/editorial/home/UnifiedShort*.tsx'
       - 'components/editorial/home/ShortVideoPlayer.tsx'
@@ -54,7 +56,8 @@ jobs:
           node --check scripts/pcr-modern-owner-browser.mjs
           node --check scripts/pcr-unified-local-schema.mjs
           node --check scripts/pcr-unified-historical-browser.mjs
-          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --test tests/pcr-unified-local-schema.test.mjs; fi
+          node --check scripts/pcr-unified-recording-acceptance.mjs
+          if test "$PCR_UNIFIED_HISTORICAL_ACCEPTANCE" = yes; then node --experimental-strip-types --test tests/pcr-unified-local-schema.test.mjs tests/unified-editorial-recording-acceptance-fixture.test.mjs; fi
           node scripts/pcr-production-hosted-gate.test.cjs
           node --check scripts/ct15-local-platform-integration.mjs
           npm install --prefix "$RUNNER_TEMP/pcr-cli" --no-save supabase@3.2.0

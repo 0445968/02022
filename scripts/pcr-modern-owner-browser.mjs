@@ -5,14 +5,15 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {writeFileSync} from 'node:fs';
 
-export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid,unified=false}){
+export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,password,check,output,redact,browserDraft,historical,tid,sql,uuid,unified=false,recordingClients=null}){
  assert.equal(process.env.CI,'true');
  assert.equal(process.env.PCR_MODERN_OWNER_ACCEPTANCE,'yes');
  assert.equal(appOrigin,'http://localhost:3016');
  assert.match(apiOrigin,/^http:\/\/(localhost|127\.0\.0\.1):54321$/);
  const app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3016'],{env,stdio:['ignore','pipe','pipe']});
  let browser;
- const runtime=[],timings=[];
+ const runtime=[],timings=[],fixtureMedia=new Map();
+ function registerFixtureMedia(canonical,delivery){const url=new URL(canonical),local=new URL(delivery);assert.equal(url.origin,'https://synthetic-pcr-fixture-000000.supabase.co');assert.equal(local.origin,apiOrigin);assert.equal(url.pathname,local.pathname);assert.ok(url.pathname.startsWith('/storage/v1/object/public/media/'));assert.ok(!url.search&&!local.search&&!url.hash&&!local.hash);fixtureMedia.set(canonical,delivery);}
  // All browser waits are bounded; avoid waiting on response bodies from a
  // mutation that triggers immediate UI navigation or revalidation.
  async function bounded(label,promise,ms=15000){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out')),ms);})]);}finally{clearTimeout(timer);}}
@@ -27,7 +28,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
   browser=await chromium.launch({headless:true});
   async function contextFor(role){
    const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
-   await ctx.route('**/*',route=>{const u=new URL(route.request().url());return [appOrigin,apiOrigin].includes(u.origin)?route.continue():route.abort();});
+   await ctx.route('**/*',route=>{const u=new URL(route.request().url());const local=fixtureMedia.get(u.href);if(local&&route.request().method()==='GET')return route.fulfill({status:302,headers:{location:local,'cache-control':'no-store'}});return [appOrigin,apiOrigin].includes(u.origin)?route.continue():route.abort();});
    const page=await ctx.newPage();page.setDefaultTimeout(20000);
    page.on('pageerror',e=>runtime.push(redact(e.message).slice(0,200)));
    if(role){
@@ -90,14 +91,14 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    await page.getByText('PCR browser personal task',{exact:true}).first().waitFor({state:'visible',timeout:20000});
    check('browser task persisted to owner personal list',true);
    const historicalSuite=unified?await import('./pcr-unified-historical-browser.mjs'):null;
-   const historicalUploads=historicalSuite?await historicalSuite.prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,users,check,sql,uuid,json,anonKey:env.NEXT_PUBLIC_SUPABASE_ANON_KEY}):null;
+   const historicalUploads=historicalSuite?await historicalSuite.prepareHistoricalUploads({ctx,page,appOrigin,apiOrigin,users,check,sql,uuid,json,anonKey:env.NEXT_PUBLIC_SUPABASE_ANON_KEY,registerFixtureMedia}):null;
    console.log('STAGE PCR browser publication confirmation');
-   const publishInBrowser=async (storyId,archived=false)=>{
+   const publishInBrowser=async (storyId,archived=false,kind='draft')=>{
    await page.goto(appOrigin+'/newsroom/stories/'+storyId+'/edit',{waitUntil:'load'});
    if(archived){await page.getByText('Synthetic archived newsroom acceptance copy',{exact:true}).first().waitFor({state:'visible'});check('saved historical article reopens in editor',true);}
    const review=page.getByRole('button',{name:'Publish article',exact:true});
    await review.waitFor({state:'visible'});await review.click();
-   await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+storyId+'/review'&&u.searchParams.get('kind')==='draft',{timeout:20000});
+   await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+storyId+'/review'&&u.searchParams.get('kind')===kind,{timeout:20000});
    await page.getByRole('heading',{name:'Publication',exact:true}).waitFor({state:'visible'});
    const popupPromise=page.waitForEvent('popup');
    await page.getByRole('link',{name:'Preview this version',exact:true}).click();
@@ -108,7 +109,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    await page.getByLabel('Publication reason',{exact:true}).fill('Synthetic browser publication approval');
    page.once('dialog',d=>void d.accept());
    const [pub]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/stories/'+storyId+'/publish-own'&&r.request().method()==='POST'),page.getByRole('button',{name:'Publish',exact:true}).click()]);
-   check('actual browser owner publication API (HTTP '+pub.status()+')',pub.ok());
+   check('actual browser owner '+kind+' publication API (HTTP '+pub.status()+')',pub.ok());
    check('browser publication committed in database',sql('browser publication persistence',['-Atc',"select (status='published' and access_level='public')::text from public.stories where id="+uuid(storyId)])==='true');
    };
    await publishInBrowser(browserDraft);
@@ -117,6 +118,18 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
      await publishInBrowser(draft.id,true);
      await historicalSuite.verifyHistoricalPublication({draft,sql,uuid,check});
     }
+    // Exercise a real saved historical update without changing the live
+    // chronology, byline, media references or publication timestamp.
+    const revised=historicalUploads.drafts[0];
+    const publishedAt=sql('before archive revision',['-Atc','select published_at::text from public.stories where id='+uuid(revised.id)]);
+    const headline=revised.headline+' corrected';
+    const response=await ctx.request.put(appOrigin+'/api/stories/'+revised.id+'/revision',{headers:{Origin:appOrigin},data:{headline}});
+    check('cookie-authenticated historical revision save (HTTP '+response.status()+')',response.ok());
+    check('historical revision stays private before review',sql('unpublished historical revision',['-Atc',"select (s.headline<>r.headline and s.published_at is not null and s.originally_published_at is not distinct from r.originally_published_at and r.featured_image_id=s.featured_image_id and r.author_id=s.author_id)::text from public.stories s join public.story_revisions r on r.story_id=s.id where s.id="+uuid(revised.id)])==='true');
+    await publishInBrowser(revised.id,true,'revision');
+    revised.headline=headline;
+    await historicalSuite.verifyHistoricalPublication({draft:revised,sql,uuid,check});
+    check('historical update preserves original live timestamp',sql('after archive revision',['-Atc','select published_at::text from public.stories where id='+uuid(revised.id)])===publishedAt);
    }
    console.log('STAGE PCR browser reader boundary and public pages');
    const reader=await contextFor('reader');
@@ -158,6 +171,7 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
     check('Spanish article offers English counterpart',await english.isVisible());
     const home=await pubCtx.page.goto(appOrigin+'/en',{waitUntil:'load'});
     check('historical article excluded from automatic homepage',!!home?.ok()&&await pubCtx.page.locator('a[href="'+sourcePath+'"],a[href="'+targetPath+'"]').count()===0);
+    if(unified&&recordingClients){const {runRecordingAcceptance}=await import('./pcr-unified-recording-acceptance.mjs');await runRecordingAcceptance({...recordingClients,users,check,sql,uuid,page:pubCtx.page,appOrigin,apiOrigin});}
    }finally{await bounded('close public context',pubCtx.ctx.close(),10000);}
    check('browser runtime errors absent',runtime.length===0);
   }finally{await bounded('close owner context',ctx.close(),10000);}
