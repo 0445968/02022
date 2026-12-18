@@ -1,5 +1,5 @@
 # Final local rehearsal (operator handoff)
-This runbook consolidates the two independent local recovery proofs into a single Mac session. **Do not run it before the assistant confirms the final synthetic gate and supplies an immutable Storage script source commit.** No hosted service should be connected, changed, or promoted.
+This runbook consolidates the two independent local recovery proofs into a single Mac session. **Synthetic gate passed; run only when the Mac operator is ready and explicitly authorizes both local-only checkpoints.** No hosted service should be connected, changed, or promoted.
 
 ## Preflight and inputs
 - The fixed backup is version 4, finished `2026-12-17T01:52:53.108154+00:00`, project `yqqzohrlhiitctwacdad`, 52 checksummed files/46 objects/264,727,670 Storage bytes.
@@ -8,15 +8,14 @@ This runbook consolidates the two independent local recovery proofs into a singl
 - Docker must be running on the local machine. Supabase CLI is required; no hosted URI/password/key is needed. Keep the production site unchanged.
 
 ## One session, two explicit approvals
-Once approved, run the following sequence in a subshell. Replace STORAGE_SOURCE with the **exact full 40-character commit SHA supplied after synthetic CI passes** (not the branch name or a moving HEAD). Both preflights must pass before the real local rehearsals. The two original interactive confirmation prompts remain separate; they must not be piped, automated, or bypassed.
+When ready, run the following sequence in a subshell. STORAGE_SOURCE is the **exact tested commit** from successful synthetic stress run 50388632676 (not the branch name or a moving HEAD). Both preflights must pass before the real local rehearsals. The two original interactive confirmation prompts remain separate; they must not be piped, automated, or bypassed.
 
 ```zsh
 (
   set -eu
   REPO="$HOME/clear-talks-pcr-rehearsal"
   RECOVERY="$HOME/Downloads/clear_talks_recovery_check_v22.py"
-  STORAGE_SOURCE='REPLACE_WITH_APPROVED_COMMIT_SHA'
-  test "$STORAGE_SOURCE" != 'REPLACE_WITH_APPROVED_COMMIT_SHA'
+  STORAGE_SOURCE='df6224a377864b6b12f8d9d249d949ff2cff888e'
   test "$(shasum -a 256 "$RECOVERY" | awk '{print $1}')" = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
   git -C "$REPO" fetch origin work/unified-newsroom-2026-12-15
   STORAGE="$(mktemp -t ct-storage-replay)"
@@ -36,3 +35,9 @@ Logical receipt: pinned v4 snapshot and 14 digest-matching ordered migrations, 1
 
 ## Production gate (separate)
 Read-only Vercel checks on 2026-12-18 still show the public alias on deployment `dpl_y2kRCvDEs8YrgT6n1o69Tn29zfSY` (main `f5c0140`), while production-target artifact `dpl_4Cwvutc5xeHfGhC8MGqLKSkY2hkA` (`6d2cee9`) is READY but not assigned the public alias. GitHub compare confirms the successful unified candidate `3445d3c` is 35 commits ahead of `6d2cee9`, zero behind, with exactly the 14 additive staged SQL files and no tracked migration file changes between them. This is ancestry evidence, not authorization to promote. Keep production unpublished feature switches and alias unchanged. After successful operator receipts, resolve the intended deployment/configuration pairing, inspect live public surfaces and authenticated owner access without synthetic publishing to production, then obtain explicit approval for any hosted change. No article uploads or production migration until release readiness is separately recorded.
+
+
+## Isolated Storage stress replay passed — December 18
+
+- [50388632676](https://github.com/0445968/02022/actions/runs/50388632676) passed on `df6224a377864b6b12f8d9d249d949ff2cff888e`; foundation [50388632731](https://github.com/0445968/02022/actions/runs/50388632731) also passed. The final test verified three generated files, 265,551,887 total bytes (including one 253 MiB private object, larger than the recorded real backup's entire Storage byte count), one public/two private, two bucket flags, actual Storage upload and exact hash download, anonymous private denial and duplicate no-upsert rejection followed by original-byte verification. The temporary local environment was removed. Both `synthetic_fixture: true` and `hosted_changes: false` were recorded.
+- The previously accepted application and 14 staged SQL migrations have not changed: GitHub compare against `3445d3c` lists only test, workflow and documentation changes. Current production target remains separate from the live alias. [FINAL_LOCAL_REHEARSAL.md](FINAL_LOCAL_REHEARSAL.md) pins the actual tested Storage source and the verified local v22 file. Operator can perform both actual backup checks when back at the Mac, but real backup replay and production readiness remain unverified. No deployment or production writes were authorized or performed.
