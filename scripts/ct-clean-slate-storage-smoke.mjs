@@ -75,9 +75,6 @@ CREATE TABLE public.stories(
  scheduled_at timestamptz,created_by uuid,updated_by uuid,created_at timestamptz DEFAULT now(),
  updated_at timestamptz DEFAULT now());
 GRANT SELECT ON public.stories TO anon;
-INSERT INTO public.stories(slug,headline,language,featured_image_id,image_caption) VALUES
- ('coast-en','Island coast report','en',${uuid(id)},'Island coast'),
- ('coast-es','Informe de la costa','es',${uuid(id)},'Costa de la isla');
 CREATE TABLE public.media_assets(
  id uuid PRIMARY KEY,url text NOT NULL,storage_path text NOT NULL,mime_type text NOT NULL,
  alt_text text,caption text,credit text,width integer,height integer,
@@ -112,6 +109,10 @@ assert.equal(migration.split(literal).length,2);
 migration=migration.replace(literal,()=> "md5(pg_get_viewdef('public.media_public_assets'::regclass,true))")
 .replaceAll('https://yqqzohrlhiitctwacdad.supabase.co',origin);
 sql(migration,'Actual staged private-origin media migration');
+sql(`INSERT INTO public.stories(slug,headline,language,featured_image_id,image_caption) VALUES
+ ('coast-en','Island coast report','en',${uuid(id)},'Island coast'),
+ ('coast-es','Informe de la costa','es',${uuid(id)},'Costa de la isla');
+`,'Seed bilingual articles after empty-state migration');
 sql("NOTIFY pgrst,'reload schema';",'Refresh local REST projection');
 await new Promise(resolve=>setTimeout(resolve,1500));
 const source='drafts/'+id+'.png',dest='approved/'+id+'.png';
