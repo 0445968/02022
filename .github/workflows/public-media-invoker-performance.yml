@@ -1,10 +1,5 @@
 name: Public media invoker scaled performance experiment
 on:
-  push:
-    branches: [work/unified-newsroom-2026-12-15]
-    paths:
-      - '.github/workflows/public-media-invoker-performance.yml'
-      - 'supabase/experiments/public_media_invoker_prototype.sql'
   workflow_dispatch:
 permissions:
   contents: read
@@ -124,7 +119,7 @@ jobs:
               OR has_function_privilege('anon','newsroom_private.sync_media_delivery_projection()','EXECUTE')
               OR (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7]
             THEN RAISE EXCEPTION 'Catalog or privileged view contract failed'; END IF;
-          END $$;
+          END $contract$;
           SET ROLE anon;
           DO $$ BEGIN
             IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7] THEN
