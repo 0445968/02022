@@ -4,7 +4,10 @@ import {sharedAvatar} from '@/lib/permissions/shared-avatar';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {createDataClient} from '@/lib/db/supabase-data';
 import {imageReferences,projectPublicBody,safeImageUrl} from '@/lib/permissions/public-content-contract';
+import {publicMediaPresentationUrl,remapApprovedPublicBody} from '@/lib/permissions/public-media-delivery';
 export const securePublicMedia=()=>process.env.CT_STAFF_ACCESS_V2_ENABLED==='true';
+// Deliberately OFF until the private media-origin bucket and validated byte copy exist.
+const privateDelivery=()=>process.env.CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED==='true'&&process.env.CT_PRIVATE_MEDIA_BUCKET==='media-origin';
 export function publicImageSelection(select:string):string{
  return securePublicMedia()?select.replace(/featured_image:media_assets!stories_featured_image_id_fkey\s*\(\s*id,\s*url,\s*alt_text\s*\)/g,'featured_image_id'):select;
 }
@@ -14,7 +17,7 @@ export async function publicImageMap(ids:readonly string[]){
  const db=createDataClient() as unknown as SupabaseClient;
  const {data,error}=await db.from('media_public_assets').select('id,url,alt_text').in('id',[...new Set(ids)]);
  if(error)return result;
- for(const row of data??[]){if(typeof row.id==='string'&&safeImageUrl(row.url))result.set(row.id,{id:row.id,url:row.url,alt_text:typeof row.alt_text==='string'?row.alt_text:''});}
+ for(const row of data??[]){if(typeof row.id==='string'&&safeImageUrl(row.url)){const url=publicMediaPresentationUrl(row.id,row.url,process.env.NEXT_PUBLIC_SUPABASE_URL??'',privateDelivery());if(url)result.set(row.id,{id:row.id,url,alt_text:typeof row.alt_text==='string'?row.alt_text:''});}}
  return result;
 }
 export async function hydratePublicEditorialImages<T extends {featured_image_id?:string|null;featured_image?:unknown}>(rows:T[]):Promise<T[]>{
@@ -26,7 +29,7 @@ export async function safePublishedBody(body:unknown){
  const db=createDataClient() as unknown as SupabaseClient,urls=imageReferences(body),allowed=new Map<string,string>();
  // Bound PostgREST URL lengths, and suppress unverified legacy images.
  for(let i=0;i<urls.length;i+=5){const {data,error}=await db.from('media_public_assets').select('id,url').in('url',urls.slice(i,i+5));if(!error)for(const row of data??[])if(safeImageUrl(row.url)&&typeof row.id==='string')allowed.set(row.url,row.id);}
- return projectPublicBody(body,allowed);
+ return remapApprovedPublicBody(projectPublicBody(body,allowed),allowed,process.env.NEXT_PUBLIC_SUPABASE_URL??'',privateDelivery());
 }
 type DisplayLink={editorial_profile_id:string;legacy_account_id:string;display_account_id:string};
 /** Optional public presentation association, never used to grant access or change attribution. */
