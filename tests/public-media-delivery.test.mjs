@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {canonicalMediaStoragePath,publicMediaPresentationUrl,remapApprovedPublicBody} from '../lib/permissions/public-media-delivery.ts';
 const host='https://example.supabase.co',id='00000000-0000-4000-8000-000000000001',path='uploads/2026/cover.png';
 const url=host+'/storage/v1/object/public/media/'+path;
@@ -35,8 +36,7 @@ test('remap only previously approved image nodes; never create access for unappr
  assert.deepEqual(remapApprovedPublicBody({type:'doc',content:[image]},new Map(),host,true),{type:'doc',content:[]});
 });
 test('public proxy stays disabled until cutover and uses no client-visible secrets',()=>{
- const fs=await import('node:fs');
- const s=fs.readFileSync(new URL('../app/api/public-media/[id]/route.ts',import.meta.url),'utf8');
+ const s=readFileSync(new URL('../app/api/public-media/[id]/route.ts',import.meta.url),'utf8');
  assert.match(s,/CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED/);
  assert.match(s,/CT_PRIVATE_MEDIA_BUCKET/);
  assert.match(s,/media_public_assets/);
