@@ -47,3 +47,10 @@ A public bucket does not support atomic, per-file revocation tied to PostgreSQL 
 ## Cost controls
 
 Keep the 10k-row performance + concurrency job at manual dispatch, run once at a source-pinned release candidate; do not trigger every push. Reuse successful full-stack invoker smoke 50426739126 unless code it covered materially changes. Batch app/Storage/projection changes into one audited candidate, stage on existing work branch, and promote only after exact checks; do not create multiple preview deployments solely for visual tweaks.
+
+
+## Synthetic performance and concurrency acceptance — PASS (2026-12-19 UTC)
+
+One source-pinned synthetic combined run succeeded: [GitHub Actions 50485123466](https://github.com/0445968/02022/actions/runs/50485123466), job 155775378639 at commit c67b259b28af84e5e0d8ae40453705bcbf865d6d. PostgreSQL 17.12 emitted `synthetic_invoker_projection_contract_passed` and `synthetic_media_concurrency_contract_passed`. A bounded indexed 10k-row fixture measured a materialized baseline of **1.376 ms** and the invoker query at **1.775 ms**; these are directional synthetic point-in-time measurements, NOT production p95/p99, concurrency throughput, CPU or capacity certification. The two-session test checked that an anonymous reader sees the previous committed eligible record while a rights-restriction update remains uncommitted, cannot see the record after commit, and sees a coherent approved caption after a later rights restoration; delete revocation also passed. All fixture, role, eligibility, and catalog checks passed.
+
+The combined job is triggered by a single unique marker file and remains manually dispatchable; no subsequent automatic run is needed. Do not misrepresent this as closure of the public-bucket exposure risk: **25 public objects; 12 eligible via view; 13 not in view; states overlap (3 unapproved, 1 restricted, 1 archived, 3 trashed).** Full private-origin serving and public URL/caching migration, actual historic allowlist validation, production load monitoring, and database + Storage cutover/rollback rehearsal remain open. No hosted mutations occurred.
