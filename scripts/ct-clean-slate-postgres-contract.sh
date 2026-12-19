@@ -159,3 +159,53 @@ RESET ROLE;
 SELECT 'clean_slate_private_origin_invoker_passed' AS result,current_setting('server_version') AS postgres;
 SQL
 } | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres
+
+# Negative recovery gate: reconstruct the expected pre-reset inventory in the
+# SAME disposable Postgres container, then prove wrong authorization and
+# unpurged Storage cannot alter content, identities or named trigger states.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+INSERT INTO public.stories(id)
+SELECT ('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid FROM generate_series(1,24) i;
+INSERT INTO public.media_assets(id,url,storage_path,mime_type)
+SELECT ('20000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
+'https://synthetic-clean-room.supabase.co/no-longer-public/'||i,
+'legacy/'||i,'image/png' FROM generate_series(1,25) i;
+UPDATE public.homepage_layout_drafts SET selections='[{"storyId":"10000000-0000-4000-8000-000000000001"}]'::jsonb;
+INSERT INTO storage.objects(bucket_id,name) VALUES('media','must-purge-before-reset.png');
+SQL
+negative_reset() {
+ local reason="$1" authorize="$2" object_count="$3"
+ local output
+ if output=$(
+  {
+   printf "SET ct.clean_slate_reset_authorized='%s';\\n" "$authorize"
+   printf "SET ct.clean_slate_backup_sha256='%064d';\\n" 0
+   cat supabase/staged/ct_clean_slate_editorial_reset.sql
+  } | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres 2>&1
+ ); then
+  echo "FAIL: $reason reset unexpectedly committed" >&2; exit 1
+ fi
+ if ! grep -q 'Reset preflight denied' <<<"$output"; then
+  echo "FAIL: $reason failed for an unexpected reason" >&2; exit 1
+ fi
+ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<SQL
+DO \\$verify\\$
+BEGIN
+ IF (SELECT count(*) FROM public.stories)<>24
+ OR (SELECT count(*) FROM public.media_assets)<>25
+ OR (SELECT count(*) FROM auth.users)<>4
+ OR (SELECT count(*) FROM public.homepage_layout_drafts WHERE jsonb_array_length(selections)>0)<>1
+ OR (SELECT count(*) FROM pg_trigger WHERE tgname IN
+  ('ct06c_guard_live_category','ct06c_guard_live_tag') AND tgenabled='O')<>2
+ OR (SELECT count(*) FROM storage.objects WHERE bucket_id='media')<>$object_count
+ THEN RAISE EXCEPTION 'Negative reset changed preserved data or trigger state'; END IF;
+END \\$verify\\$;
+SQL
+ echo "clean_slate_negative_reset_${reason}_passed"
+}
+negative_reset wrong_authorization no 1
+negative_reset unpurged_storage yes 1
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+DELETE FROM storage.objects WHERE bucket_id='media' AND name='must-purge-before-reset.png';
+SQL
+negative_reset missing_authorization no 0
