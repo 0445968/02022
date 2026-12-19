@@ -339,7 +339,7 @@ export async function POST(
 ) {
   // Fail closed once private drafts are enabled: never silently upload
   // unpublished files to the existing PUBLIC bucket by using this endpoint.
-  if (privateDraftMediaEnabled()) {
+  if (privateDraftMediaEnabled() || process.env.CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED==='true') {
     return NextResponse.json(
       {error:'Use private draft upload flow; public upload is disabled'},
       {status:409}

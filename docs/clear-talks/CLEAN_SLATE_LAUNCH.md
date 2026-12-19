@@ -1,0 +1,29 @@
+# Clear Talks — Clean-slate launch candidate (December 19, 2026)
+
+**One consolidated development commit. Not a production reset.** The user accepts removing current stories and media, but the production release remains gated by verified independent backups, Storage byte removal, scoped authorization at cutover, and acceptance testing. Never auto-apply staged SQL.
+
+## Core simplification
+
+Historic story/media UUID exceptions and URL parity can be retired at cutover. Keep production account and user records, editorial profiles, author links, staff permissions, homepage layout structure, site settings, categories, translations management infrastructure, editorial templates and current code. Clearing story/media content will remove related comments, collections, reviews, drafts, assignments, podcast content and history; author headshots referring to deleted media become NULL via their existing foreign key. Editorial profile accounts themselves must survive.
+
+## Exact current baseline (read-only audit)
+
+At the time of planning: 24 stories and 25 media assets; 4 Supabase auth accounts. Storage buckets: media public 25 objects, video-shorts private 16, multimedia-originals private 4, editorial-video-delivery private 1, media-drafts/podcast-delivery/short-caption-delivery private 0. Backups and storage hashes must be reverified at cutover. Other buckets, settings and accounts are not cleanup targets.
+
+## Release procedure (two-stage, not automated)
+
+**Stage 0 — freeze and rollback:** Stop editorial writes, verify backup v4 and actual database+Storage restore receipts. Capture exact catalog/ACL fingerprints, counts and bucket byte hashes. Do not attempt a SQL-only rollback for Storage. If backup coverage or owner identity mismatches, stop.
+
+**Stage 1 — controlled media cleanup:** With separate scoped production approval, restrict the existing public media bucket so it is private. Delete approved **only** the inventoried editorial content objects through Supabase Storage API, checking exact byte hashes and verifying the eight listed buckets are empty. Do not DELETE directly from storage.objects using SQL; physical bytes would remain. Do not touch auth buckets or unrelated user files. Verify 4 auth accounts and staff identities stay intact. Old article images and URLs will stop working as user has accepted their removal.
+
+**Stage 2 — database reset:** Apply `supabase/staged/ct_clean_slate_editorial_reset.sql` **only after** supplying `SET ct.clean_slate_reset_authorized='yes'` and a verified 64-character backup digest with `SET ct.clean_slate_backup_sha256='...'` in the same psql connection; transaction checks 24 stories, 25 media, 4 auth users, now-private media bucket and zero selected Storage objects. FK-ordered row deletion uses an explicitly reviewed content-table allowlist and refuses unapproved dependent tables; no TRUNCATE CASCADE, no editorial_profiles/auth.users DELETE. Homepage layout drafts preserved. Revalidate counters and author/owner account visibility.
+
+**Stage 3 — security SQL:** Apply `supabase/staged/ct_clean_slate_media_security.sql` with strict empty-catalog and original-view fingerprint checks. This creates private `media-origin`, only approved image read/copy RLS for authorized staff, ten-field mirrored private presentation table, a fixed privileged eligibility function, and security-invoker public view. The historical unknown-rights UUID exception is gone. Do not give anon SELECT on base media_assets. New approved image records retain canonical legacy-path metadata, but their actual bytes live **only** in private `media-origin`. Public browser rendering must use `/api/public-media/[id]`, not the canonical metadata URL.
+
+**Stage 4 — app cutover:** Set `CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED=true`, `CT_PRIVATE_MEDIA_BUCKET=media-origin`, `CT_MEDIA_PRIVATE_DRAFTS_ENABLED=true` (plus existing production security flags). Release the application with no public-media fallback. Private drafts approved by staff copy+verify SHA-256 into private media-origin; access is verified on every request through live `media_public_assets`. Test anonymous vs signed-in nonstaff, owner upload/approval, public English and Spanish homepages and article bodies, revoked/expired/embargoed rights, missing object, private originals, Storage listing denial and publisher retry. Exact prior public URLs intentionally become invalid.
+
+**Stage 5 — certification:** Compare SQL advisors, media RLS, CPU, request latency, real page assets and feature flags. Verify at least one entirely new article and image end-to-end; historic uploads only after passing that sequence. Rehearse rollback using both data AND Storage copy from backup; do not roll back by re-enabling unprotected public content exposure.
+
+### Stop conditions and honest limitations
+
+The SQL reset and view migration are staged, not run or full-stack tested yet. Their exact production catalog preconditions may need adjustment if content or schema changes. Feature-off application path retains old behavior in development only. We cannot claim the Critical Security Definer warning fixed until the SQL replacement is applied and verified, and the current public media bucket remains exposed until Stage 1. Do not ask for another deployment just to test documentation changes. No actual content deletion is part of this commit.

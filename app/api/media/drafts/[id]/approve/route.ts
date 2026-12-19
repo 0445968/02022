@@ -99,6 +99,13 @@ export async function POST(request:Request, props:{params: Promise<{id:string}>}
   if (!extension || draft.bucket_id!=='media-drafts') {
     return NextResponse.json({error:'Invalid private source'},{status:409});
   }
+  // A fresh newsroom uses private media-origin delivery. Never copy approved
+  // files into the legacy public media bucket after the clean-slate cutover.
+  const privateDelivery=process.env.CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED==='true';
+  if (privateDelivery && process.env.CT_PRIVATE_MEDIA_BUCKET!=='media-origin') {
+    return NextResponse.json({error:'Private media origin is not configured'},{status:503});
+  }
+  const destinationBucket=privateDelivery?'media-origin':'media';
   const destPath=`approved/${draft.id}.${extension}`;
   const isRetry=draft.state==='failed' || draft.state==='publishing';
   if (isRetry) {
@@ -156,13 +163,13 @@ export async function POST(request:Request, props:{params: Promise<{id:string}>}
 
   try {
     // Cross-bucket copy uses the viewer's JWT: private SELECT and narrow
-    // ct02j public INSERT policy. This does not move/delete the original.
+    // destination-specific INSERT policy. This does not move/delete the original.
     // A retry may encounter a pre-existing deterministic destination;
     // NEVER overwrite it, and verify SHA-256 independently either way.
     const {error:copyError}=await client.storage.from('media-drafts')
-      .copy(draft.storage_path,destPath,{destinationBucket:'media'});
+      .copy(draft.storage_path,destPath,{destinationBucket});
     const {data:publicBlob,error:publicReadError}=await client.storage
-      .from('media').download(destPath);
+      .from(destinationBucket).download(destPath);
     if (publicReadError || !publicBlob
       || publicBlob.size!==draft.file_size_bytes
       || (await digest(publicBlob))!==draft.source_sha256) {
@@ -217,7 +224,7 @@ export async function POST(request:Request, props:{params: Promise<{id:string}>}
       .eq('id',draft.id).eq('state','publishing').eq('reviewed_by',user.id)
       .select('id,state').maybeSingle();
     if (finishError || !finished)throw new Error('review_finalization_failed');
-    return NextResponse.json({state:'published',mediaId,publicUrl},
+    return NextResponse.json({state:'published',mediaId,publicUrl:privateDelivery?`/api/public-media/${mediaId}`:publicUrl},
       {headers:{'Cache-Control':'private, no-store, max-age=0'}});
   } catch (error) {
     // PostgreSQL and Storage are NOT one atomic transaction. Leave bytes
