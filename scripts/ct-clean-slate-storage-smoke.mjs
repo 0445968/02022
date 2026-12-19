@@ -74,7 +74,12 @@ CREATE TABLE public.stories(
  originally_published_at timestamptz,published_at timestamptz DEFAULT now()-interval '1 day',
  scheduled_at timestamptz,created_by uuid,updated_by uuid,created_at timestamptz DEFAULT now(),
  updated_at timestamptz DEFAULT now());
-GRANT SELECT ON public.stories TO anon;
+CREATE TABLE public.categories(id uuid PRIMARY KEY,slug text,name_en text,name_es text);
+ALTER TABLE public.stories ADD FOREIGN KEY(primary_category_id) REFERENCES public.categories(id);
+CREATE TABLE public.homepage_slots(id uuid PRIMARY KEY,slot text,position integer,
+ category_id uuid,starts_at timestamptz,ends_at timestamptz,active boolean,
+ created_at timestamptz,updated_at timestamptz,story_id uuid REFERENCES public.stories(id));
+GRANT SELECT ON public.stories,public.categories,public.homepage_slots TO anon;
 CREATE TABLE public.media_assets(
  id uuid PRIMARY KEY,url text NOT NULL,storage_path text NOT NULL,mime_type text NOT NULL,
  alt_text text,caption text,credit text,width integer,height integer,
