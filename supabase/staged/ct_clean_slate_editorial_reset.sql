@@ -66,6 +66,8 @@ DECLARE pending regclass[] := ARRAY[
   'newsroom_private.review_feedback_receipts'::regclass,
   'newsroom_private.reviewed_publication_schedules'::regclass,
   'newsroom_private.short_media_sources'::regclass,
+  'newsroom_private.recording_version_releases'::regclass,
+  'newsroom_private.story_video_releases'::regclass,
   'newsroom_private.story_review_decisions'::regclass,
   'newsroom_private.story_review_epochs'::regclass,
   'newsroom_private.story_review_requests'::regclass,
