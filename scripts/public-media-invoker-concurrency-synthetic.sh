@@ -8,7 +8,6 @@ name="${1:?synthetic container name required}"
 db=(docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d ct_media_projection_test)
 query() { printf '%s\n' "$1" | "${db[@]}" -Atq; }
 [[ "$(query "SELECT current_database()")" == ct_media_projection_test ]] || exit 2
-[[ "$(query "SELECT current_setting('ct.synthetic_media_fixture',true)")" == "" ]] || true
 # The public projection is already created and the original fixture assertions
 # have passed. An approved synthetic row becomes visible to anon after COMMIT.
 query "INSERT INTO public.media_assets(id,url,storage_path) VALUES(19,'https://fixture.invalid/media/19','19')" >/dev/null
