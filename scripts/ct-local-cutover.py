@@ -5,7 +5,7 @@ import pathlib
 import subprocess
 import sys
 
-PIN = '6e2e5b66a36c66c37d66f225c42619d547022ba6'
+PIN = '01fdc48ce42123b4a88e90d464caff3d47091b94'
 V22 = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
 HOME = pathlib.Path.home()
 
@@ -19,6 +19,9 @@ def classify(stderr, statement):
         'Reset postconditions failed','Clean-slate media preconditions',
         'Media view fingerprint mismatch','Public media projection verification') if message.startswith(x)), 'database exception')
     detail = []
+    if reason == 'Public media projection verification':
+        detail.extend(flag for flag in ('view_options','raw_select','schema_usage','projection_rows','bucket_privacy')
+                      if flag in message.split(': ')[-1].split(','))
     for name in sorted(set(re.findall(r"'((?:public|newsroom_private)\.[a-z_]+)'::regclass",statement))):
         if 'DELETE FROM '+name+'"' in stderr or message == 'Reset left rows in '+name:
             detail.append(name)
@@ -36,7 +39,7 @@ def build(repo, original):
     reset, media = staged('editorial_reset'), staged('media_security')
     if hashlib.sha256(reset.encode()).hexdigest() != 'c7cf1c7939712b80863d67da2fda897624ff7ae0108850f1108cc1a7b40ca916':
         raise SystemExit('SQL checksum mismatch')
-    if hashlib.sha256(media.encode()).hexdigest() != 'eca611f559b174af458cd251d8b05c103f4c513c5771f6da53e1600b132b77ab':
+    if hashlib.sha256(media.encode()).hexdigest() != '2440982bbb5067302d6cea92ecd8c12aefd6f2ec2731d8f81bd5a8280b2d52a3':
         raise SystemExit('SQL checksum mismatch')
     marker = "        print('All fourteen candidate SQL files and protected original rows passed. New flags remain disabled.',flush=True)"
     if source.count(marker) != 1:
@@ -72,6 +75,7 @@ def build(repo, original):
                 raise RuntimeError(label+' failed. '+diagnostic)
         checked_stage(settings+RESET_SQL,'Isolated content reset')
         verify_no_network()
+        print('Restored anonymous access before media migration (raw SELECT, private schema USAGE):',sql("select has_table_privilege('anon','public.media_assets','SELECT'),has_schema_privilege('anon','newsroom_private','USAGE')"),flush=True)
         checked_stage(MEDIA_SQL,'Isolated private media migration')
         require(owner_boundary_snapshot(sql)==owner_baseline,'Owner boundary changed during cutover')
         require(sql("select (not exists(select from public.stories) and not exists(select from public.media_assets) and (select count(*) from auth.users)=4 and (select count(*) from pg_trigger where tgname in ('ct06c_guard_live_category','ct06c_guard_live_tag') and tgenabled='O')=2)::text")=='true','Final cutover counts or guards failed')
