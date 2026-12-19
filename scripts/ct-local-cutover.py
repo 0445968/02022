@@ -5,7 +5,7 @@ import pathlib
 import subprocess
 import sys
 
-PIN = '8ffdae653f9aca66df0370a734ef6486f72304c6'
+PIN = 'c08fa946a94c1bfa9a7def9481d750f094f62f2e'
 V22 = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
 HOME = pathlib.Path.home()
 
@@ -34,7 +34,7 @@ def build(repo, original):
         return subprocess.check_output(['git','-C',str(repo),'show',
             PIN+':supabase/staged/ct_clean_slate_'+name+'.sql']).decode()
     reset, media = staged('editorial_reset'), staged('media_security')
-    if hashlib.sha256(reset.encode()).hexdigest() != 'cb07ab58680a9fa33caf55081cdca6c8594b6d78ac1070a5501d86315070fc93':
+    if hashlib.sha256(reset.encode()).hexdigest() != 'c4793bd75b260f178f3334e22ce8e6cb76f8ae62da39d9fc3936110940f2c8a8':
         raise SystemExit('SQL checksum mismatch')
     if hashlib.sha256(media.encode()).hexdigest() != '6f85c7ca78c2f9aac8635e010b6c2e377704cd5a4a5c761c09cc582c1f8b419b':
         raise SystemExit('SQL checksum mismatch')
