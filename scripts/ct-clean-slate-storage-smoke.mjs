@@ -80,6 +80,8 @@ assert.equal(migration.split(literal).length,2);
 migration=migration.replace(literal,()=> "md5(pg_get_viewdef('public.media_public_assets'::regclass,true))")
 .replaceAll('https://yqqzohrlhiitctwacdad.supabase.co',origin);
 sql(migration,'Actual staged private-origin media migration');
+sql("NOTIFY pgrst,'reload schema';",'Refresh local REST projection');
+await new Promise(resolve=>setTimeout(resolve,1500));
 const source='drafts/'+id+'.png',dest='approved/'+id+'.png';
 const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJElEQVR4nGMQSqmiKWIYtWDUglELRi0YtWDUglELRi0YGhYAAFDf0B8K09+iAAAAAElFTkSuQmCC','base64');
 const sha=x=>createHash('sha256').update(x).digest('hex');
