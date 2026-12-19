@@ -106,18 +106,45 @@ const insert=await svc.from('media_assets').insert({
 assert.ok(!insert.error,'synthetic approved media projection record inserted');
 const visible=await anon.from('media_public_assets').select('id,url,caption').eq('id',id);
 assert.ok(!visible.error&&visible.data?.length===1&&visible.data[0].url===canonical,'actual anonymous PostgREST approved-only projection');
+
+// Exercise the ACTUAL Next.js GET/HEAD handler against local PostgREST and
+// private Storage, not a reimplementation of its eligibility decisions.
+const proxyOrigin='http://127.0.0.1:3109';
+const probe=async(method='GET',suffix='',extra={})=>{
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ try{return await fetch(proxyOrigin+'/api/public-media/'+id+suffix,{method,headers:extra,signal:controller.signal});}
+ finally{clearTimeout(timeout);}
+};
+const proxyCheck=async(status,method='GET',suffix='',extra={})=>{
+ const res=await probe(method,suffix,extra);
+ assert.equal(res.status,status,'real Next media '+method+' '+suffix+' expected '+status);
+ assert.equal(res.headers.get('cache-control'),'private, no-store, max-age=0');
+ assert.equal(res.headers.get('x-content-type-options'),'nosniff');
+ return res;
+};
+await proxyCheck(200);
+const headResponse=await proxyCheck(200,'HEAD');
+assert.equal(headResponse.headers.get('content-type'),'image/png');
+assert.equal(headResponse.headers.get('content-length'),String(bytes.length));
+assert.equal((await headResponse.arrayBuffer()).byteLength,0);
+const proxyBytes=Buffer.from(await (await proxyCheck(200)).arrayBuffer());
+assert.equal(sha(proxyBytes),sha(bytes),'Next route returns exact approved private bytes');
+await proxyCheck(416,'GET','',{Range:'bytes=0-5'});
 const rawDenied=await anon.from('media_assets').select('id').eq('id',id);
 assert.ok(!!rawDenied.error,'real anonymous raw media table denied');
 const revoke=await svc.from('media_assets').update({rights_status:'restricted'}).eq('id',id);
 assert.ok(!revoke.error);
+await proxyCheck(404);
 const hidden=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!hidden.error&&hidden.data?.length===0,'rights revocation hides public REST image');
 const restore=await svc.from('media_assets').update({rights_status:'owned'}).eq('id',id);
 assert.ok(!restore.error);
+await proxyCheck(200);
 const restored=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!restored.error&&restored.data?.length===1,'renewed valid rights restore public projection');
 const purge=await svc.storage.from('media-origin').remove([dest]);
 assert.ok(!purge.error);
+await proxyCheck(404);
 const deleted=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!deleted.error&&deleted.data?.length===0,'deleted Storage bytes revoke image without SQL refresh');
 console.log('clean_slate_real_local_storage_and_rest_passed');

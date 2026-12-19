@@ -45,6 +45,28 @@ jobs:
           "$CLI" start > "$RUNNER_TEMP/ct-clean-start.log" 2>&1
           "$CLI" status -o env > "$RUNNER_TEMP/ct-clean-status.env"
           chmod 600 "$RUNNER_TEMP/ct-clean-status.env"
+      - name: Start actual Next.js media delivery handler against local Supabase
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/ct-clean-status.env"
+          set +a
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED=true
+          export CT_PRIVATE_MEDIA_BUCKET=media-origin
+          export DEV_AUTH_BYPASS=false
+          export NEXT_TELEMETRY_DISABLED=1
+          nohup ./node_modules/.bin/next dev -p 3109 -H 127.0.0.1 > "$RUNNER_TEMP/ct-clean-next.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/ct-clean-next.pid"
+          for i in $(seq 1 60); do
+            code=$(curl -sS --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:3109/api/public-media/not-a-uuid || true)
+            if [ "$code" = 404 ]; then exit 0; fi
+            sleep 2
+          done
+          echo "Local Next media handler did not start" >&2
+          exit 1
       - name: Real local Auth, private Storage copy, REST and revocation gate
         timeout-minutes: 9
         env:
@@ -53,8 +75,11 @@ jobs:
       - name: Stop disposable local Supabase and erase ephemeral credentials
         if: always()
         run: |
+          if test -f "$RUNNER_TEMP/ct-clean-next.pid"; then
+            kill "$(cat "$RUNNER_TEMP/ct-clean-next.pid")" 2>/dev/null || true
+          fi
           if test -d "$RUNNER_TEMP/ct-clean-local"; then
             cd "$RUNNER_TEMP/ct-clean-local"
             "$RUNNER_TEMP/ct-clean-cli/node_modules/.bin/supabase" stop --no-backup >/dev/null 2>&1 || true
           fi
-          rm -f "$RUNNER_TEMP/ct-clean-status.env" "$RUNNER_TEMP/ct-clean-start.log"
+          rm -f "$RUNNER_TEMP/ct-clean-status.env" "$RUNNER_TEMP/ct-clean-start.log" "$RUNNER_TEMP/ct-clean-next.log" "$RUNNER_TEMP/ct-clean-next.pid"
