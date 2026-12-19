@@ -13,6 +13,8 @@ on:
       - 'tests/ct18-article-layout-audio.test.mjs'
       - 'tests/ct16-story-translation-contract.test.mjs'
       - 'tests/public-media-delivery.test.mjs'
+      - 'tests/clean-slate-launch.test.mjs'
+      - 'supabase/staged/ct_clean_slate_*.sql'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -32,4 +34,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - run: node --experimental-strip-types --test tests/unified-editorial-*.test.mjs tests/ct18-article-layout-audio.test.mjs tests/ct16-story-translation-contract.test.mjs tests/public-media-delivery.test.mjs
+      - run: node --experimental-strip-types --test tests/unified-editorial-*.test.mjs tests/ct18-article-layout-audio.test.mjs tests/ct16-story-translation-contract.test.mjs tests/public-media-delivery.test.mjs tests/clean-slate-launch.test.mjs
