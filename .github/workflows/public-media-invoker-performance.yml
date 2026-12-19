@@ -113,7 +113,7 @@ jobs:
           END $perf$;
           DELETE FROM public.media_assets WHERE id>=100;
           DROP TABLE public.ct_perf_baseline;
-          DO $ BEGIN
+          DO $contract$ BEGIN
             IF NOT (SELECT reloptions @> ARRAY['security_invoker=true','security_barrier=true'] FROM pg_class WHERE oid='public.media_public_assets'::regclass)
               OR NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='newsroom_private.media_delivery_projection'::regclass)
               OR has_schema_privilege('anon','newsroom_private','USAGE')
