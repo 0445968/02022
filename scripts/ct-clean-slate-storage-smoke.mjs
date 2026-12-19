@@ -1,0 +1,121 @@
+/** Real local Supabase Auth, PostgREST and private Storage acceptance.
+ * Synthetic accounts and bytes ONLY. Requires an unlinked disposable CLI stack.
+ */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash,randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {createClient} from '@supabase/supabase-js';
+const raw=readFileSync(process.env.CT_CLEAN_LOCAL_STATUS_FILE,'utf8');
+const vars=Object.fromEntries(raw.split(/\r?\n/).flatMap(l=>{
+ const m=l.match(/^([A-Z_]+)=(?:"([^"]*)"|([^\s]+))$/);
+ return m?[[m[1],m[2]??m[3]]]:[];
+}));
+const api=new URL(vars.API_URL),db=new URL(vars.DB_URL);
+assert.equal(process.env.CI,'true');
+assert.equal(process.env.CT_CLEAN_STORAGE_ACCEPTANCE,'yes');
+assert.ok(['localhost','127.0.0.1'].includes(api.hostname)&&api.port==='54321'&&api.protocol==='http:');
+assert.ok(['localhost','127.0.0.1'].includes(db.hostname)&&db.port==='54322'&&db.username==='postgres'&&db.pathname==='/postgres');
+assert.ok(vars.ANON_KEY&&vars.SERVICE_ROLE_KEY&&vars.ANON_KEY!==vars.SERVICE_ROLE_KEY);
+assert.ok(!process.env.SUPABASE_ACCESS_TOKEN&&!process.env.NEXT_PUBLIC_SUPABASE_URL&&!process.env.SUPABASE_SERVICE_ROLE_KEY);
+const origin=api.origin,uuid=x=>{assert.match(x,/^[0-9a-f-]{36}$/i);return "'"+x+"'::uuid";};
+const pgEnv={...process.env,PGPASSWORD:decodeURIComponent(db.password),PGCONNECT_TIMEOUT:'5'};
+const sql=(source,label)=>{
+ const run=spawnSync('psql',['-X','-w','-h',db.hostname,'-p','54322','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-f','-'],{input:source,env:pgEnv,encoding:'utf8',timeout:90000,maxBuffer:4*1024*1024});
+ if(run.status!==0)throw new Error(label+' failed: '+String(run.stderr).split('\n').filter(x=>/ERROR:|FATAL:|psql:/i.test(x)).slice(0,2).join(' '));
+};
+const svc=createClient(origin,vars.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const owner=createClient(origin,vars.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const reader=createClient(origin,vars.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const anon=createClient(origin,vars.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const id=randomUUID(),ownerEmail='ct-clean-owner-'+id+'@example.test',readerEmail='ct-clean-reader-'+id+'@example.test',password='Local!'+id;
+const make=async email=>{
+ const {data,error}=await svc.auth.admin.createUser({email,password,email_confirm:true});
+ assert.ok(!error&&data.user?.id,'create synthetic Auth user');return data.user;
+};
+const ownerUser=await make(ownerEmail),readerUser=await make(readerEmail);
+for(const [client,email] of [[owner,ownerEmail],[reader,readerEmail]]){
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ assert.ok(!error&&data.session?.access_token,'real local password login');
+}
+const media=await svc.storage.createBucket('media',{public:false});
+const drafts=await svc.storage.createBucket('media-drafts',{public:false});
+assert.ok(!media.error&&!drafts.error,'real local private buckets');
+const fixture=`
+CREATE SCHEMA IF NOT EXISTS newsroom_private;
+REVOKE ALL ON SCHEMA newsroom_private FROM PUBLIC,anon,authenticated,service_role;
+GRANT USAGE ON SCHEMA newsroom_private TO authenticated;
+CREATE TABLE public.stories(id uuid PRIMARY KEY);
+CREATE TABLE public.media_assets(
+ id uuid PRIMARY KEY,url text NOT NULL,storage_path text NOT NULL,mime_type text NOT NULL,
+ alt_text text,caption text,credit text,width integer,height integer,
+ display_caption boolean DEFAULT true,display_credit boolean DEFAULT true,decorative boolean DEFAULT false,
+ status text NOT NULL DEFAULT 'draft',rights_status text NOT NULL DEFAULT 'unknown',
+ archived_at timestamptz,trashed_at timestamptz,is_superseded boolean NOT NULL DEFAULT false,
+ restrictions text[],embargo_until timestamptz,license_expires_at timestamptz
+);
+ALTER TABLE public.media_assets ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.media_assets FROM PUBLIC,anon,authenticated,service_role;
+GRANT ALL ON public.media_assets TO service_role;
+CREATE VIEW public.media_public_assets WITH(security_barrier=true) AS
+ SELECT id,url,alt_text,caption,credit,width,height,display_caption,display_credit,decorative
+ FROM public.media_assets WHERE status='approved';
+REVOKE ALL ON public.media_public_assets FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON public.media_public_assets TO anon,authenticated;
+CREATE FUNCTION newsroom_private.has_staff_permission(p text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $body$
+ SELECT p='media.approve' AND (select auth.uid())=${uuid(ownerUser.id)}
+$body$;
+REVOKE ALL ON FUNCTION newsroom_private.has_staff_permission(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION newsroom_private.has_staff_permission(text) TO authenticated;
+CREATE POLICY ct_synthetic_draft_owner_upload ON storage.objects
+ FOR INSERT TO authenticated WITH CHECK(bucket_id='media-drafts' AND (select auth.uid())=${uuid(ownerUser.id)});
+CREATE POLICY ct_synthetic_draft_owner_read ON storage.objects
+ FOR SELECT TO authenticated USING(bucket_id='media-drafts' AND (select auth.uid())=${uuid(ownerUser.id)});
+`;
+sql(fixture,'Synthetic private-media tables and Auth policies');
+let migration=readFileSync('supabase/staged/ct_clean_slate_media_security.sql','utf8');
+const literal="'1cd66c034feeee850e4ba113a70d81a1'";
+assert.equal(migration.split(literal).length,2);
+migration=migration.replace(literal,()=> "md5(pg_get_viewdef('public.media_public_assets'::regclass,true))")
+.replaceAll('https://yqqzohrlhiitctwacdad.supabase.co',origin);
+sql(migration,'Actual staged private-origin media migration');
+const source='drafts/'+id+'.png',dest='approved/'+id+'.png';
+const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJElEQVR4nGMQSqmiKWIYtWDUglELRi0YtWDUglELRi0YGhYAAFDf0B8K09+iAAAAAElFTkSuQmCC','base64');
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const upload=await owner.storage.from('media-drafts').upload(source,bytes,{contentType:'image/png',upsert:false});
+assert.ok(!upload.error,'owner uploads real private draft bytes');
+const denied=await reader.storage.from('media-drafts').download(source);
+assert.ok(!!denied.error,'reader cannot retrieve private source');
+const copy=await owner.storage.from('media-drafts').copy(source,dest,{destinationBucket:'media-origin'});
+assert.ok(!copy.error,'signed-in publisher copies to private delivery bucket: '+copy.error?.message);
+const final=await owner.storage.from('media-origin').download(dest);
+assert.ok(!final.error&&final.data?.size===bytes.length,'publisher reads private destination');
+assert.equal(sha(Buffer.from(await final.data.arrayBuffer())),sha(bytes),'copied SHA-256 matches original');
+for(const [who,c] of [['anonymous',anon],['nonstaff reader',reader]]){
+ const result=await c.storage.from('media-origin').download(dest);
+ assert.ok(!!result.error,who+' cannot download raw private delivery file');
+}
+const canonical=origin+'/storage/v1/object/public/media/'+dest;
+const insert=await svc.from('media_assets').insert({
+ id,url:canonical,storage_path:dest,mime_type:'image/png',status:'approved',
+ rights_status:'owned',caption:'Synthetic approved cover'
+});
+assert.ok(!insert.error,'synthetic approved media projection record inserted');
+const visible=await anon.from('media_public_assets').select('id,url,caption').eq('id',id);
+assert.ok(!visible.error&&visible.data?.length===1&&visible.data[0].url===canonical,'actual anonymous PostgREST approved-only projection');
+const rawDenied=await anon.from('media_assets').select('id').eq('id',id);
+assert.ok(!!rawDenied.error,'real anonymous raw media table denied');
+const revoke=await svc.from('media_assets').update({rights_status:'restricted'}).eq('id',id);
+assert.ok(!revoke.error);
+const hidden=await anon.from('media_public_assets').select('id').eq('id',id);
+assert.ok(!hidden.error&&hidden.data?.length===0,'rights revocation hides public REST image');
+const restore=await svc.from('media_assets').update({rights_status:'owned'}).eq('id',id);
+assert.ok(!restore.error);
+const restored=await anon.from('media_public_assets').select('id').eq('id',id);
+assert.ok(!restored.error&&restored.data?.length===1,'renewed valid rights restore public projection');
+const purge=await svc.storage.from('media-origin').remove([dest]);
+assert.ok(!purge.error);
+const deleted=await anon.from('media_public_assets').select('id').eq('id',id);
+assert.ok(!deleted.error&&deleted.data?.length===0,'deleted Storage bytes revoke image without SQL refresh');
+console.log('clean_slate_real_local_storage_and_rest_passed');

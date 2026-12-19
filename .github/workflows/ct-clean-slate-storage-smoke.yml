@@ -1,0 +1,60 @@
+name: CT clean-slate real local Storage acceptance
+on:
+  push:
+    branches: [work/unified-newsroom-2026-12-15]
+    paths:
+      - '.github/workflows/ct-clean-slate-storage-smoke.yml'
+      - 'scripts/ct-clean-slate-storage-smoke.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ct-clean-storage-smoke
+  cancel-in-progress: true
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      CI: 'true'
+      CT_CLEAN_STORAGE_ACCEPTANCE: 'yes'
+      DEV_AUTH_BYPASS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+          cache: npm
+      - name: Install locked project and local-only CLI dependencies
+        run: |
+          npm ci --ignore-scripts --strict-peer-deps
+          npm install --prefix "$RUNNER_TEMP/ct-clean-cli" --no-save supabase@3.2.0
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+      - name: Start unlinked disposable local Supabase
+        run: |
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_URL
+          mkdir -p "$RUNNER_TEMP/ct-clean-local"
+          cd "$RUNNER_TEMP/ct-clean-local"
+          CLI="$RUNNER_TEMP/ct-clean-cli/node_modules/.bin/supabase"
+          "$CLI" init
+          "$CLI" start > "$RUNNER_TEMP/ct-clean-start.log" 2>&1
+          "$CLI" status -o env > "$RUNNER_TEMP/ct-clean-status.env"
+          chmod 600 "$RUNNER_TEMP/ct-clean-status.env"
+      - name: Real local Auth, private Storage copy, REST and revocation gate
+        timeout-minutes: 9
+        env:
+          CT_CLEAN_LOCAL_STATUS_FILE: ${{ runner.temp }}/ct-clean-status.env
+        run: node scripts/ct-clean-slate-storage-smoke.mjs
+      - name: Stop disposable local Supabase and erase ephemeral credentials
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/ct-clean-local"; then
+            cd "$RUNNER_TEMP/ct-clean-local"
+            "$RUNNER_TEMP/ct-clean-cli/node_modules/.bin/supabase" stop --no-backup >/dev/null 2>&1 || true
+          fi
+          rm -f "$RUNNER_TEMP/ct-clean-status.env" "$RUNNER_TEMP/ct-clean-start.log"
