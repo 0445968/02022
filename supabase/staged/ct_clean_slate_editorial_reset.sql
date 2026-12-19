@@ -13,7 +13,7 @@ DO $preflight$
 BEGIN
  IF current_user<>'postgres' OR current_database()<>'postgres'
     OR current_setting('ct.clean_slate_reset_authorized',true) IS DISTINCT FROM 'yes'
-    OR current_setting('ct.clean_slate_backup_sha256',true) !~ '^[0-9a-f]{64}$'
+    OR coalesce(current_setting('ct.clean_slate_backup_sha256',true),'') !~ '^[0-9a-f]{64}$'
     OR (SELECT count(*) FROM public.stories)<>24
     OR (SELECT count(*) FROM public.media_assets)<>25
     OR (SELECT count(*) FROM auth.users)<>4
@@ -84,11 +84,12 @@ DECLARE pending regclass[] := ARRAY[
   'newsroom_private.work_assignments'::regclass,
   'newsroom_private.writer_draft_requests'::regclass
 ];
- v regclass; n integer;
+ targets CONSTANT regclass[] := pending;
+ v regclass; n integer; populated boolean;
 BEGIN
  IF current_user<>'postgres' OR current_database()<>'postgres'
     OR current_setting('ct.clean_slate_reset_authorized',true) IS DISTINCT FROM 'yes'
-    OR current_setting('ct.clean_slate_backup_sha256',true) !~ '^[0-9a-f]{64}$'
+    OR coalesce(current_setting('ct.clean_slate_backup_sha256',true),'') !~ '^[0-9a-f]{64}$'
     OR (SELECT count(*) FROM public.stories)<>24
     OR (SELECT count(*) FROM public.media_assets)<>25
     OR (SELECT count(*) FROM auth.users)<>4
@@ -106,7 +107,12 @@ BEGIN
    SELECT 1 FROM pg_constraint fk
    WHERE fk.contype='f' AND fk.confrelid=ANY(pending)
      AND NOT fk.conrelid=ANY(pending)
-     AND fk.confdeltype<>'n'
+     AND NOT (fk.confdeltype='n'
+       AND fk.conrelid IS NOT DISTINCT FROM to_regclass('public.editorial_profiles')
+       AND fk.confrelid='public.media_assets'::regclass
+       AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=fk.conrelid
+                   AND a.attname='headshot_media_id' AND NOT a.attisdropped
+                   AND fk.conkey=ARRAY[a.attnum]))
  ) THEN RAISE EXCEPTION 'Unknown FK dependency: revise approved deletion allowlist'; END IF;
  n:=coalesce(array_length(pending,1),0);
  FOR i IN 1..n LOOP
@@ -114,6 +120,10 @@ BEGIN
     WHERE NOT EXISTS(SELECT 1 FROM pg_constraint fk
                      WHERE fk.contype='f' AND fk.confrelid=p
                        AND fk.conrelid<>p AND fk.conrelid=ANY(pending))
+    -- Taxonomy and revision DELETE triggers can recreate review epochs.
+    AND (p<>'newsroom_private.story_review_epochs'::regclass OR NOT
+         (pending && ARRAY['public.story_categories'::regclass,
+                           'public.story_tags'::regclass,'public.story_revisions'::regclass]))
     ORDER BY p::text LIMIT 1;
    IF v IS NULL THEN RAISE EXCEPTION 'Deletion dependency cycle'; END IF;
    EXECUTE format('DELETE FROM %s',v);
@@ -125,6 +135,10 @@ BEGIN
   WHERE selections IS DISTINCT FROM '[]'::jsonb;
  UPDATE newsroom_private.homepage_versions SET selections='[]'::jsonb
   WHERE selections IS DISTINCT FROM '[]'::jsonb;
+ FOREACH v IN ARRAY targets LOOP
+   EXECUTE format('SELECT EXISTS(SELECT 1 FROM %s)',v) INTO populated;
+   IF populated THEN RAISE EXCEPTION 'Reset left rows in %',v; END IF;
+ END LOOP;
  IF (SELECT count(*) FROM public.stories)<>0
     OR (SELECT count(*) FROM public.media_assets)<>0
     OR (SELECT count(*) FROM auth.users)<>4

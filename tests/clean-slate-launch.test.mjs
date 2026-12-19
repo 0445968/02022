@@ -34,8 +34,9 @@ test('destructive reset is explicitly gated and preserves owner/profile tables',
  assert.match(sql,/ct\.clean_slate_backup_sha256/);
  assert.match(sql,/current_user<>'postgres'/);
  assert.match(sql,/EXISTS \(SELECT 1 FROM storage\.objects/);
- const executable=sql.replace(/^\\s*--.*$/gm,'');
- assert.doesNotMatch(executable,/\\bTRUNCATE\\b|\\bDROP TABLE\\b|DELETE FROM auth\\.users|DELETE FROM public\\.editorial_profiles/i);
+ assert.equal(sql.split("coalesce(current_setting('ct.clean_slate_backup_sha256',true),'') !~").length-1,2);
+ const executable=sql.replace(/^\s*--.*$/gm,'');
+ assert.doesNotMatch(executable,/\bTRUNCATE\b|\bDROP TABLE\b|DELETE FROM auth\.users|DELETE FROM public\.editorial_profiles/i);
  assert.match(sql,/information_schema/);
 });
 
