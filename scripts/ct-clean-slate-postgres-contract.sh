@@ -44,7 +44,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $p$ SELECT current_setting('ct.test_staff
 REVOKE ALL ON FUNCTION newsroom_private.has_staff_permission(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION newsroom_private.has_staff_permission(text) TO authenticated;
 -- Model the two production taxonomy DELETE guards, and exercise the REAL
--- staged reset against 53 synthetic content tables with representative FKs.
+-- staged reset against 55 synthetic content tables with representative FKs.
 CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
 INSERT INTO auth.users(id)
@@ -58,7 +58,7 @@ import re
 s=Path('supabase/staged/ct_clean_slate_editorial_reset.sql').read_text()
 allowlist=s.split('DECLARE pending regclass[] := ARRAY[',1)[1].split('];',1)[0]
 names=re.findall(r"'((?:public|newsroom_private)\.[a-z_]+)'::regclass",allowlist)
-assert len(names)==53 and len(set(names))==53,(len(names),len(set(names)))
+assert len(names)==55 and len(set(names))==55,(len(names),len(set(names)))
 for name in names:
  if name not in ('public.stories','public.media_assets'):
   print(f'CREATE TABLE {name} (id uuid PRIMARY KEY);')
@@ -81,7 +81,7 @@ CREATE TRIGGER ct06c_guard_live_tag BEFORE DELETE ON public.story_tags
 FOR EACH ROW EXECUTE FUNCTION newsroom_private.synthetic_live_taxonomy_guard();
 INSERT INTO public.stories(id)
 SELECT ('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid FROM generate_series(1,24) i;
--- The staged multimedia schema adds three RESTRICT edges absent from the backup.
+-- The staged multimedia schema adds nested RESTRICT edges absent from the backup.
 ALTER TABLE newsroom_private.story_video_releases
  ADD COLUMN story_id uuid REFERENCES public.stories(id) ON DELETE RESTRICT,
  ADD COLUMN show_id uuid REFERENCES newsroom_private.podcast_shows(id) ON DELETE RESTRICT;
@@ -90,7 +90,19 @@ ALTER TABLE newsroom_private.recording_version_releases
 INSERT INTO newsroom_private.podcast_shows SELECT id FROM public.stories ORDER BY id LIMIT 1;
 INSERT INTO public.story_versions SELECT id FROM newsroom_private.podcast_shows;
 INSERT INTO newsroom_private.story_video_releases SELECT id,id,id FROM newsroom_private.podcast_shows;
-INSERT INTO newsroom_private.recording_version_releases SELECT id,id FROM public.story_versions;
+ALTER TABLE newsroom_private.story_video_releases ADD COLUMN base_release_id uuid
+ REFERENCES newsroom_private.story_video_releases(id) ON DELETE RESTRICT;
+ALTER TABLE newsroom_private.recording_version_releases ADD COLUMN release_id uuid
+ REFERENCES newsroom_private.story_video_releases(id) ON DELETE RESTRICT;
+INSERT INTO newsroom_private.recording_version_releases SELECT id,id,id FROM public.story_versions;
+INSERT INTO newsroom_private.story_video_releases
+ SELECT gen_random_uuid(),story_id,show_id,id FROM newsroom_private.story_video_releases;
+ALTER TABLE newsroom_private.story_video_release_files ADD COLUMN release_id uuid
+ REFERENCES newsroom_private.story_video_releases(id) ON DELETE RESTRICT;
+INSERT INTO newsroom_private.story_video_release_files SELECT id,id FROM newsroom_private.story_video_releases;
+ALTER TABLE newsroom_private.unified_podcast_distribution ADD COLUMN release_id uuid
+ REFERENCES newsroom_private.story_video_releases(id) ON DELETE RESTRICT;
+INSERT INTO newsroom_private.unified_podcast_distribution SELECT id,id FROM newsroom_private.story_video_releases;
 INSERT INTO public.media_assets(id,url,storage_path,mime_type)
 SELECT ('20000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
 'https://synthetic-clean-room.supabase.co/no-longer-public/'||i,
@@ -134,7 +146,9 @@ BEGIN
  OR (SELECT count(*) FROM newsroom_private.homepage_versions WHERE jsonb_array_length(selections)>0)<>1
  OR (SELECT count(*) FROM public.story_categories)<>1
  OR (SELECT count(*) FROM public.story_tags)<>1
- OR (SELECT count(*) FROM newsroom_private.story_video_releases)<>1
+ OR (SELECT count(*) FROM newsroom_private.story_video_release_files)<>2
+ OR (SELECT count(*) FROM newsroom_private.unified_podcast_distribution)<>2
+ OR (SELECT count(*) FROM newsroom_private.story_video_releases)<>2
  OR (SELECT count(*) FROM newsroom_private.recording_version_releases)<>1
  OR (SELECT count(*) FROM public.media_asset_tags)<>1
  OR EXISTS(SELECT 1 FROM newsroom_private.story_review_epochs)
@@ -183,6 +197,8 @@ BEGIN
  OR (SELECT count(*) FROM auth.users)<>4
  OR (SELECT count(*) FROM public.homepage_layout_drafts)<>1
  OR EXISTS(SELECT 1 FROM public.homepage_layout_drafts WHERE selections <> '[]'::jsonb)
+ OR EXISTS(SELECT 1 FROM newsroom_private.story_video_release_files)
+ OR EXISTS(SELECT 1 FROM newsroom_private.unified_podcast_distribution)
  OR EXISTS(SELECT 1 FROM newsroom_private.story_video_releases)
  OR EXISTS(SELECT 1 FROM newsroom_private.recording_version_releases)
  OR EXISTS(SELECT 1 FROM newsroom_private.homepage_versions WHERE selections <> '[]'::jsonb)
