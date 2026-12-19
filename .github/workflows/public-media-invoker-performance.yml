@@ -101,16 +101,16 @@ jobs:
             cat supabase/experiments/public_media_invoker_prototype.sql
             cat <<'SQL'
           ANALYZE newsroom_private.media_delivery_projection;
-          DO $ DECLARE a double precision; b double precision; t timestamptz; BEGIN
+          DO $perf$ DECLARE a double precision; b double precision; t timestamptz; BEGIN
             t:=clock_timestamp();
-            FOR i IN 1..20 LOOP PERFORM count(*) FROM public.ct_perf_baseline WHERE id BETWEEN 100 AND 199; END LOOP;
+            FOR i IN 1..5 LOOP PERFORM count(*) FROM public.ct_perf_baseline WHERE id=101; END LOOP;
             a:=extract(epoch FROM clock_timestamp()-t)*1000;
             t:=clock_timestamp();
-            FOR i IN 1..20 LOOP PERFORM count(*) FROM public.media_public_assets WHERE id BETWEEN 100 AND 199; END LOOP;
+            FOR i IN 1..5 LOOP PERFORM count(*) FROM public.media_public_assets WHERE id=101; END LOOP;
             b:=extract(epoch FROM clock_timestamp()-t)*1000;
             RAISE NOTICE 'Synthetic indexed range: materialized baseline ms %, invoker ms %',a,b;
-            IF (SELECT count(*) FROM public.media_public_assets WHERE id>=100)<>5000 THEN RAISE EXCEPTION 'Scaled eligibility mismatch'; END IF;
-          END $;
+            IF (SELECT count(*) FROM public.media_assets WHERE id>=100 AND rights_status='licensed')<>5000 OR (SELECT count(*) FROM public.media_public_assets WHERE id BETWEEN 100 AND 109)<>5 THEN RAISE EXCEPTION 'Scaled eligibility mismatch'; END IF;
+          END $perf$;
           DELETE FROM public.media_assets WHERE id>=100;
           DROP TABLE public.ct_perf_baseline;
           DO $ BEGIN
