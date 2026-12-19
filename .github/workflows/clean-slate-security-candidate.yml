@@ -6,6 +6,7 @@ on:
       - '.github/workflows/clean-slate-security-candidate.yml'
       - 'scripts/ct-clean-slate-postgres-contract.sh'
       - 'supabase/staged/ct_clean_slate_media_security.sql'
+      - 'supabase/staged/ct_clean_slate_editorial_reset.sql'
       - 'tests/clean-slate-launch.test.mjs'
       - 'app/api/public-media/**'
       - 'app/api/media/drafts/**'
