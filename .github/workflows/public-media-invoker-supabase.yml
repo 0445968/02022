@@ -1,0 +1,139 @@
+name: Public media invoker full Supabase browser acceptance
+on:
+  push:
+    branches: [work/unified-newsroom-2026-12-15]
+    paths:
+      - '.github/workflows/public-media-invoker-supabase.yml'
+      - 'supabase/experiments/public_media_invoker_prototype.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ct-media-invoker-supabase
+  cancel-in-progress: true
+jobs:
+  homepage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      CT15_REAL_LOCAL_PLATFORM: 'yes'
+      PCR_MODERN_OWNER_ACCEPTANCE: 'yes'
+      PCR_UNIFIED_HISTORICAL_ACCEPTANCE: 'no'
+      PCR_EXISTING_RELEASE_ACCEPTANCE: 'yes'
+      DEV_AUTH_BYPASS: 'false'
+      PCR_MEDIA_INVOKER_EXPERIMENT: 'yes'
+    steps:
+      - name: Checkout smoke definition
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: smoke
+          persist-credentials: false
+      - name: Checkout exact unpromoted existing-release source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6d2cee9365f048a6299873f3876f764165b2ac66
+          path: release
+          persist-credentials: false
+      - name: Checkout verified synthetic fixture harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: eef6df65d241e659b5b441d37de0e1ca02d2c94b
+          path: harness
+          persist-credentials: false
+      - name: Install locked dependencies and local test tools
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+          cache: npm
+          cache-dependency-path: release/package-lock.json
+      - name: Prepare test-only overlay; leave release application and SQL unchanged
+        working-directory: release
+        run: |
+          test "$(git rev-parse HEAD)" = 6d2cee9365f048a6299873f3876f764165b2ac66
+          cp ../harness/scripts/ct15-local-platform-integration.mjs scripts/
+          cp ../harness/scripts/pcr-unified-local-schema.mjs scripts/
+          cp ../smoke/scripts/pcr-existing-release-homepage-smoke.mjs scripts/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/ct15-local-platform-integration.mjs')
+          s=p.read_text()
+          a="assertForwardCatalog(forward,readdirSync('supabase/migrations').filter(x=>/^20(?:2611|2612).*\\.sql$/.test(x)).sort().map(x=>'supabase/migrations/'+x),unified);"
+          b="await import('./pcr-modern-owner-acceptance.mjs')"
+          c=" // Verify the actual legacy Auth/REST publishing path before the full"
+          d="await runModernOwnerAcceptance({sql,apply,quote,uuid,users,password,client,service,check,mark,apiOrigin,appOrigin,values,output,redact});"
+          assert all(s.count(x)==1 for x in (a,b,c,d))
+          # Validate the extra 13 exact existing-release migrations in the
+          # inventory without activating any unified fixture or SQL.
+          s=s.replace(a,a.replace(',unified);',',true);')).replace(b,"await import('./pcr-existing-release-homepage-smoke.mjs')")
+          # Seed the disposable legacy snapshot before modern guards are
+          # installed, and hand its immutable metadata to the smoke.
+          s=s.replace(c," const {seedExistingReleaseHomepage}=await import('./pcr-existing-release-homepage-smoke.mjs');\n const existingReleaseFixture=await seedExistingReleaseHomepage({sql,quote,uuid,users,service,check,mark,apiOrigin});\n"+c)
+          s=s.replace(d,d.replace("service,check","service,existingReleaseFixture,check"))
+          p.write_text(s)
+          PY
+          git diff --exit-code -- app components lib supabase public next.config.js package.json package-lock.json
+          node --check scripts/ct15-local-platform-integration.mjs
+          node --check scripts/pcr-existing-release-homepage-smoke.mjs
+          npm ci --ignore-scripts --strict-peer-deps
+          npm install --prefix "$RUNNER_TEMP/pcr-cli" --no-save supabase@3.2.0
+          npm install --prefix "$RUNNER_TEMP/pcr-browser" --ignore-scripts --no-save playwright@1.56.1
+          "$RUNNER_TEMP/pcr-browser/node_modules/.bin/playwright" install --with-deps chromium
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+      - name: Install test-only invoker overlay
+        working-directory: release
+        run: |
+          cp ../smoke/supabase/experiments/public_media_invoker_prototype.sql scripts/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/pcr-existing-release-homepage-smoke.mjs')
+          s=p.read_text()
+          changes=[
+            ("import {writeFileSync} from 'node:fs';","import {writeFileSync,readFileSync} from 'node:fs';"),
+            ("quote,uuid,users,client,service,existingReleaseFixture","quote,uuid,users,password,client,service,existingReleaseFixture"),
+            (" sql('refresh local REST schema'"," mark('Experimental public media projection on isolated Supabase only');\n assert.equal(process.env.PCR_MEDIA_INVOKER_EXPERIMENT,'yes');\n const projectionFingerprint=()=>sql('public media display fingerprint',['-Atc',\"select md5(coalesce(jsonb_agg(to_jsonb(v) order by v.id)::text,'[]')) from public.media_public_assets v\"]);\n const rawAcl=()=>sql('raw media catalog fingerprint',['-Atc',\"select md5(concat_ws('|',c.relacl::text,c.relrowsecurity::text,c.relforcerowsecurity::text,(select string_agg(to_jsonb(p)::text,'|' order by p.policyname) from pg_policies p where p.schemaname='public' and p.tablename='media_assets'))) from pg_class c where c.oid='public.media_assets'::regclass\"]);\n const mediaBefore=projectionFingerprint(), aclBefore=rawAcl();\n const prototype=readFileSync('scripts/public_media_invoker_prototype.sql','utf8');\n const guard=\"current_database() <> 'ct_media_projection_test'\";\n assert.equal(prototype.split(guard).length,2);\n // The harness already verifies exact loopback DB URL, disposable stack, fresh\n // app schema, synthetic Auth identities, and exact source SHA. Only this\n // ephemeral copy may change the fixture database name.\n const local=prototype.replace(guard,\"current_database() <> 'postgres'\");\n sql('apply synthetic media invoker experiment',['-f','-'],\"SET ct.synthetic_media_fixture='yes';\\n\"+local);\n check('invoker projection preserves exact public display payload',projectionFingerprint()===mediaBefore);\n check('raw media ACL and RLS policies unchanged',rawAcl()===aclBefore);\n check('story projection unchanged by experimental SQL',fp()===baseline);\n check('invoker and private projection catalog guard',sql('invoker catalog',['-Atc',\"select ((select reloptions @> array['security_invoker=true','security_barrier=true'] from pg_class where oid='public.media_public_assets'::regclass) and (select relrowsecurity and relforcerowsecurity from pg_class where oid='newsroom_private.media_delivery_projection'::regclass) and not has_schema_privilege('anon','newsroom_private','usage') and not has_any_column_privilege('anon','public.media_assets','select') and not has_table_privilege('authenticated','newsroom_private.media_delivery_projection','insert,update,delete') and not has_function_privilege('anon','newsroom_private.sync_media_delivery_projection()','execute'))::text\"])==='true');\n"+" sql('refresh local REST schema'"),
+            (" const slots=await anonymous.from('homepage_slots')"," const reader=client();\n const login=await reader.auth.signInWithPassword({email:users.reader.email,password});\n check('real synthetic reader Auth login',!login.error&&login.data.user?.id===users.reader.id);\n const signedIn=await reader.from('media_public_assets').select('id,url,alt_text,credit').in('id',[id,hiddenId]);\n check('real authenticated reader REST matches anonymous projection',!signedIn.error&&JSON.stringify(signedIn.data)===JSON.stringify(projection.data));\n const readerRaw=await reader.from('media_assets').select('id').in('id',[id,hiddenId]);\n check('authenticated reader cannot see raw media rows',!!readerRaw.error||readerRaw.data?.length===0);\n const hidden=await anonymous.schema('newsroom_private').from('media_delivery_projection').select('id');\n check('private projection not exposed through anonymous REST',!!hidden.error);\n const denied=await reader.from('media_public_assets').update({caption:'not allowed'}).eq('id',id);\n check('reader cannot write public projection via REST',!!denied.error);\n check('public projection unchanged after denied REST write',projectionFingerprint()===mediaBefore);\n"+" const slots=await anonymous.from('homepage_slots')"),
+            ("    check(locale+' article public browser render',!!article?.ok()&&await heading.isVisible());","    check(locale+' article public browser render',!!article?.ok()&&await heading.isVisible());\n"+"    const articleImage=page.locator('img[src=\"'+canonical+'\"]').first();\n    await articleImage.scrollIntoViewIfNeeded();\n    await page.waitForFunction(url=>[...document.images].some(i=>i.getAttribute('src')===url&&i.complete&&i.naturalWidth===32),canonical,{timeout:15000});\n    check(locale+' article approved Storage image decodes',await articleImage.isVisible());\n"),
+          ]
+          for a,b in changes:
+            assert s.count(a)==1, a
+            s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          node --check scripts/pcr-existing-release-homepage-smoke.mjs
+          git diff --exit-code -- app components lib supabase public next.config.js package.json package-lock.json
+      - name: Start isolated unlinked synthetic platform
+        run: |
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_URL
+          mkdir -p "$RUNNER_TEMP/pcr-existing-platform"
+          cd "$RUNNER_TEMP/pcr-existing-platform"
+          CLI="$RUNNER_TEMP/pcr-cli/node_modules/.bin/supabase"
+          "$CLI" init
+          "$CLI" start > "$RUNNER_TEMP/pcr-existing-start.log" 2>&1
+          "$CLI" status -o env > "$RUNNER_TEMP/pcr-existing-status.env"
+          chmod 600 "$RUNNER_TEMP/pcr-existing-status.env"
+      - name: Exact-source bilingual homepage, public image, REST and article smoke
+        working-directory: release
+        timeout-minutes: 18
+        run: |
+          export CT15_LOCAL_STATUS_FILE="$RUNNER_TEMP/pcr-existing-status.env"
+          export CT15_PLAYWRIGHT_MODULE="$RUNNER_TEMP/pcr-browser/node_modules/playwright/index.mjs"
+          node --experimental-strip-types scripts/ct15-local-platform-integration.mjs
+      - name: Preserve sanitized synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: media-invoker-supabase-evidence
+          path: release/ct15-platform-evidence/
+          retention-days: 7
+      - name: Stop only this disposable stack
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/pcr-existing-platform"; then
+            cd "$RUNNER_TEMP/pcr-existing-platform"
+            "$RUNNER_TEMP/pcr-cli/node_modules/.bin/supabase" stop --no-backup >/dev/null 2>&1
+          fi
+          rm -f "$RUNNER_TEMP/pcr-existing-status.env" "$RUNNER_TEMP/pcr-existing-start.log"
