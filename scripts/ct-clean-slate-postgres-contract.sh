@@ -56,7 +56,8 @@ SQL
 from pathlib import Path
 import re
 s=Path('supabase/staged/ct_clean_slate_editorial_reset.sql').read_text()
-names=re.findall(r"'((?:public|newsroom_private)\.[a-z_]+)'::regclass",s)
+allowlist=s.split('DECLARE pending regclass[] := ARRAY[',1)[1].split('];',1)[0]
+names=re.findall(r"'((?:public|newsroom_private)\.[a-z_]+)'::regclass",allowlist)
 assert len(names)==51 and len(set(names))==51,(len(names),len(set(names)))
 for name in names:
  if name not in ('public.stories','public.media_assets'):
