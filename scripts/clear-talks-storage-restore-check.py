@@ -102,37 +102,60 @@ def copy_value(value):
     return out.decode("utf-8")
 
 
+# Match the same simple, schema-qualified COPY headers as the logical
+# recovery verifier. Supabase CLI can quote schema, table and column names.
+COPY_NAME = r'(?:\"[a-z_][a-z0-9_]*\"|[a-z_][a-z0-9_]*)'
+COPY_HEADER = re.compile(r'^COPY[ \t]+(' + COPY_NAME + r')\.(' + COPY_NAME +
+                         r')[ \t]*\(([^()\r\n]+)\)[ \t]+FROM stdin;[ \t]*$')
+
+
+def copy_name(token):
+    require(re.fullmatch(COPY_NAME, token) is not None, "Unsupported COPY identifier")
+    return token.strip('"')
+
+
 def dump_objects(path):
     rows, columns = {}, None
+    active = None
     seen = False
-    # Never execute any part of the dump.
+    # Never execute any part of the dump. Track ALL COPY blocks, even those
+    # whose content is not needed, so a text row that looks like a header
+    # cannot be mistaken for the Storage table.
     with path.open(encoding="utf-8") as f:
         for physical in f:
             line = physical.rstrip("\r\n")
-            if columns is None:
-                m = re.fullmatch(r'COPY storage\.objects \(([^)]+)\) FROM stdin;', line)
-                if m:
+            if active is None:
+                if not re.match(r'^COPY[ \t]', line):
+                    require(line != r"\.", "Unexpected COPY terminator")
+                    continue
+                m = COPY_HEADER.fullmatch(line)
+                require(m is not None, "Unsupported COPY header")
+                active = tuple(copy_name(x) for x in m.groups()[:2])
+                if active == ("storage", "objects"):
                     require(not seen, "Repeated Storage COPY")
                     seen = True
-                    columns = [c.strip().strip('"') for c in m.group(1).split(",")]
+                    columns = [copy_name(c.strip()) for c in m.group(3).split(",")]
                     require(len(columns) == len(set(columns)) and
                             {"bucket_id", "name", "metadata"} <= set(columns), "Invalid Storage COPY header")
                 continue
             if line == r"\.":
-                columns = None
+                active, columns = None, None
+                continue
+            if active != ("storage", "objects"):
                 continue
             fields = line.split("\t")
             require(len(fields) == len(columns), "Invalid Storage COPY row")
             row = dict(zip(columns, fields))
             key = (copy_value(row["bucket_id"]), copy_value(row["name"]))
             metadata = unique_json(copy_value(row["metadata"]))
+            require(isinstance(metadata, dict), "Invalid Storage metadata")
             mime = metadata.get("mimetype")
             require(isinstance(mime, str) and MIME.fullmatch(mime), "Unknown object MIME; refusing to guess")
             require(key not in rows, "Duplicate Storage COPY object")
             rows[key] = (int(metadata["size"]), mime)
-    require(seen and columns is None, "Missing or unfinished Storage COPY")
+    require(active is None, "Unfinished COPY block")
+    require(seen, "Missing Storage COPY")
     return rows
-
 
 def load_backup(directory, synthetic=False):
     require(not directory.is_symlink() and directory.is_dir(), "Backup folder missing or unsafe")
@@ -645,7 +668,7 @@ def synthetic_backup(root, large=False):
         size = 253 * CHUNK
         inventory.append({"bucket": b, "name": name, "size": str(size)})
         copy.append("\t".join([b, name, json.dumps({"size": size, "mimetype": mime})]))
-    (root / "data.sql").write_text("COPY storage.objects (bucket_id, name, metadata) FROM stdin;\n" +
+    (root / "data.sql").write_text('COPY "storage"."objects" ("bucket_id", "name", "metadata") FROM stdin;\n' +
                                    "\n".join(copy) + "\n\\.\n")
     for name in ("roles.sql", "schema.sql", "rollback-reference.json", "managed-schema-reference.sql"):
         (root / name).write_text("synthetic fixture\n")
@@ -723,9 +746,54 @@ def transport_self_test():
     print("Internal transport streaming, exact digest, redirect refusal and response limit tests passed.", flush=True)
 
 
+def copy_header_self_test(root):
+    path = root / "copy-header-fixture.sql"
+    row = 'public-media\tfile.txt\t{"size": 3, "mimetype": "text/plain"}\n'
+    terminator = "\\.\n"
+    headers = [
+        'COPY storage.objects (bucket_id, name, metadata) FROM stdin;\n',
+        'COPY "storage"."objects" ("bucket_id", "name", "metadata") FROM stdin;\n',
+        'COPY "storage".objects (bucket_id, "name", metadata) FROM stdin; \n',
+    ]
+    other = 'COPY "public"."example" ("body") FROM stdin;\n'
+    expected = {("public-media", "file.txt"): (3, "text/plain")}
+    for header in headers:
+        # Header-like text inside another table's COPY must be ignored.
+        path.write_text(other + headers[1] + terminator + header + row + terminator)
+        require(dump_objects(path) == expected, "Quoted/unquoted COPY fixture failed")
+    reordered = 'COPY "storage"."objects" ("metadata", "name", "bucket_id") FROM stdin;\n'
+    path.write_text(reordered + '{"size": 3, "mimetype": "text/plain"}\tfile.txt\tpublic-media\n' + terminator)
+    require(dump_objects(path) == expected, "Reordered COPY columns failed")
+    good = headers[1] + row + terminator
+    cases = (
+        other + headers[1] + terminator,  # no real Storage header
+        headers[1] + row,                # truncated target
+        good + other + "unfinished\n",  # truncated other table
+        good + good,                     # duplicated target
+        headers[1] + row + row + terminator,  # duplicate object
+        'COPY "storage"."objects" ("bucket_id", "name", "name") FROM stdin;\n' + terminator,
+        'COPY "storage"."objects" ("bucket_id", "name") FROM stdin;\n' + terminator,
+        'COPY "storage"."objects" ("bucket_id", "name", "metadata") FROM stdin WITH CSV;\n',
+        'COPY "Storage"."objects" ("bucket_id", "name", "metadata") FROM stdin;\n' + row + terminator,
+        headers[1] + "bad\trow\n" + terminator,
+        terminator + good,
+    )
+    for invalid in cases:
+        path.write_text(invalid)
+        try:
+            dump_objects(path)
+        except Failure:
+            pass
+        else:
+            raise Failure("Invalid or ambiguous COPY fixture accepted")
+    path.unlink()
+    print("Storage COPY header tests passed: quoted/unquoted/mixed, reordered and unrelated blocks; 11 unsafe cases rejected.", flush=True)
+
+
 def self_test():
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
+        copy_header_self_test(root)
         synthetic_backup(root)
         buckets, objects = load_backup(root, synthetic=True)
         require(len(buckets) == len(objects) == 2, "Fixture round-trip failed")

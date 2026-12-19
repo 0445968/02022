@@ -4,23 +4,24 @@ This runbook consolidates the two independent local recovery proofs into a singl
 ## Preflight and inputs
 - The fixed backup is version 4, finished `2026-12-17T01:52:53.108154+00:00`, project `yqqzohrlhiitctwacdad`, 52 checksummed files/46 objects/264,727,670 Storage bytes.
 - Download the saved standalone `clear_talks_recovery_check_v22.py` to Downloads. Its SHA-256 is `362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9`. This utility pins the successful 14-stage synthetic SQL candidate `3445d3c5ab957b54c885f763ff44535c06cf6eb3`.
-- The existing checkout is `$HOME/clear-talks-pcr-rehearsal`; the Storage verifier is read from the exact approved commit without a checkout/reset or changing the working tree. Both scripts verify the backup before starting Docker. If there are multiple copies of the backup, select one explicit verified folder for both tools.
+- The existing checkout is `$HOME/clear-talks-pcr-rehearsal`; the Storage verifier is read from the exact corrected Git blob without a checkout/reset or changing the working tree. Both scripts verify the backup before starting Docker. If there are multiple copies of the backup, select one explicit verified folder for both tools.
 - Docker must be running on the local machine. Supabase CLI is required; no hosted URI/password/key is needed. Keep the production site unchanged.
 
 ## One session, two explicit approvals
-When ready, run the following sequence in a subshell. STORAGE_SOURCE is the **exact tested commit** from successful synthetic stress run 50388632676 (not the branch name or a moving HEAD). Both preflights must pass before the real local rehearsals. The two original interactive confirmation prompts remain separate; they must not be piped, automated, or bypassed.
+When ready, run the following sequence in a subshell. STORAGE_BLOB is the **exact corrected script blob**, based on the successful synthetic stress run 50388632676 with a parser-only compatibility correction verified by offline tests. Both preflights must pass before the real local rehearsals. The two original interactive confirmation prompts remain separate; they must not be piped, automated, or bypassed.
 
 ```zsh
 (
   set -eu
   REPO="$HOME/clear-talks-pcr-rehearsal"
   RECOVERY="$HOME/Downloads/clear_talks_recovery_check_v22.py"
-  STORAGE_SOURCE='df6224a377864b6b12f8d9d249d949ff2cff888e'
+  STORAGE_BLOB='f83b1a3c6ad44e6f59700e6ad7880820568d8fc9'
   test "$(shasum -a 256 "$RECOVERY" | awk '{print $1}')" = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
   git -C "$REPO" fetch origin work/unified-newsroom-2026-12-15
   STORAGE="$(mktemp -t ct-storage-replay)"
   trap 'rm -f "$STORAGE"' EXIT
-  git -C "$REPO" show "$STORAGE_SOURCE:scripts/clear-talks-storage-restore-check.py" > "$STORAGE"
+  git -C "$REPO" cat-file blob "$STORAGE_BLOB" > "$STORAGE"
+  test "$(git hash-object "$STORAGE")" = "$STORAGE_BLOB"
   python3 "$RECOVERY" --repo "$REPO" --preflight-only
   python3 "$STORAGE" --preflight-only
   python3 "$RECOVERY" --repo "$REPO"
@@ -51,3 +52,6 @@ Before the separately authorized promotion, the live alias served an older front
 The operator explicitly authorized the availability-only promotion of existing READY artifact `dpl_4Cwvutc5xeHfGhC8MGqLKSkY2hkA` (`6d2cee9365f048a6299873f3876f764165b2ac66`); Vercel confirms the public domain now routes to that artifact. Public English and Spanish homepages, representative published articles, and decoded Storage images passed direct live checks. Read-only database counts and access checks are unchanged; recent deployment error/fatal log query found no groups. See [PUBLIC_AVAILABILITY_RECOVERY.md](PUBLIC_AVAILABILITY_RECOVERY.md) for the precise scope and limitations.
 
 This supersedes earlier alias/status observations only. No new SQL, configuration changes, unified activation or historical upload occurred. Actual v4 fourteen-stage SQL replay, actual Storage API byte replay and authorized authenticated owner/historical acceptance remain outstanding. Historical uploads and unified production migration remain blocked.
+
+## Actual Mac preflight correction
+The operator's v22 logical offline preflight passed all 14 pinned SQL files and the 52-file checksums, 33 managed table headers, both routine bodies and all 39 managed policies. The Storage verifier stopped before Docker with `Missing or unfinished Storage COPY`. The previous parser only recognized unquoted `storage.objects`; the logical verifier already supports quoted identifiers and found the Storage block. The corrected Storage parser supports lowercase quoted/unquoted identifiers, tracks unrelated COPY sections and refuses malformed, duplicate, truncated and unsupported cases. Prior transport, network isolation, inventory, byte integrity and non-overwrite gates are unchanged. Local offline tests passed; actual backup preflight and actual API replay remain unverified. The command above pins the corrected script blob and avoids Zsh variable-colon interpolation. The previously successful full synthetic Storage stress run was on the earlier parser; the new quoted-format fixture is covered by the corrected offline tests.
