@@ -34,6 +34,9 @@ CREATE TABLE public.media_assets (
 );
 ALTER TABLE public.media_assets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.media_assets FROM PUBLIC,anon,authenticated,service_role;
+-- Exercise restored ACL drift, including grants inherited through PUBLIC.
+GRANT SELECT ON public.media_assets TO anon,PUBLIC;
+GRANT USAGE ON SCHEMA newsroom_private TO anon,PUBLIC;
 CREATE VIEW public.media_public_assets WITH(security_barrier=true) AS
 SELECT id,url,alt_text,caption,credit,width,height,display_caption,display_credit,decorative
 FROM public.media_assets WHERE status='approved';

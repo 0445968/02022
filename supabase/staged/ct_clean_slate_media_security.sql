@@ -27,6 +27,10 @@ END $guard$;
 INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 VALUES('media-origin','media-origin',false,10485760,
        ARRAY['image/jpeg','image/png','image/webp','image/gif','image/avif']);
+-- Restored schemas can inherit local default privileges. Enforce the
+-- production boundary explicitly without modifying authenticated staff grants.
+REVOKE SELECT ON public.media_assets FROM PUBLIC,anon;
+REVOKE USAGE ON SCHEMA newsroom_private FROM PUBLIC,anon;
 -- Only ten public presentation columns; source media_assets stays staff-only.
 CREATE TABLE newsroom_private.media_delivery_projection AS
 SELECT id,url,alt_text,caption,credit,width,height,display_caption,display_credit,decorative
@@ -111,13 +115,22 @@ CREATE POLICY ct_media_origin_staff_insert ON storage.objects
  WITH CHECK(bucket_id='media-origin' AND name LIKE 'approved/%'
             AND newsroom_private.has_staff_permission('media.approve'));
 DO $verify$
+DECLARE failures text[] := ARRAY[]::text[];
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid='public.media_public_assets'::regclass
    AND reloptions @> ARRAY['security_invoker=true','security_barrier=true'])
- OR has_table_privilege('anon','public.media_assets','SELECT')
- OR has_schema_privilege('anon','newsroom_private','USAGE')
- OR (SELECT count(*) FROM public.media_public_assets)<>0
- OR NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='media-origin' AND public=false)
- THEN RAISE EXCEPTION 'Public media projection verification failed'; END IF;
+ THEN failures:=array_append(failures,'view_options'); END IF;
+ IF has_table_privilege('anon','public.media_assets','SELECT')
+ OR has_any_column_privilege('anon','public.media_assets','SELECT')
+ THEN failures:=array_append(failures,'raw_select'); END IF;
+ IF has_schema_privilege('anon','newsroom_private','USAGE')
+ THEN failures:=array_append(failures,'schema_usage'); END IF;
+ IF EXISTS(SELECT 1 FROM public.media_public_assets)
+ THEN failures:=array_append(failures,'projection_rows'); END IF;
+ IF NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='media-origin' AND public=false)
+ THEN failures:=array_append(failures,'bucket_privacy'); END IF;
+ IF cardinality(failures)>0 THEN
+   RAISE EXCEPTION 'Public media projection verification failed: %',array_to_string(failures,',');
+ END IF;
 END $verify$;
 COMMIT;
