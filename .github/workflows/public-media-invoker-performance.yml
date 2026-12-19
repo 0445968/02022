@@ -1,6 +1,10 @@
 name: Public media invoker scaled performance experiment
 on:
   workflow_dispatch:
+  push:
+    branches: [work/unified-newsroom-2026-12-15]
+    paths:
+      - '.github/workflows/media-gate-20261219.once'
 permissions:
   contents: read
 concurrency:
