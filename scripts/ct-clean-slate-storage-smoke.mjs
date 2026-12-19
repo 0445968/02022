@@ -65,7 +65,19 @@ const fixture=`
 CREATE SCHEMA IF NOT EXISTS newsroom_private;
 REVOKE ALL ON SCHEMA newsroom_private FROM PUBLIC,anon,authenticated,service_role;
 GRANT USAGE ON SCHEMA newsroom_private TO authenticated;
-CREATE TABLE public.stories(id uuid PRIMARY KEY);
+CREATE TABLE public.stories(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),slug text UNIQUE,headline text,
+ short_title text,subheadline text,summary text,body jsonb DEFAULT '{"type":"doc","content":[]}',
+ language text,status text DEFAULT 'published',access_level text DEFAULT 'public',
+ author_id uuid,editor_id uuid,primary_category_id uuid,island text DEFAULT 'none',
+ featured_image_id uuid,image_caption text,image_credit text,seo_title text,seo_description text,
+ originally_published_at timestamptz,published_at timestamptz DEFAULT now()-interval '1 day',
+ scheduled_at timestamptz,created_by uuid,updated_by uuid,created_at timestamptz DEFAULT now(),
+ updated_at timestamptz DEFAULT now());
+GRANT SELECT ON public.stories TO anon;
+INSERT INTO public.stories(slug,headline,language,featured_image_id,image_caption) VALUES
+ ('coast-en','Island coast report','en',${uuid(id)},'Island coast'),
+ ('coast-es','Informe de la costa','es',${uuid(id)},'Costa de la isla');
 CREATE TABLE public.media_assets(
  id uuid PRIMARY KEY,url text NOT NULL,storage_path text NOT NULL,mime_type text NOT NULL,
  alt_text text,caption text,credit text,width integer,height integer,
@@ -169,7 +181,36 @@ async function checkHeaders(row){
   assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(bytes));
  }
 }
+async function checkPages(phase){
+ const browser=await require('playwright-core').chromium.launch({channel:'chrome',headless:true});
+ try{
+  for(const [lang,title,width] of [['en','Island coast report',1366],['es','Informe de la costa',390]]){
+   const page=await browser.newPage({viewport:{width,height:900},locale:lang});
+   const direct=[];
+   await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname.includes('/storage/v1/'))direct.push(url.pathname);
+    return url.origin===proxyOrigin?route.continue():route.abort();
+   });
+   const res=await page.goto(proxyOrigin+'/'+lang+'/article/coast-'+lang,{timeout:90000,waitUntil:'load'});
+   assert.equal(res.status(),200,lang+' '+phase);
+   await page.getByRole('heading',{name:title,exact:true,level:1}).first().waitFor({timeout:15000});
+   const img=page.locator('img[src="/api/public-media/'+id+'"]');
+   if(phase==='restricted')assert.equal(await img.count(),0);
+   else{
+    await img.first().waitFor({state:'visible',timeout:10000});
+    assert.deepEqual(await img.first().evaluate(async el=>{
+     await el.decode();return [el.naturalWidth,el.naturalHeight];
+    }),[32,24]);
+   }
+   assert.equal(direct.length,0);
+   console.log('Article browser pass',lang,width,phase);
+   await page.close();
+  }
+ }finally{await browser.close();}
+}
 await checkHeaders(visible.data[0]);
+await checkPages('approved');
 const revoke=await svc.from('media_assets').update({rights_status:'restricted'}).eq('id',id);
 assert.ok(!revoke.error);
 await proxyCheck(404);
@@ -177,12 +218,14 @@ await proxyCheck(404,'HEAD');
 const hidden=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!hidden.error&&hidden.data?.length===0,'rights revocation hides public REST image');
 await checkHeaders(hidden.data[0]);
+await checkPages('restricted');
 const restore=await svc.from('media_assets').update({rights_status:'owned'}).eq('id',id);
 assert.ok(!restore.error);
 await proxyCheck(200);
 const restored=await anon.from('media_public_assets').select('id,url').eq('id',id);
 assert.ok(!restored.error&&restored.data?.length===1,'renewed valid rights restore public projection');
 await checkHeaders(restored.data[0]);
+await checkPages('restored');
 const purge=await svc.storage.from('media-origin').remove([dest]);
 assert.ok(!purge.error);
 await proxyCheck(404);
