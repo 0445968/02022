@@ -2,6 +2,18 @@ name: Unified newsroom foundation
 on:
   push:
     branches: ['work/unified-newsroom-2026-12-15']
+    paths:
+      - '.github/workflows/unified-newsroom.yml'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'supabase/migrations/**'
+      - 'supabase/staged/unified_*.sql'
+      - 'tests/unified-editorial-*.test.mjs'
+      - 'tests/ct18-article-layout-audio.test.mjs'
+      - 'tests/ct16-story-translation-contract.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
