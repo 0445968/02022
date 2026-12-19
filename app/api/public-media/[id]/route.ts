@@ -1,5 +1,5 @@
 import 'server-only';
-import {createClient} from '@supabase/supabase-js';
+import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import {createDataClient} from '@/lib/db/supabase-data';
 import {canonicalMediaStoragePath,publicMediaId} from '@/lib/permissions/public-media-delivery';
 export const dynamic='force-dynamic';
@@ -22,7 +22,7 @@ async function serve(request:Request,props:{params:Promise<{id:string}>}){
  if(!base||!anonKey||!privateKey)return new Response(null,{status:503,headers});
  // Approval must be checked through the anon client and live public projection,
  // never through a service-role read of the editorial media_assets table.
- const db=createDataClient();
+ const db=createDataClient() as unknown as SupabaseClient;
  const {data,error}=await db.from('media_public_assets').select('id,url').eq('id',id).maybeSingle();
  if(error)return new Response(null,{status:503,headers});
  if(!data)return missing();

@@ -33,8 +33,8 @@ export function publicMediaPresentationUrl(
 }
 /** Rewrite ONLY image nodes already authorized by projectPublicBody. */
 export function remapApprovedPublicBody(
- body:unknown, approved:ReadonlyMap<string,string>,supabaseOrigin:string,enabled:boolean
-):unknown{
+ body:Record<string,unknown>, approved:ReadonlyMap<string,string>,supabaseOrigin:string,enabled:boolean
+):Record<string,unknown>{
  if(!enabled)return body;
  function visit(value:unknown,depth:number):unknown{
   if(depth>64||!value||typeof value!=='object'||Array.isArray(value))return value;
@@ -50,5 +50,5 @@ export function remapApprovedPublicBody(
   if(!Array.isArray(node.content))return node;
   return {...node,content:node.content.map(x=>visit(x,depth+1)).filter(x=>x!==null)};
  }
- return visit(body,0);
+ return (visit(body,0)??{type:'doc',content:[]}) as Record<string,unknown>;
 }
