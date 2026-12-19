@@ -194,6 +194,12 @@ async function checkPages(phase){
     return url.origin===proxyOrigin?route.continue():route.abort();
    });
    const res=await page.goto(proxyOrigin+'/'+lang+'/article/coast-'+lang,{timeout:90000,waitUntil:'load'});
+   if(res.status()>=500){
+    const log=readFileSync(process.env.RUNNER_TEMP+'/ct-clean-next.log','utf8');
+    for(const line of log.split('\n').filter(x=>/Error:|error:|Module not found|does not exist|Could not find| at .*\.[tj]sx?:/.test(x)).slice(-15)){
+     console.log('Next diagnostic',line.replace(/[A-Za-z0-9_.-]{30,}/g,'[redacted]').slice(0,200));
+    }
+   }
    assert.equal(res.status(),200,lang+' '+phase);
    await page.getByRole('heading',{name:title,exact:true,level:1}).first().waitFor({timeout:15000});
    const img=page.locator('img[src="/api/public-media/'+id+'"]');
