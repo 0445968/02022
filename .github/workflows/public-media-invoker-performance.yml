@@ -1,0 +1,181 @@
+name: Public media invoker scaled performance experiment
+on:
+  push:
+    branches: [work/unified-newsroom-2026-12-15]
+    paths:
+      - '.github/workflows/public-media-invoker-performance.yml'
+      - 'supabase/experiments/public_media_invoker_prototype.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ct-public-media-invoker-performance
+  cancel-in-progress: true
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Real PostgreSQL 17, synthetic data only, no published ports
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="ct-media-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none -e POSTGRES_PASSWORD=synthetic-only -e POSTGRES_DB=ct_media_projection_test postgres:17 >/dev/null
+          for i in $(seq 1 40); do
+            if docker exec "$name" pg_isready -h /var/run/postgresql -U postgres -d ct_media_projection_test >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          {
+            cat <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA newsroom_private;
+          CREATE SCHEMA storage;
+          REVOKE ALL ON SCHEMA newsroom_private FROM PUBLIC,anon,authenticated,service_role;
+          GRANT USAGE ON SCHEMA newsroom_private TO authenticated;
+          CREATE TABLE public.media_assets (
+            id integer PRIMARY KEY, url text NOT NULL, alt_text text, caption text, credit text,
+            width integer, height integer, display_caption boolean, display_credit boolean, decorative boolean,
+            status text NOT NULL DEFAULT 'approved', rights_status text NOT NULL DEFAULT 'licensed',
+            embargo_until timestamptz, license_expires_at timestamptz, is_superseded boolean DEFAULT false,
+            trashed_at timestamptz, archived_at timestamptz, restrictions text[], rights_notes text, storage_path text
+          );
+          ALTER TABLE public.media_assets ENABLE ROW LEVEL SECURITY;
+          REVOKE ALL ON public.media_assets FROM PUBLIC,anon,authenticated,service_role;
+          GRANT SELECT ON public.media_assets TO authenticated;
+          CREATE TABLE public.stories (id integer PRIMARY KEY,featured_image_id integer,status text,access_level text,published_at timestamptz);
+          ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
+          CREATE TABLE storage.objects (bucket_id text,name text,PRIMARY KEY(bucket_id,name));
+          ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+          INSERT INTO public.media_assets(id,url,caption,storage_path)
+          SELECT i,'https://fixture.invalid/storage/v1/object/public/media/'||i,'caption '||i,i::text FROM generate_series(1,17) i;
+          UPDATE public.media_assets SET rights_status='unknown' WHERE id IN(2,3,6,11,12,13,14,15);
+          UPDATE public.media_assets SET rights_status='restricted' WHERE id=4;
+          UPDATE public.media_assets SET status='pending' WHERE id=5;
+          UPDATE public.media_assets SET archived_at=now() WHERE id=6;
+          UPDATE public.media_assets SET embargo_until=now()+interval '1 day' WHERE id=8;
+          UPDATE public.media_assets SET license_expires_at=now()-interval '1 day' WHERE id IN(9,10);
+          UPDATE public.media_assets SET restrictions=ARRAY['restricted use'] WHERE id=14;
+          UPDATE public.media_assets SET rights_notes='not cleared' WHERE id=15;
+          UPDATE public.media_assets SET is_superseded=true WHERE id=16;
+          UPDATE public.media_assets SET trashed_at=now() WHERE id=17;
+          INSERT INTO storage.objects SELECT 'media',i::text FROM generate_series(1,17) i WHERE i<>11;
+          INSERT INTO public.stories SELECT i,i,'published','public',TIMESTAMPTZ '2026-12-01' FROM generate_series(1,17) i WHERE i<>7;
+          UPDATE public.stories SET status='draft' WHERE id=12;
+          UPDATE public.stories SET access_level='private' WHERE id=13;
+          CREATE VIEW public.media_public_assets WITH (security_barrier=true) AS
+          SELECT id,url,alt_text,caption,credit,width,height,display_caption,display_credit,decorative
+          FROM public.media_assets m
+          WHERE status='approved' AND (embargo_until IS NULL OR embargo_until<=now())
+            AND (license_expires_at IS NULL OR license_expires_at>now())
+            AND NOT is_superseded AND trashed_at IS NULL
+            AND (rights_status NOT IN ('unknown','restricted') OR
+              (rights_status='unknown' AND archived_at IS NULL
+                AND coalesce(cardinality(restrictions),0)=0 AND coalesce(length(btrim(rights_notes)),0)=0
+                AND url='https://fixture.invalid/storage/v1/object/public/media/'||storage_path
+                AND EXISTS(SELECT 1 FROM storage.objects o WHERE o.bucket_id='media' AND o.name=m.storage_path)
+                AND EXISTS(SELECT 1 FROM public.stories s JOIN
+                  (VALUES(2,2),(6,6),(11,11),(12,12),(13,13),(14,14),(15,15)) fixed(story_id,media_id)
+                  ON fixed.story_id=s.id AND fixed.media_id=m.id
+                  WHERE s.featured_image_id=m.id AND s.status='published' AND s.access_level='public'
+                    AND s.published_at<=TIMESTAMPTZ '2026-12-12 17:12:24+00')));
+          REVOKE ALL ON public.media_public_assets FROM PUBLIC,anon,authenticated,service_role;
+          GRANT SELECT ON public.media_public_assets TO anon,authenticated;
+          DO $$ BEGIN
+            IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7] THEN
+              RAISE EXCEPTION 'Fixture baseline mismatch'; END IF;
+          END $$;
+          INSERT INTO public.media_assets(id,url,storage_path)
+          SELECT i,'https://fixture.invalid/media/'||i,i::text FROM generate_series(100,10099) i;
+          UPDATE public.media_assets SET rights_status='restricted' WHERE id>=100 AND id%2=0;
+          CREATE TABLE public.ct_perf_baseline AS SELECT * FROM public.media_public_assets WHERE id>=100;
+          ANALYZE public.media_assets;
+          SET ct.synthetic_media_fixture='yes';
+          SQL
+            cat supabase/experiments/public_media_invoker_prototype.sql
+            cat <<'SQL'
+          ANALYZE newsroom_private.media_delivery_projection;
+          DO $ DECLARE a double precision; b double precision; t timestamptz; BEGIN
+            t:=clock_timestamp();
+            FOR i IN 1..20 LOOP PERFORM count(*) FROM public.ct_perf_baseline WHERE id BETWEEN 100 AND 199; END LOOP;
+            a:=extract(epoch FROM clock_timestamp()-t)*1000;
+            t:=clock_timestamp();
+            FOR i IN 1..20 LOOP PERFORM count(*) FROM public.media_public_assets WHERE id BETWEEN 100 AND 199; END LOOP;
+            b:=extract(epoch FROM clock_timestamp()-t)*1000;
+            RAISE NOTICE 'Synthetic indexed range: materialized baseline ms %, invoker ms %',a,b;
+            IF (SELECT count(*) FROM public.media_public_assets WHERE id>=100)<>5000 THEN RAISE EXCEPTION 'Scaled eligibility mismatch'; END IF;
+          END $;
+          DELETE FROM public.media_assets WHERE id>=100;
+          DROP TABLE public.ct_perf_baseline;
+          DO $ BEGIN
+            IF NOT (SELECT reloptions @> ARRAY['security_invoker=true','security_barrier=true'] FROM pg_class WHERE oid='public.media_public_assets'::regclass)
+              OR NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='newsroom_private.media_delivery_projection'::regclass)
+              OR has_schema_privilege('anon','newsroom_private','USAGE')
+              OR has_table_privilege('anon','public.media_assets','SELECT')
+              OR has_any_column_privilege('anon','public.media_assets','SELECT')
+              OR has_table_privilege('authenticated','newsroom_private.media_delivery_projection','INSERT,UPDATE,DELETE')
+              OR has_table_privilege('service_role','public.media_public_assets','SELECT')
+              OR has_function_privilege('anon','newsroom_private.sync_media_delivery_projection()','EXECUTE')
+              OR (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7]
+            THEN RAISE EXCEPTION 'Catalog or privileged view contract failed'; END IF;
+          END $$;
+          SET ROLE anon;
+          DO $$ BEGIN
+            IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7] THEN
+              RAISE EXCEPTION 'Anonymous parity failed'; END IF;
+            BEGIN PERFORM 1 FROM public.media_assets; RAISE EXCEPTION 'Anonymous raw media access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+            BEGIN PERFORM 1 FROM newsroom_private.media_delivery_projection; RAISE EXCEPTION 'Anonymous private schema access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          RESET ROLE;
+          SET ROLE authenticated;
+          DO $$ BEGIN
+            IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7]
+              OR (SELECT array_agg(id ORDER BY id) FROM newsroom_private.media_delivery_projection) IS DISTINCT FROM ARRAY[1,2,7]
+              OR EXISTS (SELECT 1 FROM public.media_assets) THEN RAISE EXCEPTION 'Reader parity or raw RLS failure'; END IF;
+            BEGIN UPDATE newsroom_private.media_delivery_projection SET caption='tamper'; RAISE EXCEPTION 'Reader write allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          RESET ROLE;
+          -- Changes to story/storage must take effect without a mirror refresh.
+          UPDATE public.stories SET status='draft' WHERE id=2;
+          SET ROLE anon;
+          DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.media_public_assets WHERE id=2) THEN RAISE EXCEPTION 'Unpublish leaked'; END IF; END $$;
+          RESET ROLE;
+          UPDATE public.stories SET status='published' WHERE id=2;
+          DELETE FROM storage.objects WHERE bucket_id='media' AND name='2';
+          SET ROLE anon;
+          DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.media_public_assets WHERE id=2) THEN RAISE EXCEPTION 'Missing storage object leaked'; END IF; END $$;
+          RESET ROLE;
+          INSERT INTO storage.objects VALUES('media','2');
+          UPDATE public.media_assets SET rights_status='restricted' WHERE id=1;
+          UPDATE public.media_assets SET embargo_until=now()+interval '1 day' WHERE id=7;
+          SET ROLE anon;
+          DO $$ BEGIN IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[2] THEN RAISE EXCEPTION 'Rights transition leaked'; END IF; END $$;
+          RESET ROLE;
+          UPDATE public.media_assets SET rights_status='licensed',caption='new public caption' WHERE id=1;
+          UPDATE public.media_assets SET embargo_until=NULL WHERE id=7;
+          UPDATE newsroom_private.media_delivery_projection SET caption='stale mirror' WHERE id=1;
+          SET ROLE anon;
+          DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.media_public_assets WHERE id=1) THEN RAISE EXCEPTION 'Stale projection leaked'; END IF; END $$;
+          RESET ROLE;
+          UPDATE public.media_assets SET caption='synced' WHERE id=1;
+          INSERT INTO public.media_assets(id,url,storage_path) VALUES(18,'https://fixture.invalid/storage/v1/object/public/media/18','18');
+          SET ROLE anon;
+          DO $$ BEGIN
+            IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[1,2,7,18]
+               OR (SELECT caption FROM public.media_public_assets WHERE id=1) IS DISTINCT FROM 'synced' THEN RAISE EXCEPTION 'Insert/update synchronization failed'; END IF;
+          END $$;
+          RESET ROLE;
+          DELETE FROM public.media_assets WHERE id=18;
+          UPDATE public.media_assets SET license_expires_at=now()-interval '1 second' WHERE id=1;
+          SET ROLE anon;
+          DO $$ BEGIN IF (SELECT array_agg(id ORDER BY id) FROM public.media_public_assets) IS DISTINCT FROM ARRAY[2,7] THEN RAISE EXCEPTION 'Deletion/expiry leaked'; END IF; END $$;
+          RESET ROLE;
+          SELECT 'synthetic_invoker_projection_contract_passed' AS result, current_setting('server_version') AS postgres;
+          SQL
+          } | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d ct_media_projection_test
