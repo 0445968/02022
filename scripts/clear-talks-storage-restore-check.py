@@ -216,6 +216,36 @@ def local_env():
     return {k: os.environ[k] for k in names if k in os.environ}
 
 
+def binding_summary(bindings):
+    # Print only categories/counts, never actual addresses or port numbers.
+    categories = {}
+    for entries in bindings.values():
+        for binding in entries or []:
+            host = binding.get("HostIp")
+            if host == "127.0.0.1":
+                kind = "ipv4-loopback-exact"
+            elif host == "::1":
+                kind = "ipv6-loopback"
+            elif host == "0.0.0.0":
+                kind = "ipv4-wildcard"
+            elif host == "::":
+                kind = "ipv6-wildcard"
+            elif host == "":
+                kind = "unspecified"
+            else:
+                try:
+                    ip = ipaddress.ip_address(host)
+                    kind = ("other-loopback" if ip.is_loopback else
+                            "other-wildcard" if ip.is_unspecified else "non-loopback")
+                except (ValueError, TypeError):
+                    kind = "invalid-address"
+            port = binding.get("HostPort")
+            valid_port = isinstance(port, str) and port.isascii() and port.isdigit() and 1 <= int(port) <= 65535
+            category = kind + ("/fixed" if valid_port else "/dynamic-or-invalid")
+            categories[category] = categories.get(category, 0) + 1
+    return ", ".join(f"{key}={count}" for key, count in sorted(categories.items())) or "none"
+
+
 def verify_port_bindings(configured, active, isolated=False):
     for bindings in active.values():
         for b in bindings or []:
@@ -341,6 +371,7 @@ class LocalStack:
         self.supabase("start", "--network-id", self.bootstrap, "--exclude", ",".join(sorted(names - keep)))
         members = self.verify_network(self.bootstrap, internal=False)
         self.members = {item["Id"] for item in members}
+        print("Verified empty bootstrap service bindings; preparing internal-only network.", flush=True)
         self.linked_guard()
         status = self.supabase("status", "-o", "env")
         env = dict(re.findall(r'^([A-Z_]+)="([^"\r\n]+)"$', status, re.M))
@@ -411,7 +442,17 @@ class LocalStack:
                     require(mount["Type"] == "tmpfs", "Unknown mount type")
             active = item["NetworkSettings"].get("Ports") or {}
             configured = host.get("PortBindings") or {}
-            verify_port_bindings(configured, active, isolated=internal)
+            try:
+                verify_port_bindings(configured, active, isolated=internal)
+            except Failure:
+                service = item["Name"].removeprefix("/supabase_").removesuffix("_" + self.name)
+                if service not in {"db", "kong", "auth", "rest", "storage", "imgproxy"}:
+                    service = "other-service"
+                phase = "internal-only" if internal else "empty-bootstrap"
+                print(f"Storage binding diagnostic: phase={phase}; service={service}; "
+                      f"configured=[{binding_summary(configured)}]; active=[{binding_summary(active)}]",
+                      flush=True)
+                raise
             if item["Name"] == "/supabase_kong_" + self.name:
                 kong = configured.get("8000/tcp") or []
                 addr = item["NetworkSettings"]["Networks"][name]["IPAddress"]
@@ -815,6 +856,15 @@ def self_test():
         else:
             raise Failure("Corrupt backup was accepted")
     loopback = {"8000/tcp": [{"HostIp": "127.0.0.1", "HostPort": "12345"}]}
+    require(binding_summary(loopback) == "ipv4-loopback-exact/fixed=1", "Loopback diagnostic failed")
+    require(binding_summary({"x": [{"HostIp": "0.0.0.0", "HostPort": "1234"},
+                                    {"HostIp": "::", "HostPort": ""},
+                                    {"HostIp": "::1", "HostPort": "1234"},
+                                    {"HostIp": "192.168.99.14", "HostPort": "1234"}]})
+            == "ipv4-wildcard/fixed=1, ipv6-loopback/fixed=1, ipv6-wildcard/dynamic-or-invalid=1, non-loopback/fixed=1",
+            "Redacted binding category diagnostics failed")
+    require(binding_summary({"x": None}) == "none", "Empty binding diagnostic failed")
+    print("Redacted binding diagnostics passed; strict isolation policy remains unchanged.", flush=True)
     verify_port_bindings(loopback, loopback)
     verify_port_bindings({"8000/tcp": [{"HostIp": "", "HostPort": "12345"}]}, loopback)
     for bad in ("0.0.0.0", "::", "192.168.1.1", ""):

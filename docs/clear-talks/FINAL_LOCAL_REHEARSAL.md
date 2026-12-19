@@ -15,7 +15,7 @@ When ready, run the following sequence in a subshell. STORAGE_BLOB is the **exac
   set -eu
   REPO="$HOME/clear-talks-pcr-rehearsal"
   RECOVERY="$HOME/Downloads/clear_talks_recovery_check_v22.py"
-  STORAGE_BLOB='f83b1a3c6ad44e6f59700e6ad7880820568d8fc9'
+  STORAGE_BLOB='2797e88b6e2aaca70a47d1016a2655e13185808c'
   test "$(shasum -a 256 "$RECOVERY" | awk '{print $1}')" = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
   git -C "$REPO" fetch origin work/unified-newsroom-2026-12-15
   STORAGE="$(mktemp -t ct-storage-replay)"
@@ -55,3 +55,13 @@ This supersedes earlier alias/status observations only. No new SQL, configuratio
 
 ## Actual Mac preflight correction
 The operator's v22 logical offline preflight passed all 14 pinned SQL files and the 52-file checksums, 33 managed table headers, both routine bodies and all 39 managed policies. The Storage verifier stopped before Docker with `Missing or unfinished Storage COPY`. The previous parser only recognized unquoted `storage.objects`; the logical verifier already supports quoted identifiers and found the Storage block. The corrected Storage parser supports lowercase quoted/unquoted identifiers, tracks unrelated COPY sections and refuses malformed, duplicate, truncated and unsupported cases. Prior transport, network isolation, inventory, byte integrity and non-overwrite gates are unchanged. Local offline tests passed; actual backup preflight and actual API replay remain unverified. The command above pins the corrected script blob and avoids Zsh variable-colon interpolation. The previously successful full synthetic Storage stress run was on the earlier parser; the new quoted-format fixture is covered by the corrected offline tests.
+
+
+## Actual Mac logical recovery PASS; Storage binding guard stopped
+
+The operator supplied the safe v22 receipt for the actual backup v4 (2026-12-17T01:52:53.108154+00:00), candidate `3445d3c5ab957b54c885f763ff44535c06cf6eb3`. All fourteen exact previously documented migration hashes and protected projections match; all 18 existing fingerprint relations and 116 protected application relations matched, 16 candidate constraints validated, 39 managed policies restored and matched, 33 managed COPY headers validated, four local managed compatibility columns added. Owner archive probe and baseline/candidate ACL/RLS/default-off checks passed, isolated network-none and Unix socket verified, local environment removed, unchanged original rows, hosted changes false. Counts: 24 stories, 18 published, 43 versions, 5 revisions, 25 media, 4 Auth accounts, 19 homepage slots, one layout draft, three editorial accounts. The local owner publication wrapper ACL was reconciled from the verified reference as in prior rehearsals. This is operator-reported receipt evidence, not direct remote inspection of the Mac.
+
+The corrected Storage parser and manifest preflight passed on the same real 46 objects (264,727,670 bytes). After the separate explicit local-only authorization the Storage bootstrap stopped with `Non-loopback or dynamic host binding` and reported removal of the uniquely named disposable stack; no Storage API replay was certified and no hosted change occurred. No cause beyond an isolation binding mismatch is proven. The new diagnostic prints only the phase, allowlisted service name and counts of classified active/configured addresses and port validity, never addresses, port numbers, credentials, metadata or file names. It preserves the exact existing strict IPv4 loopback/fixed-port checks; offline regression and transport tests passed. Do not weaken the isolation gate. Do not repeat the successful logical rehearsal solely for this binding fault. Run the updated pinned Storage script alone, and share its final receipt or redacted binding diagnostic. Actual Storage API replay and authenticated owner/production rollout gates remain outstanding.
+
+## Current next operator step (Storage only)
+The database result above is complete, so the next isolated run must not rerun v22. Fetch the work branch, read exact diagnostic blob `2797e88b6e2aaca70a47d1016a2655e13185808c` with `git cat-file blob`, verify its Git hash, run it without backup flags (existing pinned backup is autodetected) and type `REHEARSE STORAGE LOCAL` at the prompt. If it stops, send only the binding diagnostic and final error. This does not authorize production changes.
