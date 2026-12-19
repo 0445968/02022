@@ -44,3 +44,11 @@ test('public proxy stays disabled until cutover and uses no client-visible secre
  assert.doesNotMatch(s,/createSignedUrl|redirect\(/);
  assert.match(s,/no-store/);
 });
+
+test('route rejects byte ranges and rechecks live projection on every request',()=>{
+ const s=readFileSync(new URL('../app/api/public-media/[id]/route.ts',import.meta.url),'utf8');
+ assert.match(s,/request\.headers\.has\('range'\)/);
+ assert.match(s,/\.from\('media_public_assets'\)\.select\('id,url'\)/);
+ assert.match(s,/if\(!data\)return missing\(\)/);
+ assert.match(s,/export const HEAD=serve/);
+});

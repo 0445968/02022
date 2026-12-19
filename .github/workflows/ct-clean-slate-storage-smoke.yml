@@ -67,7 +67,7 @@ jobs:
           done
           echo "Local Next media handler did not start" >&2
           exit 1
-      - name: Real local Auth, private Storage copy, REST and revocation gate
+      - name: Real local Auth, private Storage copy, Next handler and revocation gate
         timeout-minutes: 9
         env:
           CT_CLEAN_LOCAL_STATUS_FILE: ${{ runner.temp }}/ct-clean-status.env

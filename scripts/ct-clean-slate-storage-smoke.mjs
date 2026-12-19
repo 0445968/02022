@@ -125,16 +125,19 @@ const proxyCheck=async(status,method='GET',suffix='',extra={})=>{
 await proxyCheck(200);
 const headResponse=await proxyCheck(200,'HEAD');
 assert.equal(headResponse.headers.get('content-type'),'image/png');
-assert.equal(headResponse.headers.get('content-length'),String(bytes.length));
+// Next.js may omit Content-Length for HEAD; validate MIME and empty body instead.
 assert.equal((await headResponse.arrayBuffer()).byteLength,0);
 const proxyBytes=Buffer.from(await (await proxyCheck(200)).arrayBuffer());
 assert.equal(sha(proxyBytes),sha(bytes),'Next route returns exact approved private bytes');
 await proxyCheck(416,'GET','',{Range:'bytes=0-5'});
+const invalidId=await fetch(proxyOrigin+'/api/public-media/not-a-uuid');
+assert.equal(invalidId.status,404,'invalid media identifiers must fail closed');
 const rawDenied=await anon.from('media_assets').select('id').eq('id',id);
 assert.ok(!!rawDenied.error,'real anonymous raw media table denied');
 const revoke=await svc.from('media_assets').update({rights_status:'restricted'}).eq('id',id);
 assert.ok(!revoke.error);
 await proxyCheck(404);
+await proxyCheck(404,'HEAD');
 const hidden=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!hidden.error&&hidden.data?.length===0,'rights revocation hides public REST image');
 const restore=await svc.from('media_assets').update({rights_status:'owned'}).eq('id',id);
@@ -145,6 +148,7 @@ assert.ok(!restored.error&&restored.data?.length===1,'renewed valid rights resto
 const purge=await svc.storage.from('media-origin').remove([dest]);
 assert.ok(!purge.error);
 await proxyCheck(404);
+await proxyCheck(404,'HEAD');
 const deleted=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!deleted.error&&deleted.data?.length===0,'deleted Storage bytes revoke image without SQL refresh');
 console.log('clean_slate_real_local_storage_and_rest_passed');
