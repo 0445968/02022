@@ -8,6 +8,9 @@ export function publicMediaId(id:unknown):id is string{
 /** Never accept a URL/path supplied by the request: use an approved projection row. */
 export function canonicalMediaStoragePath(raw:unknown,supabaseOrigin:unknown):string|null{
  if(typeof raw!=='string'||typeof supabaseOrigin!=='string'||raw.length>4096)return null;
+ // URL parsing normalizes ./ and ../ before pathname is exposed. Reject them
+ // in the ORIGINAL input, including percent-encoded dot-segments, first.
+ if(/(?:\/|%2f)(?:\.|%2e){1,2}(?:\/|%2f|$)/i.test(raw))return null;
  try{
   const host=new URL(supabaseOrigin),url=new URL(raw);
   if(!['https:','http:'].includes(host.protocol)||url.origin!==host.origin||
