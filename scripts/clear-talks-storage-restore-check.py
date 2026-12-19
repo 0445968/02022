@@ -20,7 +20,7 @@ import stat
 import threading
 import subprocess
 import tempfile
-from urllib.parse import quote, parse_qs, unquote, urlsplit
+from urllib.parse import quote, parse_qs, unquote, urlsplit, urlencode
 
 PROJECT = "yqqzohrlhiitctwacdad"
 FINISHED = "2026-12-17T01:52:53.108154+00:00"
@@ -274,24 +274,56 @@ HIJACK_PATH = re.compile(r"/(?:v[0-9]+\.[0-9]+/)?(?:containers/[A-Za-z0-9_.-]+/a
 BOOT_SERVICES = {"db", "kong", "auth", "rest", "storage", "imgproxy"}
 
 
-def explicit_bootstrap_bindings(project, expected, target, payload):
+def helper_mount_source(project, root, source):
+    require(isinstance(source, str) and source, "Unknown temporary helper mount source")
+    if source.startswith("/"):
+        require(root is not None and (Path(source).resolve() == root.resolve() or
+                root.resolve() in Path(source).resolve().parents), "Temporary helper bind outside rehearsal root")
+    else:
+        require(re.fullmatch(r"[A-Za-z0-9_.-]+_" + re.escape(project), source) is not None,
+                "Temporary helper volume outside rehearsal scope")
+
+
+def explicit_bootstrap_bindings(project, expected, target, payload, root=None, helper_name=None):
     parsed = urlsplit(target)
     require(CREATE_PATH.fullmatch(parsed.path) is not None, "Unexpected container creation route")
-    query = parse_qs(parsed.query, strict_parsing=True, keep_blank_values=True)
-    require(set(query) <= {"name", "platform"} and len(query.get("name", [])) == 1,
-            "Unexpected container creation query")
-    matched = re.fullmatch(r"supabase_([a-z]+)_" + re.escape(project), query["name"][0])
-    require(matched is not None and matched[1] in BOOT_SERVICES, "Unexpected temporary container name")
-    service = matched[1]
+    query = parse_qs(parsed.query, strict_parsing=True, keep_blank_values=True, max_num_fields=8)
+    require(set(query) <= {"name", "platform"} and all(len(v) == 1 for v in query.values()),
+            "Unexpected container creation query (unknown or repeated field)")
     data = unique_json(payload.decode("utf-8"))
     require(isinstance(data, dict) and isinstance(data.get("HostConfig"), dict), "Missing container host configuration")
     config = data["HostConfig"]
     require(not config.get("PublishAllPorts") and not config.get("Privileged"), "Unsafe temporary container flags")
     bindings = config.get("PortBindings") or {}
     require(isinstance(bindings, dict), "Unknown port binding shape")
+    requested_name = query.get("name", [""])[0]
+    if not requested_name:
+        # Supabase CLI's one-shot initialization helpers can use Docker run
+        # without --name. Accept only unpublished helpers with no dangerous
+        # namespaces or host mounts. Give each an exact cleanup-scoped name.
+        require(not bindings, "Unnamed temporary helper requested published ports")
+        require(all(config.get(field) != "host" for field in ("NetworkMode", "PidMode", "IpcMode", "UTSMode", "UsernsMode")) and
+                not config.get("VolumesFrom") and not config.get("Devices") and not config.get("DeviceRequests") and
+                not config.get("CapAdd") and not config.get("SecurityOpt"), "Unsafe unnamed temporary helper configuration")
+        for bind in config.get("Binds") or []:
+            require(isinstance(bind, str) and ":" in bind, "Unsupported temporary helper bind format")
+            helper_mount_source(project, root, bind.split(":", 1)[0])
+        for mount in config.get("Mounts") or []:
+            require(isinstance(mount, dict), "Unsupported temporary helper mount format")
+            if mount.get("Type") in ("bind", "volume"):
+                helper_mount_source(project, root, mount.get("Source"))
+            else:
+                require(mount.get("Type") == "tmpfs", "Unsupported temporary helper mount type")
+        require(isinstance(helper_name, str) and re.fullmatch(r"supabase_helper[a-f0-9]{12}_" + re.escape(project), helper_name),
+                "Temporary helper name not scoped")
+        query["name"] = [helper_name]
+        return "helper", None, data, parsed.path + "?" + urlencode(query, doseq=True)
+    matched = re.fullmatch(r"/?supabase_([a-z]+)_" + re.escape(project), requested_name)
+    require(matched is not None and matched[1] in BOOT_SERVICES, "Unexpected temporary container name")
+    service = matched[1]
     if service not in expected:
         require(not bindings, "Unexpected published service port")
-        return service, None, data
+        return service, None, data, target
     internal_port, host_port = expected[service]
     require(set(bindings) == {internal_port}, "Unexpected reserved port inventory")
     entries = bindings[internal_port]
@@ -301,7 +333,7 @@ def explicit_bootstrap_bindings(project, expected, target, payload):
     require(binding.get("HostIp", "") in ("", "127.0.0.1") and binding.get("HostPort") == str(host_port),
             "Unexpected requested bind address or port")
     binding["HostIp"] = "127.0.0.1"
-    return service, host_port, data
+    return service, host_port, data, target
 
 
 def read_exact(stream, n):
@@ -374,9 +406,10 @@ def forward_body(stream, send, size):
 
 
 class DockerBindProxy:
-    def __init__(self, daemon_path, project, expected):
-        self.daemon_path, self.project, self.expected = daemon_path, project, expected
+    def __init__(self, daemon_path, project, expected, root=None):
+        self.daemon_path, self.project, self.expected, self.root = daemon_path, project, expected, root
         self.accepted = set()
+        self.helpers = set()
         self.errors = []
         self.lock = threading.Lock()
         self.temp = None
@@ -471,9 +504,18 @@ class DockerBindProxy:
                 if is_create:
                     require(method == "POST" and not upgrade and size is not None and size <= 4 * CHUNK,
                             "Unsupported Docker container create framing")
-                    service, host_port, data = explicit_bootstrap_bindings(self.project, self.expected, target, read_exact(stream, size))
+                    helper_name = f"supabase_helper{secrets.token_hex(6)}_{self.project}"
+                    service, host_port, data, rewritten_target = explicit_bootstrap_bindings(
+                        self.project, self.expected, target, read_exact(stream, size), self.root, helper_name)
+                    if rewritten_target != target:
+                        first = f"{method} {rewritten_target} {request[2]}\r\n".encode("ascii")
                     payload = json.dumps(data, separators=(",", ":")).encode("utf-8")
                     with self.lock:
+                        if service == "helper":
+                            require(helper_name not in self.helpers and len(self.helpers) < 20,
+                                    "Too many temporary bootstrap helpers")
+                            self.helpers.add(helper_name)
+                            print("Verified unpublished one-shot CLI helper request.", flush=True)
                         if host_port is not None:
                             require(service not in self.accepted, "Repeated temporary published service creation")
                             self.accepted.add(service)
@@ -561,6 +603,7 @@ class LocalStack:
         self.gateway = None
         self.storage_cid = None
         self.created_networks = []
+        self.helper_names = set()
         self.root = Path(tempfile.mkdtemp(prefix="ctstorage-"))
         self.env = local_env()
         self.started = False
@@ -662,10 +705,14 @@ class LocalStack:
         self.make_network(self.bootstrap, internal=False)
         self.started = True
         expected = {"db": ("5432/tcp", self.db_port), "kong": ("8000/tcp", self.port)}
-        with DockerBindProxy(daemon_path, self.name, expected) as proxy:
-            self.run(["supabase", "start", "--network-id", self.bootstrap, "--exclude", ",".join(sorted(names - keep))],
-                     "Local Supabase start", env=self.env | {"DOCKER_HOST": proxy.url})
-            proxy.check()
+        with DockerBindProxy(daemon_path, self.name, expected, root=self.root) as proxy:
+            try:
+                self.run(["supabase", "start", "--network-id", self.bootstrap, "--exclude", ",".join(sorted(names - keep))],
+                         "Local Supabase start", env=self.env | {"DOCKER_HOST": proxy.url})
+                proxy.check()
+            finally:
+                self.helper_names.update(proxy.helpers)
+        require(not self.remaining_helpers(), "One-shot bootstrap helper remained after CLI startup")
         members = self.verify_network(self.bootstrap, internal=False)
         self.members = {item["Id"] for item in members}
         print("Verified empty bootstrap service bindings; preparing internal-only network.", flush=True)
@@ -723,7 +770,7 @@ class LocalStack:
         kong = None
         self.cid = self.storage_cid = None
         for item in members:
-            require(item["Name"].endswith("_" + self.name), "Unrelated container in local network")
+            require(item["Name"] in {f"/supabase_{service}_{self.name}" for service in BOOT_SERVICES}, "Unrelated container in local network")
             host = item["HostConfig"]
             require(set(item["NetworkSettings"]["Networks"]) == {name} and item["State"]["Running"] and
                     not host.get("Privileged") and not host.get("PublishAllPorts") and
@@ -791,7 +838,17 @@ class LocalStack:
         return unique_json(self.docker("exec", self.cid, "psql", "-X", "-w", "-U", "postgres",
                                      "-d", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql))
 
+    def remaining_helpers(self):
+        if not self.helper_names:
+            return []
+        require(all(re.fullmatch(r"supabase_helper[a-f0-9]{12}_" + re.escape(self.name), name)
+                    for name in self.helper_names), "Unexpected temporary helper cleanup identity")
+        existing = set(self.docker("container", "ls", "-a", "--format", "{{.Names}}").splitlines())
+        return sorted(existing & self.helper_names)
+
     def close(self):
+        for name in self.remaining_helpers():
+            self.docker("container", "rm", "-f", "-v", name)
         if self.started:
             self.supabase("stop", "--no-backup")
         for name in reversed(self.created_networks):
@@ -1140,8 +1197,8 @@ def docker_bind_proxy_self_test():
     target = f"/v1.43/containers/create?name=supabase_db_{project}"
     base = {"Image": "fixture", "Env": ["FIXTURE=keep"], "HostConfig": {"PortBindings": {"5432/tcp": [{"HostIp": "", "HostPort": "31001"}]}},
             "NetworkingConfig": {"EndpointsConfig": {"bootstrap": {}}}}
-    service, port, result = explicit_bootstrap_bindings(project, expected, target, json.dumps(base).encode())
-    require(service == "db" and port == 31001 and result["HostConfig"]["PortBindings"]["5432/tcp"][0]["HostIp"] == "127.0.0.1" and
+    service, port, result, route = explicit_bootstrap_bindings(project, expected, target, json.dumps(base).encode())
+    require(service == "db" and port == 31001 and route == target and result["HostConfig"]["PortBindings"]["5432/tcp"][0]["HostIp"] == "127.0.0.1" and
             result["Env"] == base["Env"] and result["NetworkingConfig"] == base["NetworkingConfig"], "Explicit binding transformation failed")
     unsafe = []
     for address in ("0.0.0.0", "::", "192.0.2.1", "::1"):
@@ -1156,9 +1213,20 @@ def docker_bind_proxy_self_test():
         unsafe.append((target, item))
     unsafe += [(target.replace(project, "other"), base), (target.replace("supabase_db_", "supabase_storage_"), base),
                (target.replace("containers/create", "containers/%63reate"), base)]
+    helper_target = "/v1.43/containers/create?platform=linux%2Famd64"
+    helper_name = f"supabase_helper0123456789ab_{project}"
+    helper = {"Image": "fixture", "HostConfig": {"PortBindings": {}, "AutoRemove": True}}
+    hs, hp, hd, hr = explicit_bootstrap_bindings(project, expected, helper_target, json.dumps(helper).encode(), helper_name=helper_name)
+    require(hs == "helper" and hp is None and hd == helper and parse_qs(urlsplit(hr).query)["name"] == [helper_name],
+            "Unnamed helper scoping failed")
+    unsafe += [(helper_target, base), (target + "&name=other", base), (target + "&unknown=x", base)]
+    for key, value in (("NetworkMode", "host"), ("Binds", ["/etc:/data"]), ("Devices", [{}]), ("PublishAllPorts", True)):
+        bad = copy.deepcopy(helper)
+        bad["HostConfig"][key] = value
+        unsafe.append((helper_target, bad))
     for url, item in unsafe:
         try:
-            explicit_bootstrap_bindings(project, expected, url, json.dumps(item).encode())
+            explicit_bootstrap_bindings(project, expected, url, json.dumps(item).encode(), helper_name=helper_name)
         except Failure:
             pass
         else:
@@ -1255,6 +1323,9 @@ def docker_bind_proxy_self_test():
                 api["HostConfig"]["PortBindings"] = {"8000/tcp": [{"HostPort": "31002"}]}
                 require(request(proxy, "POST", target.replace("supabase_db_", "supabase_kong_"), json.dumps(api)) == (201, b"{}"), "Docker gateway create relay failed")
                 require(len(received) == 2 and all(next(iter(p["HostConfig"]["PortBindings"].values()))[0]["HostIp"] == "127.0.0.1" for _, p in received), "Daemon did not receive explicit loopback bindings")
+                require(request(proxy, "POST", helper_target, json.dumps(helper)) == (201, b"{}"), "Unnamed Docker helper relay failed")
+                require(len(received) == 3 and len(proxy.helpers) == 1 and received[-1][1] == helper and
+                        parse_qs(urlsplit(received[-1][0]).query)["name"][0] in proxy.helpers, "Unnamed helper not scoped before forwarding")
                 c = Client(endpoint(proxy))
                 try:
                     c.request("PUT", "/containers/fixture/archive", body=iter([b"DATA"]), encode_chunked=True)
@@ -1274,15 +1345,15 @@ def docker_bind_proxy_self_test():
                 proxy.check()
             with ProxyFixture(daemon, project, expected) as proxy:
                 # The adapter must reject unsafe requests before reaching daemon.
-                require(request(proxy, "POST", unsafe[0][0], json.dumps(unsafe[0][1]))[0] == 400 and len(received) == 2,
+                require(request(proxy, "POST", unsafe[0][0], json.dumps(unsafe[0][1]))[0] == 400 and len(received) == 3,
                         "Unsafe container creation reached mock daemon")
-                require(request(proxy, "POST", target.replace("containers/create", "containers/%63reate"), json.dumps(base))[0] == 400 and len(received) == 2,
+                require(request(proxy, "POST", target.replace("containers/create", "containers/%63reate"), json.dumps(base))[0] == 400 and len(received) == 3,
                         "Encoded container create bypassed adapter")
         finally:
             server.shutdown()
             server.server_close()
             thread.join()
-    print("Explicit Docker binding tests passed: 12 unsafe requests denied; " +
+    print("Explicit Docker binding tests passed: 19 unsafe requests denied, unpublished unnamed helper scoped; " +
           ("Unix-socket" if unix_fixture else "mock loopback TCP (Unix sockets unavailable here)") +
           " relay, chunked copy and hijack verified.", flush=True)
 
