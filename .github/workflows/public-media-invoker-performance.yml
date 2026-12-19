@@ -174,3 +174,4 @@ jobs:
           SELECT 'synthetic_invoker_projection_contract_passed' AS result, current_setting('server_version') AS postgres;
           SQL
           } | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d ct_media_projection_test
+          bash scripts/public-media-invoker-concurrency-synthetic.sh "$name"
