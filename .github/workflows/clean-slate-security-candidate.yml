@@ -1,0 +1,32 @@
+name: CT clean-slate security candidate
+on:
+  push:
+    branches: [work/unified-newsroom-2026-12-15]
+    paths:
+      - '.github/workflows/clean-slate-security-candidate.yml'
+      - 'scripts/ct-clean-slate-postgres-contract.sh'
+      - 'supabase/staged/ct_clean_slate_media_security.sql'
+      - 'tests/clean-slate-launch.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ct-clean-slate-candidate
+  cancel-in-progress: true
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Pure app and staging safety checks
+        run: node --experimental-strip-types --test tests/clean-slate-launch.test.mjs tests/public-media-delivery.test.mjs
+      - name: Isolated private-origin security and revocation test
+        env:
+          CI: 'true'
+        run: bash scripts/ct-clean-slate-postgres-contract.sh
