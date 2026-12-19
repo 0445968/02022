@@ -212,9 +212,10 @@ SQL
  python3 - <<'PY'
 from pathlib import Path
 s=Path('supabase/staged/ct_clean_slate_media_security.sql').read_text()
-fingerprint="'1cd66c034feeee850e4ba113a70d81a1'"
+fingerprint="'932d0218692dd0dead9c8b868bd4df9a'"
 assert s.count(fingerprint)==1
-s=s.replace(fingerprint,"md5(pg_get_viewdef('public.media_public_assets'::regclass,true))")
+print("BEGIN; SET LOCAL search_path=''; SELECT set_config('ct.synthetic_view_hash',md5(pg_get_viewdef('public.media_public_assets'::regclass,true)),false); COMMIT;")
+s=s.replace(fingerprint,"current_setting('ct.synthetic_view_hash')")
 s=s.replace('https://yqqzohrlhiitctwacdad.supabase.co','https://synthetic-clean-room.supabase.co')
 print(s)
 PY

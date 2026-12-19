@@ -109,9 +109,9 @@ CREATE POLICY ct_synthetic_draft_owner_read ON storage.objects
 `;
 sql(fixture,'Synthetic private-media tables and Auth policies');
 let migration=readFileSync('supabase/staged/ct_clean_slate_media_security.sql','utf8');
-const literal="'1cd66c034feeee850e4ba113a70d81a1'";
+const literal="'932d0218692dd0dead9c8b868bd4df9a'";
 assert.equal(migration.split(literal).length,2);
-migration=migration.replace(literal,()=> "md5(pg_get_viewdef('public.media_public_assets'::regclass,true))")
+migration="BEGIN; SET LOCAL search_path=''; SELECT set_config('ct.synthetic_view_hash',md5(pg_get_viewdef('public.media_public_assets'::regclass,true)),false); COMMIT;"+migration.replace(literal,()=> "current_setting('ct.synthetic_view_hash')")
 .replaceAll('https://yqqzohrlhiitctwacdad.supabase.co',origin);
 sql(migration,'Actual staged private-origin media migration');
 sql(`INSERT INTO public.stories(slug,headline,language,featured_image_id,image_caption) VALUES

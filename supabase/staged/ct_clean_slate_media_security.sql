@@ -15,9 +15,12 @@ BEGIN
     OR NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='media' AND public=false)
     OR EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id IN ('media','media-origin'))
     OR to_regclass('newsroom_private.media_delivery_projection') IS NOT NULL
-    OR md5(pg_get_viewdef('public.media_public_assets'::regclass,true))
-         <>'1cd66c034feeee850e4ba113a70d81a1'
+
  THEN RAISE EXCEPTION 'Clean-slate media preconditions are not met'; END IF;
+ -- pg_get_viewdef qualifies names according to search_path. Pin the empty-path rendering.
+ IF md5(pg_get_viewdef('public.media_public_assets'::regclass,true))
+         IS DISTINCT FROM '932d0218692dd0dead9c8b868bd4df9a'
+ THEN RAISE EXCEPTION 'Media view fingerprint mismatch'; END IF;
 END $guard$;
 -- Bucket configuration is intentionally inside a reviewed database migration;
 -- application code must not auto-create private Storage namespaces.
