@@ -1,3 +1,9 @@
+import {projectedStoryImage} from '@/lib/permissions/public-media-delivery';
+function storyImage<T extends {id:unknown;url:unknown}>(row:T|null){
+ return projectedStoryImage(row,process.env.NEXT_PUBLIC_SUPABASE_URL??'',
+   process.env.CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED==='true' &&
+   process.env.CT_PRIVATE_MEDIA_BUCKET==='media-origin');
+}
 import {isEditorialSpec,withEditorialSpec,type EditorialSpec} from '@/lib/permissions/editorial-formats';
 import {unifiedEditorialDraftsEnabled} from '@/lib/permissions/unified-editorial-gate';
 import {normalizeStorySearch,storySearchSnippet} from '@/lib/permissions/story-search';
@@ -714,11 +720,12 @@ const editorialProfiles=publicPage&&securePublicMediaEnabled()?await readPublicB
       process.env.CT_STAFF_ACCESS_V2_ENABLED === 'true';
     const mediaTable = publicProjection ? 'media_public_assets' : 'media_assets';
     const mediaClient = supabase as unknown as SupabaseClient;
-    const { data: imageRow } = await mediaClient
+    const { data: rawImage } = await mediaClient
       .from(mediaTable)
       .select('*')
       .eq('id', story.featured_image_id)
       .maybeSingle();
+    const imageRow = publicProjection ? storyImage(rawImage) : rawImage;
     if (imageRow) {
       featuredImage = mapMediaRow(publicProjection ? {
         ...imageRow,
@@ -1305,7 +1312,7 @@ async function hydratePublicMedia(
     console.error('Unable to load public media metadata:', error);
     return authors.map(row => ({ ...row, featured_image: null }));
   }
-  const mediaById = new Map((data ?? []).map(item => [item.id, item]));
+  const mediaById = new Map((data ?? []).map(item => [item.id, storyImage(item)]));
   return authors.map(row => ({
     ...row,
     featured_image: mediaById.get(row.featured_image_id as string) ?? null,

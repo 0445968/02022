@@ -52,3 +52,12 @@ export function remapApprovedPublicBody(
  }
  return (visit(body,0)??{type:'doc',content:[]}) as Record<string,unknown>;
 }
+
+/** Apply the same private delivery switch to article and listing projections. */
+export function projectedStoryImage<T extends {id:unknown;url:unknown}>(
+ row:T|null, origin:string, enabled:boolean
+){
+ if(!row)return null;
+ const url=publicMediaPresentationUrl(row.id,row.url,origin,enabled);
+ return url?{...row,url}:null;
+}

@@ -6,6 +6,26 @@ import {readFileSync} from 'node:fs';
 import {createHash,randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {createClient} from '@supabase/supabase-js';
+import ts from 'typescript';
+import {createRequire} from 'node:module';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+const require=createRequire(import.meta.url);
+// Compile the actual TSX without a test route in the deployed application.
+// Category, island and link helpers are unused by these minimal stories.
+function fixtureModule(file){
+ const {outputText}=ts.transpileModule(readFileSync(file,'utf8'),{fileName:file,
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});
+ const exports={};
+ new Function('exports','require',outputText)(exports,key=>{
+  if(['@/types/editorial','@/lib/i18n/config','next/link'].includes(key))return {};
+  assert.equal(key,'react/jsx-runtime');
+  return require(key);
+ });
+ return exports;
+}
+const {ArticleHeader}=fixtureModule('components/editorial/article/ArticleHeader.tsx');
+const {projectedStoryImage}=fixtureModule('lib/permissions/public-media-delivery.ts');
 const raw=readFileSync(process.env.CT_CLEAN_LOCAL_STATUS_FILE,'utf8');
 const vars=Object.fromEntries(raw.split(/\r?\n/).flatMap(l=>{
  const m=l.match(/^([A-Z_]+)=(?:"([^"]*)"|([^\s]+))$/);
@@ -134,17 +154,35 @@ const invalidId=await fetch(proxyOrigin+'/api/public-media/not-a-uuid');
 assert.equal(invalidId.status,404,'invalid media identifiers must fail closed');
 const rawDenied=await anon.from('media_assets').select('id').eq('id',id);
 assert.ok(!!rawDenied.error,'real anonymous raw media table denied');
+async function checkHeaders(row){
+ const image=projectedStoryImage(row,origin,true);
+ for(const [locale,headline,caption] of [['en','Island news','Island coast'],['es','Noticias de la isla','Costa de la isla']]){
+  const story={headline,language:locale,island:'none',featuredImage:image,imageCaption:image?caption:null};
+  const html=renderToStaticMarkup(createElement(ArticleHeader,{story,locale,dict:{common:{}}}));
+  assert.ok(html.includes(headline)&&!html.includes('/storage/v1/')&&!html.includes('media-origin'));
+  const src=html.match(/<img[^>]*src="([^"]+)"/)?.[1];
+  if(!row){assert.equal(src,undefined);continue;}
+  assert.equal(src,'/api/public-media/'+id);
+  assert.ok(html.includes('alt="'+caption+'"'));
+  const response=await fetch(proxyOrigin+src,{signal:AbortSignal.timeout(12000)});
+  assert.equal(response.status,200);
+  assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(bytes));
+ }
+}
+await checkHeaders(visible.data[0]);
 const revoke=await svc.from('media_assets').update({rights_status:'restricted'}).eq('id',id);
 assert.ok(!revoke.error);
 await proxyCheck(404);
 await proxyCheck(404,'HEAD');
 const hidden=await anon.from('media_public_assets').select('id').eq('id',id);
 assert.ok(!hidden.error&&hidden.data?.length===0,'rights revocation hides public REST image');
+await checkHeaders(hidden.data[0]);
 const restore=await svc.from('media_assets').update({rights_status:'owned'}).eq('id',id);
 assert.ok(!restore.error);
 await proxyCheck(200);
-const restored=await anon.from('media_public_assets').select('id').eq('id',id);
+const restored=await anon.from('media_public_assets').select('id,url').eq('id',id);
 assert.ok(!restored.error&&restored.data?.length===1,'renewed valid rights restore public projection');
+await checkHeaders(restored.data[0]);
 const purge=await svc.storage.from('media-origin').remove([dest]);
 assert.ok(!purge.error);
 await proxyCheck(404);
