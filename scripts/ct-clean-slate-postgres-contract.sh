@@ -178,8 +178,8 @@ negative_reset() {
  local output
  if output=$(
   {
-   printf "SET ct.clean_slate_reset_authorized='%s';\\n" "$authorize"
-   printf "SET ct.clean_slate_backup_sha256='%064d';\\n" 0
+   printf "SET ct.clean_slate_reset_authorized='%s';\n" "$authorize"
+   printf "SET ct.clean_slate_backup_sha256='%064d';\n" 0
    cat supabase/staged/ct_clean_slate_editorial_reset.sql
   } | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres 2>&1
  ); then
@@ -189,7 +189,7 @@ negative_reset() {
   echo "FAIL: $reason failed for an unexpected reason" >&2; exit 1
  fi
  docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<SQL
-DO \\$verify\\$
+DO \$verify\$
 BEGIN
  IF (SELECT count(*) FROM public.stories)<>24
  OR (SELECT count(*) FROM public.media_assets)<>25
@@ -199,7 +199,7 @@ BEGIN
   ('ct06c_guard_live_category','ct06c_guard_live_tag') AND tgenabled='O')<>2
  OR (SELECT count(*) FROM storage.objects WHERE bucket_id='media')<>$object_count
  THEN RAISE EXCEPTION 'Negative reset changed preserved data or trigger state'; END IF;
-END \\$verify\\$;
+END \$verify\$;
 SQL
  echo "clean_slate_negative_reset_${reason}_passed"
 }
