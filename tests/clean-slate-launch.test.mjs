@@ -48,3 +48,10 @@ test('published-story taxonomy guards are suspended narrowly and restored transa
  assert.match(sql,/Reset preflight denied/);
  assert.doesNotMatch(sql,/session_replication_role|DISABLE TRIGGER ALL/i);
 });
+
+test('clean slate clears story IDs from saved homepage selections while keeping arrangement',()=>{
+ const sql=read('supabase/staged/ct_clean_slate_editorial_reset.sql');
+ assert.match(sql,/UPDATE public\.homepage_layout_drafts SET selections='\[\]'::jsonb/);
+ assert.match(sql,/UPDATE newsroom_private\.homepage_versions SET selections='\[\]'::jsonb/);
+ assert.doesNotMatch(sql,/DELETE FROM newsroom_private\.homepage_arrangement|DELETE FROM newsroom_private\.homepage_visibility/i);
+});

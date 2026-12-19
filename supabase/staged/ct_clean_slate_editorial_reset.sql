@@ -119,9 +119,17 @@ BEGIN
    EXECUTE format('DELETE FROM %s',v);
    pending:=array_remove(pending,v);
  END LOOP;
+ -- Preserve slot configuration and section arrangement, but clear all
+ -- story-specific identities in drafts and versioned restore snapshots.
+ UPDATE public.homepage_layout_drafts SET selections='[]'::jsonb
+  WHERE selections IS DISTINCT FROM '[]'::jsonb;
+ UPDATE newsroom_private.homepage_versions SET selections='[]'::jsonb
+  WHERE selections IS DISTINCT FROM '[]'::jsonb;
  IF (SELECT count(*) FROM public.stories)<>0
     OR (SELECT count(*) FROM public.media_assets)<>0
     OR (SELECT count(*) FROM auth.users)<>4
+    OR EXISTS(SELECT 1 FROM public.homepage_layout_drafts WHERE selections IS DISTINCT FROM '[]'::jsonb)
+    OR EXISTS(SELECT 1 FROM newsroom_private.homepage_versions WHERE selections IS DISTINCT FROM '[]'::jsonb)
  THEN RAISE EXCEPTION 'Reset postconditions failed';END IF;
 END $gate$;
 ALTER TABLE public.story_categories ENABLE TRIGGER ct06c_guard_live_category;

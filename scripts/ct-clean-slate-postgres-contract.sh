@@ -49,8 +49,8 @@ CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
 INSERT INTO auth.users(id)
 SELECT ('00000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid FROM generate_series(1,4) i;
-CREATE TABLE public.homepage_layout_drafts(id text PRIMARY KEY);
-INSERT INTO public.homepage_layout_drafts VALUES('current');
+CREATE TABLE public.homepage_layout_drafts(id text PRIMARY KEY,selections jsonb NOT NULL DEFAULT '[]'::jsonb);
+INSERT INTO public.homepage_layout_drafts VALUES('current','[{"storyId":"10000000-0000-4000-8000-000000000001","slot":"lead","position":0}]'::jsonb);
 SQL
  python3 - <<'PY'
 from pathlib import Path
@@ -64,6 +64,10 @@ for name in names:
   print(f'CREATE TABLE {name} (id uuid PRIMARY KEY);')
 PY
  cat <<'SQL'
+ALTER TABLE newsroom_private.homepage_versions ADD COLUMN selections jsonb NOT NULL DEFAULT '[]'::jsonb;
+INSERT INTO newsroom_private.homepage_versions(id,selections)
+VALUES('30000000-0000-4000-8000-000000000099',
+       '[{"storyId":"10000000-0000-4000-8000-000000000001","slot":"lead","position":0}]'::jsonb);
 ALTER TABLE public.story_categories ADD COLUMN story_id uuid REFERENCES public.stories(id);
 ALTER TABLE public.story_tags ADD COLUMN story_id uuid REFERENCES public.stories(id);
 ALTER TABLE public.media_asset_tags ADD COLUMN media_asset_id uuid REFERENCES public.media_assets(id);
@@ -97,6 +101,8 @@ BEGIN
  OR (SELECT count(*) FROM public.media_assets)<>0
  OR (SELECT count(*) FROM auth.users)<>4
  OR (SELECT count(*) FROM public.homepage_layout_drafts)<>1
+ OR EXISTS(SELECT 1 FROM public.homepage_layout_drafts WHERE selections <> '[]'::jsonb)
+ OR EXISTS(SELECT 1 FROM newsroom_private.homepage_versions WHERE selections <> '[]'::jsonb)
  OR (SELECT count(*) FROM pg_trigger t WHERE t.tgname IN(
         'ct06c_guard_live_category','ct06c_guard_live_tag') AND t.tgenabled='O')<>2
  THEN RAISE EXCEPTION 'Synthetic editorial reset or trigger restoration failed'; END IF;
