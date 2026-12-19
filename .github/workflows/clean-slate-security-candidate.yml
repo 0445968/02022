@@ -7,6 +7,11 @@ on:
       - 'scripts/ct-clean-slate-postgres-contract.sh'
       - 'supabase/staged/ct_clean_slate_media_security.sql'
       - 'tests/clean-slate-launch.test.mjs'
+      - 'app/api/public-media/**'
+      - 'app/api/media/drafts/**'
+      - 'app/api/media/upload/**'
+      - 'lib/permissions/public-media-delivery.ts'
+      - 'lib/services/public-editorial-media.ts'
   workflow_dispatch:
 permissions:
   contents: read
