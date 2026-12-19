@@ -27,3 +27,10 @@ At the time of planning: 24 stories and 25 media assets; 4 Supabase auth account
 ### Stop conditions and honest limitations
 
 The SQL reset and view migration are staged, not run or full-stack tested yet. Their exact production catalog preconditions may need adjustment if content or schema changes. Feature-off application path retains old behavior in development only. We cannot claim the Critical Security Definer warning fixed until the SQL replacement is applied and verified, and the current public media bucket remains exposed until Stage 1. Do not ask for another deployment just to test documentation changes. No actual content deletion is part of this commit.
+
+## Candidate verification snapshot
+
+- Consolidated app/guard contract CI: [foundation 50500409602](https://github.com/0445968/02022/actions/runs/50500409602) — PASS (post-test assertion repair).
+- PostgreSQL 17.12 simulated new schema: [clean-slate 50500409659](https://github.com/0445968/02022/actions/runs/50500409659) — PASS, 8 Node contract tests and `clean_slate_private_origin_invoker_passed`. This uses an exact synthetic fixture, not production files or real Storage API.
+- Additional production read-only check: the 51-table editorial reset allowlist has **zero foreign-key dependencies outside the allowlist that require delete/cascade**; the preserved editorial profiles are referenced by SET NULL and are not deleted. The actual production reset has not run; transactional behavior and triggers still need rehearsal.
+- A full TypeScript typecheck is added as a single additional CI gate. Build/deploy, real private Storage API promotion and rollback rehearsal are not certified by unit/synthetic tests.

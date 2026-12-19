@@ -26,6 +26,10 @@ jobs:
           node-version: '22.16.0'
       - name: Pure app and staging safety checks
         run: node --experimental-strip-types --test tests/clean-slate-launch.test.mjs tests/public-media-delivery.test.mjs
+      - name: Install locked application dependencies
+        run: npm ci --ignore-scripts --strict-peer-deps
+      - name: Typecheck entire application release candidate
+        run: npm run typecheck
       - name: Isolated private-origin security and revocation test
         env:
           CI: 'true'
