@@ -2,6 +2,8 @@
 -- Retains the existing public display contract and live eligibility predicate.
 -- The actual release migration must be separately reviewed against the real catalog.
 BEGIN;
+-- Deparse fixture references with schema qualification for the empty runtime search_path.
+SET LOCAL search_path = '';
 DO $guard$
 BEGIN
   IF current_database() <> 'ct_media_projection_test'
