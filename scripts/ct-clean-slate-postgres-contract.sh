@@ -64,6 +64,7 @@ for name in names:
   print(f'CREATE TABLE {name} (id uuid PRIMARY KEY);')
 PY
  cat <<'SQL'
+CREATE TABLE newsroom_private.homepage_versions(id uuid PRIMARY KEY);
 ALTER TABLE newsroom_private.homepage_versions ADD COLUMN selections jsonb NOT NULL DEFAULT '[]'::jsonb;
 INSERT INTO newsroom_private.homepage_versions(id,selections)
 VALUES('30000000-0000-4000-8000-000000000099',
