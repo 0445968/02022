@@ -43,6 +43,64 @@ CREATE FUNCTION newsroom_private.has_staff_permission(p text)
 RETURNS boolean LANGUAGE sql STABLE AS $p$ SELECT current_setting('ct.test_staff',true)='yes' $p$;
 REVOKE ALL ON FUNCTION newsroom_private.has_staff_permission(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION newsroom_private.has_staff_permission(text) TO authenticated;
+-- Model the two production taxonomy DELETE guards, and exercise the REAL
+-- staged reset against 51 synthetic content tables with representative FKs.
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY);
+INSERT INTO auth.users(id)
+SELECT ('00000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid FROM generate_series(1,4) i;
+CREATE TABLE public.homepage_layout_drafts(id text PRIMARY KEY);
+INSERT INTO public.homepage_layout_drafts VALUES('current');
+SQL
+ python3 - <<'PY'
+from pathlib import Path
+import re
+s=Path('supabase/staged/ct_clean_slate_editorial_reset.sql').read_text()
+names=re.findall(r"'((?:public|newsroom_private)\.[a-z_]+)'::regclass",s)
+assert len(names)==51 and len(set(names))==51,(len(names),len(set(names)))
+for name in names:
+ if name not in ('public.stories','public.media_assets'):
+  print(f'CREATE TABLE {name} (id uuid PRIMARY KEY);')
+PY
+ cat <<'SQL'
+ALTER TABLE public.story_categories ADD COLUMN story_id uuid REFERENCES public.stories(id);
+ALTER TABLE public.story_tags ADD COLUMN story_id uuid REFERENCES public.stories(id);
+ALTER TABLE public.media_asset_tags ADD COLUMN media_asset_id uuid REFERENCES public.media_assets(id);
+CREATE FUNCTION newsroom_private.synthetic_live_taxonomy_guard()
+RETURNS trigger LANGUAGE plpgsql AS $guard$
+BEGIN RAISE EXCEPTION 'synthetic live publication taxonomy guard';END $guard$;
+CREATE TRIGGER ct06c_guard_live_category BEFORE DELETE ON public.story_categories
+FOR EACH ROW EXECUTE FUNCTION newsroom_private.synthetic_live_taxonomy_guard();
+CREATE TRIGGER ct06c_guard_live_tag BEFORE DELETE ON public.story_tags
+FOR EACH ROW EXECUTE FUNCTION newsroom_private.synthetic_live_taxonomy_guard();
+INSERT INTO public.stories(id)
+SELECT ('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid FROM generate_series(1,24) i;
+INSERT INTO public.media_assets(id,url,storage_path,mime_type)
+SELECT ('20000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
+'https://synthetic-clean-room.supabase.co/no-longer-public/'||i,
+'legacy/'||i,'image/png' FROM generate_series(1,25) i;
+INSERT INTO public.story_categories(id,story_id) VALUES
+('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+INSERT INTO public.story_tags(id,story_id) VALUES
+('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001');
+INSERT INTO public.media_asset_tags(id,media_asset_id) VALUES
+('30000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001');
+SET ct.clean_slate_reset_authorized='yes';
+SET ct.clean_slate_backup_sha256='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+SQL
+ cat supabase/staged/ct_clean_slate_editorial_reset.sql
+ cat <<'SQL'
+DO $verify_reset$
+BEGIN
+ IF (SELECT count(*) FROM public.stories)<>0
+ OR (SELECT count(*) FROM public.media_assets)<>0
+ OR (SELECT count(*) FROM auth.users)<>4
+ OR (SELECT count(*) FROM public.homepage_layout_drafts)<>1
+ OR (SELECT count(*) FROM pg_trigger t WHERE t.tgname IN(
+        'ct06c_guard_live_category','ct06c_guard_live_tag') AND t.tgenabled='O')<>2
+ THEN RAISE EXCEPTION 'Synthetic editorial reset or trigger restoration failed'; END IF;
+END $verify_reset$;
+SELECT 'clean_slate_editorial_reset_passed' AS result;
 SQL
  # Only this disposable fixture replaces the production-specific MD5 and host.
  python3 - <<'PY'

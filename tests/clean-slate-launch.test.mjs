@@ -38,3 +38,13 @@ test('destructive reset is explicitly gated and preserves owner/profile tables',
  assert.doesNotMatch(executable,/\\bTRUNCATE\\b|\\bDROP TABLE\\b|DELETE FROM auth\\.users|DELETE FROM public\\.editorial_profiles/i);
  assert.match(sql,/information_schema/);
 });
+
+test('published-story taxonomy guards are suspended narrowly and restored transactionally',()=>{
+ const sql=read('supabase/staged/ct_clean_slate_editorial_reset.sql');
+ assert.match(sql,/ALTER TABLE public\.story_categories DISABLE TRIGGER ct06c_guard_live_category/);
+ assert.match(sql,/ALTER TABLE public\.story_tags DISABLE TRIGGER ct06c_guard_live_tag/);
+ assert.match(sql,/ALTER TABLE public\.story_categories ENABLE TRIGGER ct06c_guard_live_category/);
+ assert.match(sql,/ALTER TABLE public\.story_tags ENABLE TRIGGER ct06c_guard_live_tag/);
+ assert.match(sql,/Reset preflight denied/);
+ assert.doesNotMatch(sql,/session_replication_role|DISABLE TRIGGER ALL/i);
+});
