@@ -5,7 +5,7 @@ import pathlib
 import subprocess
 import sys
 
-PIN = 'c08fa946a94c1bfa9a7def9481d750f094f62f2e'
+PIN = '399b3ff5c0811d7288cf466c03c9584a5ec4c859'
 V22 = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
 HOME = pathlib.Path.home()
 
@@ -34,7 +34,7 @@ def build(repo, original):
         return subprocess.check_output(['git','-C',str(repo),'show',
             PIN+':supabase/staged/ct_clean_slate_'+name+'.sql']).decode()
     reset, media = staged('editorial_reset'), staged('media_security')
-    if hashlib.sha256(reset.encode()).hexdigest() != 'c4793bd75b260f178f3334e22ce8e6cb76f8ae62da39d9fc3936110940f2c8a8':
+    if hashlib.sha256(reset.encode()).hexdigest() != 'c7cf1c7939712b80863d67da2fda897624ff7ae0108850f1108cc1a7b40ca916':
         raise SystemExit('SQL checksum mismatch')
     if hashlib.sha256(media.encode()).hexdigest() != '6f85c7ca78c2f9aac8635e010b6c2e377704cd5a4a5c761c09cc582c1f8b419b':
         raise SystemExit('SQL checksum mismatch')
@@ -65,7 +65,8 @@ def build(repo, original):
                 if 'Unknown FK dependency' in diagnostic:
                     targets=RESET_SQL.split('DECLARE pending regclass[] := ARRAY[',1)[1].split('];',1)[0]
                     predicate=RESET_SQL.split('SELECT 1 FROM pg_constraint fk',1)[1].split(') THEN RAISE EXCEPTION',1)[0]
-                    rows=sql("WITH scope AS (SELECT ARRAY["+targets+"] AS pending) SELECT fk.conrelid::regclass::text||' -> '||fk.confrelid::regclass::text||' action='||fk.confdeltype::text FROM scope,pg_constraint fk "+predicate)
+                    # Walk outward from rejected edges. UNION terminates cycles.
+                    rows=sql("WITH RECURSIVE scope AS (SELECT ARRAY["+targets+"] AS pending), edges(child,parent,action_code) AS (SELECT fk.conrelid,fk.confrelid,fk.confdeltype FROM scope,pg_constraint fk "+predicate+" UNION SELECT f.conrelid,f.confrelid,f.confdeltype FROM edges e JOIN pg_constraint f ON f.confrelid=e.child WHERE f.contype='f' AND NOT f.conrelid=ANY(ARRAY["+targets+"])) SELECT child::regclass::text||' -> '||parent::regclass::text||' action='||action_code::text FROM edges ORDER BY 1")
                     for row in rows.splitlines():
                         if safe_edge(row): print('Unexpected schema dependency - '+row,flush=True)
                 raise RuntimeError(label+' failed. '+diagnostic)
