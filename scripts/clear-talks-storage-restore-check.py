@@ -14,9 +14,13 @@ import re
 import secrets
 import shutil
 import socket
+import socketserver
+import select
+import stat
+import threading
 import subprocess
 import tempfile
-from urllib.parse import quote
+from urllib.parse import quote, parse_qs, unquote, urlsplit
 
 PROJECT = "yqqzohrlhiitctwacdad"
 FINISHED = "2026-12-17T01:52:53.108154+00:00"
@@ -261,6 +265,292 @@ def verify_port_bindings(configured, active, isolated=False):
                     "Configured port does not match active loopback binding")
 
 
+# Docker Desktop may ignore a bridge's default bind address. This private
+# Unix-socket adapter is used only for the empty Supabase CLI startup. It
+# makes the two intended port bindings explicit before the daemon creates
+# either container; existing inspect/isolation guards still have to pass.
+CREATE_PATH = re.compile(r"/(?:v[0-9]+\.[0-9]+/)?containers/create")
+HIJACK_PATH = re.compile(r"/(?:v[0-9]+\.[0-9]+/)?(?:containers/[A-Za-z0-9_.-]+/attach|exec/[a-f0-9]+/start)")
+BOOT_SERVICES = {"db", "kong", "auth", "rest", "storage", "imgproxy"}
+
+
+def explicit_bootstrap_bindings(project, expected, target, payload):
+    parsed = urlsplit(target)
+    require(CREATE_PATH.fullmatch(parsed.path) is not None, "Unexpected container creation route")
+    query = parse_qs(parsed.query, strict_parsing=True, keep_blank_values=True)
+    require(set(query) <= {"name", "platform"} and len(query.get("name", [])) == 1,
+            "Unexpected container creation query")
+    matched = re.fullmatch(r"supabase_([a-z]+)_" + re.escape(project), query["name"][0])
+    require(matched is not None and matched[1] in BOOT_SERVICES, "Unexpected temporary container name")
+    service = matched[1]
+    data = unique_json(payload.decode("utf-8"))
+    require(isinstance(data, dict) and isinstance(data.get("HostConfig"), dict), "Missing container host configuration")
+    config = data["HostConfig"]
+    require(not config.get("PublishAllPorts") and not config.get("Privileged"), "Unsafe temporary container flags")
+    bindings = config.get("PortBindings") or {}
+    require(isinstance(bindings, dict), "Unknown port binding shape")
+    if service not in expected:
+        require(not bindings, "Unexpected published service port")
+        return service, None, data
+    internal_port, host_port = expected[service]
+    require(set(bindings) == {internal_port}, "Unexpected reserved port inventory")
+    entries = bindings[internal_port]
+    require(isinstance(entries, list) and len(entries) == 1 and isinstance(entries[0], dict),
+            "Unexpected reserved port mapping count")
+    binding = entries[0]
+    require(binding.get("HostIp", "") in ("", "127.0.0.1") and binding.get("HostPort") == str(host_port),
+            "Unexpected requested bind address or port")
+    binding["HostIp"] = "127.0.0.1"
+    return service, host_port, data
+
+
+def read_exact(stream, n):
+    chunks = []
+    while n:
+        chunk = stream.read(min(n, 65536))
+        require(chunk, "Incomplete local Docker request")
+        chunks.append(chunk)
+        n -= len(chunk)
+    return b"".join(chunks)
+
+
+def read_header_lines(stream):
+    lines, total = [], 0
+    while True:
+        line = stream.readline(8193)
+        require(line.endswith(b"\r\n") and len(line) <= 8192, "Malformed Docker HTTP header")
+        total += len(line)
+        require(total <= 65536, "Oversized Docker HTTP headers")
+        if line == b"\r\n":
+            return lines
+        require(b":" in line and line[:1] not in (b" ", b"\t"), "Invalid Docker HTTP header")
+        lines.append(line)
+
+
+def body_size(headers):
+    lengths = headers.get(b"content-length", [])
+    encodings = headers.get(b"transfer-encoding", [])
+    require(not (lengths and encodings) and len(lengths) <= 1 and len(encodings) <= 1,
+            "Ambiguous Docker HTTP framing")
+    if encodings:
+        require(encodings == [b"chunked"], "Unsupported Docker transfer encoding")
+        return None
+    if not lengths:
+        return 0
+    require(lengths[0].isdigit() and len(lengths[0]) <= 10, "Invalid Docker content length")
+    size = int(lengths[0])
+    require(size <= 512 * CHUNK, "Oversized Docker request")
+    return size
+
+
+def forward_body(stream, send, size):
+    if size is not None:
+        while size:
+            chunk = read_exact(stream, min(size, CHUNK))
+            send(chunk)
+            size -= len(chunk)
+        return
+    total = 0
+    while True:
+        line = stream.readline(4097)
+        require(line.endswith(b"\r\n") and len(line) <= 4096, "Malformed Docker request chunk")
+        length = line[:-2].split(b";", 1)[0]
+        require(re.fullmatch(rb"[0-9a-fA-F]{1,8}", length) is not None, "Invalid Docker chunk length")
+        n = int(length, 16)
+        total += n
+        require(total <= 512 * CHUNK, "Oversized Docker chunked body")
+        send(line)
+        if n == 0:
+            for trailer in read_header_lines(stream):
+                send(trailer)
+            send(b"\r\n")
+            return
+        while n:
+            chunk = read_exact(stream, min(n, CHUNK))
+            send(chunk)
+            n -= len(chunk)
+        require(read_exact(stream, 2) == b"\r\n", "Malformed Docker chunk terminator")
+        send(b"\r\n")
+
+
+class DockerBindProxy:
+    def __init__(self, daemon_path, project, expected):
+        self.daemon_path, self.project, self.expected = daemon_path, project, expected
+        self.accepted = set()
+        self.errors = []
+        self.lock = threading.Lock()
+        self.temp = None
+        self.server = None
+        self.thread = None
+
+    def __enter__(self):
+        require(stat.S_ISSOCK(os.stat(self.daemon_path).st_mode), "Docker context is not a local Unix socket")
+        # macOS has a short AF_UNIX pathname limit. mkdtemp is private (0700).
+        self.temp = tempfile.TemporaryDirectory(prefix="ctbind-", dir="/tmp")
+        path = str(Path(self.temp.name) / "docker.sock")
+        proxy = self
+        class Server(socketserver.ThreadingUnixStreamServer):
+            daemon_threads = True
+            block_on_close = False
+        class Handler(socketserver.BaseRequestHandler):
+            def handle(self):
+                proxy.handle(self.request)
+        try:
+            self.server = Server(path, Handler)
+            os.chmod(path, 0o600)
+            self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+            self.thread.start()
+            self.url = "unix://" + path
+            return self
+        except BaseException:
+            if self.server is not None:
+                self.server.server_close()
+            self.temp.cleanup()
+            raise
+
+    def __exit__(self, *_):
+        if self.server is not None:
+            self.server.shutdown()
+            self.server.server_close()
+        if self.thread is not None:
+            self.thread.join()
+        self.temp.cleanup()
+
+    def check(self):
+        with self.lock:
+            require(not self.errors and self.accepted == set(self.expected),
+                    "Explicit loopback container creation was not verified for both services")
+        print("Explicit loopback container requests verified for database and API gateway.", flush=True)
+
+    def connect_backend(self):
+        backend = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            backend.settimeout(1200)
+            backend.connect(self.daemon_path)
+            return backend
+        except BaseException:
+            backend.close()
+            raise
+
+    def handle(self, client):
+        backend = None
+        sent = False
+        try:
+            client.settimeout(1200)
+            # Unbuffered, so a Docker hijack can switch to raw bidirectional bytes.
+            with client.makefile("rb", buffering=0) as stream:
+                first = stream.readline(8193)
+                if not first:
+                    return
+                require(first.endswith(b"\r\n") and len(first) <= 8192, "Malformed Docker HTTP request")
+                request = first[:-2].decode("ascii").split(" ")
+                require(len(request) == 3 and request[2] in ("HTTP/1.0", "HTTP/1.1") and
+                        request[0] in {"GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"} and
+                        request[1].startswith("/") and not request[1].startswith("//"), "Unexpected Docker HTTP request")
+                method, target, _ = request
+                route = urlsplit(target)
+                require(not route.scheme and not route.netloc and not route.fragment, "Unexpected Docker request destination")
+                raw = read_header_lines(stream)
+                headers = {}
+                for line in raw:
+                    key, value = line[:-2].split(b":", 1)
+                    headers.setdefault(key.lower(), []).append(value.strip().lower())
+                size = body_size(headers)
+                upgrade = b"upgrade" in b",".join(headers.get(b"connection", [])).split(b",") or b"upgrade" in headers
+                if upgrade:
+                    require(HIJACK_PATH.fullmatch(route.path) is not None and not headers.get(b"transfer-encoding"),
+                            "Unexpected Docker hijack route")
+                if headers.get(b"expect"):
+                    require(headers[b"expect"] == [b"100-continue"], "Unexpected Docker expectation")
+                    client.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
+                decoded = unquote(route.path)
+                # Treat alternate spellings of the creation endpoint as creation,
+                # then require the exact canonical path instead of passing them on.
+                is_create = decoded.rstrip("/").endswith("/containers/create")
+                payload = None
+                if is_create:
+                    require(method == "POST" and not upgrade and size is not None and size <= 4 * CHUNK,
+                            "Unsupported Docker container create framing")
+                    service, host_port, data = explicit_bootstrap_bindings(self.project, self.expected, target, read_exact(stream, size))
+                    payload = json.dumps(data, separators=(",", ":")).encode("utf-8")
+                    with self.lock:
+                        if host_port is not None:
+                            require(service not in self.accepted, "Repeated temporary published service creation")
+                            self.accepted.add(service)
+                backend = self.connect_backend()
+                filtered = []
+                for line in raw:
+                    key = line.split(b":", 1)[0].lower()
+                    if key in (b"expect", b"proxy-connection") or (key == b"connection" and not upgrade):
+                        continue
+                    if payload is not None and key in (b"content-length", b"transfer-encoding"):
+                        continue
+                    filtered.append(line)
+                if not upgrade:
+                    filtered.append(b"Connection: close\r\n")
+                if payload is not None:
+                    filtered.append(b"Content-Length: " + str(len(payload)).encode("ascii") + b"\r\n")
+                backend.sendall(first + b"".join(filtered) + b"\r\n")
+                if payload is not None:
+                    backend.sendall(payload)
+                else:
+                    forward_body(stream, backend.sendall, size)
+                sent = True
+                if upgrade:
+                    readers = [client, backend]
+                    while backend in readers:
+                        ready, _, _ = select.select(readers, [], [], 1200)
+                        require(ready, "Local Docker hijack timed out")
+                        for src in ready:
+                            dst = backend if src is client else client
+                            data = src.recv(65536)
+                            if data:
+                                dst.sendall(data)
+                            else:
+                                readers.remove(src)
+                                try:
+                                    dst.shutdown(socket.SHUT_WR)
+                                except OSError:
+                                    pass
+                else:
+                    # A single HTTP request per connection prevents an unparsed
+                    # second create request passing through a reused socket.
+                    while True:
+                        data = backend.recv(65536)
+                        if not data:
+                            break
+                        client.sendall(data)
+        except (Failure, ValueError, KeyError, TypeError, UnicodeError, OSError) as exc:
+            # Client cancellations after forwarding (e.g. Docker log streams)
+            # are not a rejected creation request. Do not print daemon details.
+            if not sent:
+                with self.lock:
+                    self.errors.append("request-rejected")
+                print("Local Docker adapter rejected bootstrap request: " + (str(exc) if isinstance(exc, Failure) else "unsupported request or local socket error"), flush=True)
+                try:
+                    message = b'{"message":"Temporary Docker bootstrap request rejected"}'
+                    client.sendall(b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: " + str(len(message)).encode("ascii") + b"\r\n\r\n" + message)
+                except OSError:
+                    pass
+        finally:
+            if backend is not None:
+                backend.close()
+
+
+def verify_explicit_service_ports(service, expected, configured, active, isolated):
+    # Docker may retain the explicit published configuration after moving to
+    # the internal bridge, with zero active bindings. Never accept extras.
+    actual_config = {k: v for k, v in configured.items() if v}
+    actual_active = {k: v for k, v in active.items() if v}
+    if service not in expected:
+        require(not actual_config and not actual_active, "Unexpected published service port")
+        return
+    internal_port, host_port = expected[service]
+    exact = {internal_port: [{"HostIp": "127.0.0.1", "HostPort": str(host_port)}]}
+    require(actual_config == exact and (actual_active == exact or (isolated and not actual_active)),
+            "Explicit service port configuration or active mapping differs")
+
+
 class LocalStack:
     def __init__(self, synthetic=False):
         self.synthetic = synthetic
@@ -276,8 +566,8 @@ class LocalStack:
         self.started = False
         self.cid = None
 
-    def run(self, args, label):
-        result = subprocess.run(args, cwd=self.root, env=self.env, capture_output=True, text=True,
+    def run(self, args, label, env=None):
+        result = subprocess.run(args, cwd=self.root, env=self.env if env is None else env, capture_output=True, text=True,
                                 timeout=1200)
         if result.returncode and args[:2] == ["supabase", "start"]:
             # Empty bootstrap has no backup data. Expose only allowlisted
@@ -325,6 +615,7 @@ class LocalStack:
         ctx = unique_json(self.docker("context", "inspect"))
         require(len(ctx) == 1 and ctx[0]["Endpoints"]["docker"]["Host"].startswith("unix:///"),
                 "Non-local Docker context")
+        daemon_path = ctx[0]["Endpoints"]["docker"]["Host"][len("unix://"):]
         self.supabase("init")
         config = self.root / "supabase/config.toml"
         text = config.read_text()
@@ -341,6 +632,8 @@ class LocalStack:
                 port = s.getsockname()[1]
                 if section == "api":
                     self.port = port
+                else:
+                    self.db_port = port
                 pattern = rf"(?m)(^\[{section}\][^\S\n]*\n(?:(?!\[)[^\n]*\n)*?^port\s*=\s*)\d+"
                 text, count = re.subn(pattern, lambda m: m.group(1) + str(port), text, count=1)
                 require(count == 1, "Unexpected generated port configuration")
@@ -368,7 +661,11 @@ class LocalStack:
         # on Docker's internal-only bridge. Do not load any private bytes here.
         self.make_network(self.bootstrap, internal=False)
         self.started = True
-        self.supabase("start", "--network-id", self.bootstrap, "--exclude", ",".join(sorted(names - keep)))
+        expected = {"db": ("5432/tcp", self.db_port), "kong": ("8000/tcp", self.port)}
+        with DockerBindProxy(daemon_path, self.name, expected) as proxy:
+            self.run(["supabase", "start", "--network-id", self.bootstrap, "--exclude", ",".join(sorted(names - keep))],
+                     "Local Supabase start", env=self.env | {"DOCKER_HOST": proxy.url})
+            proxy.check()
         members = self.verify_network(self.bootstrap, internal=False)
         self.members = {item["Id"] for item in members}
         print("Verified empty bootstrap service bindings; preparing internal-only network.", flush=True)
@@ -444,6 +741,9 @@ class LocalStack:
             configured = host.get("PortBindings") or {}
             try:
                 verify_port_bindings(configured, active, isolated=internal)
+                service_id = item["Name"].removeprefix("/supabase_").removesuffix("_" + self.name)
+                verify_explicit_service_ports(service_id, {"db": ("5432/tcp", self.db_port), "kong": ("8000/tcp", self.port)},
+                                              configured, active, internal)
             except Failure:
                 service = item["Name"].removeprefix("/supabase_").removesuffix("_" + self.name)
                 if service not in {"db", "kong", "auth", "rest", "storage", "imgproxy"}:
@@ -831,7 +1131,164 @@ def copy_header_self_test(root):
     print("Storage COPY header tests passed: quoted/unquoted/mixed, reordered and unrelated blocks; 11 unsafe cases rejected.", flush=True)
 
 
+def docker_bind_proxy_self_test():
+    from http.client import HTTPConnection
+    from http.server import BaseHTTPRequestHandler
+    import copy
+    project = "ctstorage_fixture"
+    expected = {"db": ("5432/tcp", 31001), "kong": ("8000/tcp", 31002)}
+    target = f"/v1.43/containers/create?name=supabase_db_{project}"
+    base = {"Image": "fixture", "Env": ["FIXTURE=keep"], "HostConfig": {"PortBindings": {"5432/tcp": [{"HostIp": "", "HostPort": "31001"}]}},
+            "NetworkingConfig": {"EndpointsConfig": {"bootstrap": {}}}}
+    service, port, result = explicit_bootstrap_bindings(project, expected, target, json.dumps(base).encode())
+    require(service == "db" and port == 31001 and result["HostConfig"]["PortBindings"]["5432/tcp"][0]["HostIp"] == "127.0.0.1" and
+            result["Env"] == base["Env"] and result["NetworkingConfig"] == base["NetworkingConfig"], "Explicit binding transformation failed")
+    unsafe = []
+    for address in ("0.0.0.0", "::", "192.0.2.1", "::1"):
+        item = copy.deepcopy(base)
+        item["HostConfig"]["PortBindings"]["5432/tcp"][0]["HostIp"] = address
+        unsafe.append((target, item))
+    for field, value in (("PublishAllPorts", True), ("Privileged", True), ("PortBindings", {}),
+                         ("PortBindings", {"5432/tcp": [{"HostPort": "1234"}]}),
+                         ("PortBindings", {"5432/tcp": [{"HostPort": "31001"}, {"HostPort": "31001"}]})):
+        item = copy.deepcopy(base)
+        item["HostConfig"][field] = value
+        unsafe.append((target, item))
+    unsafe += [(target.replace(project, "other"), base), (target.replace("supabase_db_", "supabase_storage_"), base),
+               (target.replace("containers/create", "containers/%63reate"), base)]
+    for url, item in unsafe:
+        try:
+            explicit_bootstrap_bindings(project, expected, url, json.dumps(item).encode())
+        except Failure:
+            pass
+        else:
+            raise Failure("Unsafe bootstrap request accepted")
+
+    received = []
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM):
+            pass
+        unix_fixture = True
+    except PermissionError:
+        unix_fixture = False
+    class Server(socketserver.ThreadingUnixStreamServer if unix_fixture else socketserver.ThreadingTCPServer):
+        daemon_threads = True
+    class TCPFixtureProxy(DockerBindProxy):
+        # Only mock-test transport. Production instantiates DockerBindProxy
+        # directly and requires a real local Unix socket, never a TCP daemon.
+        def __enter__(self):
+            proxy = self
+            class Handler(socketserver.BaseRequestHandler):
+                def handle(self):
+                    proxy.handle(self.request)
+            self.server = Server(("127.0.0.1", 0), Handler)
+            self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+            self.thread.start()
+            return self
+        def __exit__(self, *_):
+            self.server.shutdown()
+            self.server.server_close()
+            self.thread.join()
+        def connect_backend(self):
+            return socket.create_connection(self.daemon_path, timeout=5)
+    ProxyFixture = DockerBindProxy if unix_fixture else TCPFixtureProxy
+    def endpoint(proxy):
+        return proxy.url[len("unix://"):] if unix_fixture else proxy.server.server_address
+    class Daemon(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        def log_message(self, *_):
+            pass
+        def answer(self, code, data):
+            self.send_response(code)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(data)
+            self.close_connection = True
+        def do_GET(self):
+            require(self.headers.get("Connection") == "close", "Docker connection was not scoped to one request")
+            self.answer(200, b"OK")
+        def do_POST(self):
+            if self.path.endswith("/attach"):
+                self.send_response(101)
+                self.send_header("Connection", "Upgrade")
+                self.send_header("Upgrade", "tcp")
+                self.end_headers()
+                self.wfile.flush()
+                self.connection.sendall(self.connection.recv(4))
+                self.close_connection = True
+                return
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            received.append((self.path, payload))
+            self.answer(201, b'{}')
+        def do_PUT(self):
+            require(self.headers.get("Transfer-Encoding") == "chunked", "Docker chunk framing changed")
+            require(self.rfile.read(14) == b"4\r\nDATA\r\n0\r\n\r\n", "Docker chunk bytes changed")
+            self.answer(200, b"OK")
+    class Client(HTTPConnection):
+        def __init__(self, path):
+            super().__init__("docker", timeout=5)
+            self.path = path
+        def connect(self):
+            self.sock = socket.socket(socket.AF_UNIX if unix_fixture else socket.AF_INET, socket.SOCK_STREAM)
+            self.sock.settimeout(5)
+            self.sock.connect(self.path)
+    def request(proxy, method, route, body=None):
+        c = Client(endpoint(proxy))
+        try:
+            c.request(method, route, body=body, headers={"Content-Type": "application/json"} if body is not None else {})
+            r = c.getresponse()
+            return r.status, r.read()
+        finally:
+            c.close()
+    with tempfile.TemporaryDirectory(prefix="cttest-", dir="/tmp") as directory:
+        path = str(Path(directory) / "daemon.sock")
+        server = Server(path if unix_fixture else ("127.0.0.1", 0), Daemon)
+        daemon = path if unix_fixture else server.server_address
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with ProxyFixture(daemon, project, expected) as proxy:
+                require(request(proxy, "GET", "/_ping") == (200, b"OK"), "Docker ping relay failed")
+                require(request(proxy, "POST", target, json.dumps(base)) == (201, b"{}"), "Docker DB create relay failed")
+                api = copy.deepcopy(base)
+                api["HostConfig"]["PortBindings"] = {"8000/tcp": [{"HostPort": "31002"}]}
+                require(request(proxy, "POST", target.replace("supabase_db_", "supabase_kong_"), json.dumps(api)) == (201, b"{}"), "Docker gateway create relay failed")
+                require(len(received) == 2 and all(next(iter(p["HostConfig"]["PortBindings"].values()))[0]["HostIp"] == "127.0.0.1" for _, p in received), "Daemon did not receive explicit loopback bindings")
+                c = Client(endpoint(proxy))
+                try:
+                    c.request("PUT", "/containers/fixture/archive", body=iter([b"DATA"]), encode_chunked=True)
+                    r = c.getresponse()
+                    require(r.status == 200 and r.read() == b"OK", "Chunked request relay failed")
+                finally:
+                    c.close()
+                with socket.socket(socket.AF_UNIX if unix_fixture else socket.AF_INET, socket.SOCK_STREAM) as c:
+                    c.settimeout(5)
+                    c.connect(endpoint(proxy))
+                    c.sendall(b"POST /v1.43/containers/fixture/attach HTTP/1.1\r\nHost: docker\r\nConnection: Upgrade\r\nUpgrade: tcp\r\nContent-Length: 0\r\n\r\n")
+                    with c.makefile("rb", buffering=0) as stream:
+                        require(b"101" in stream.readline(), "Docker hijack handshake failed")
+                        read_header_lines(stream)
+                        c.sendall(b"ECHO")
+                        require(read_exact(stream, 4) == b"ECHO", "Docker hijack relay failed")
+                proxy.check()
+            with ProxyFixture(daemon, project, expected) as proxy:
+                # The adapter must reject unsafe requests before reaching daemon.
+                require(request(proxy, "POST", unsafe[0][0], json.dumps(unsafe[0][1]))[0] == 400 and len(received) == 2,
+                        "Unsafe container creation reached mock daemon")
+                require(request(proxy, "POST", target.replace("containers/create", "containers/%63reate"), json.dumps(base))[0] == 400 and len(received) == 2,
+                        "Encoded container create bypassed adapter")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+    print("Explicit Docker binding tests passed: 12 unsafe requests denied; " +
+          ("Unix-socket" if unix_fixture else "mock loopback TCP (Unix sockets unavailable here)") +
+          " relay, chunked copy and hijack verified.", flush=True)
+
+
 def self_test():
+    docker_bind_proxy_self_test()
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
         copy_header_self_test(root)
@@ -865,6 +1322,20 @@ def self_test():
             "Redacted binding category diagnostics failed")
     require(binding_summary({"x": None}) == "none", "Empty binding diagnostic failed")
     print("Redacted binding diagnostics passed; strict isolation policy remains unchanged.", flush=True)
+    expected_services = {"kong": ("8000/tcp", 12345)}
+    verify_explicit_service_ports("kong", expected_services, loopback, loopback, False)
+    verify_explicit_service_ports("kong", expected_services, loopback, {}, True)
+    verify_explicit_service_ports("storage", expected_services, {}, {}, True)
+    for service, configured, active, internal in (("kong", {}, loopback, False),
+                                                   ("kong", loopback, {}, False),
+                                                   ("storage", loopback, loopback, True),
+                                                   ("kong", loopback, {**loopback, "9000/tcp": loopback["8000/tcp"]}, True)):
+        try:
+            verify_explicit_service_ports(service, expected_services, configured, active, internal)
+        except Failure:
+            pass
+        else:
+            raise Failure("Unexpected explicit port inventory accepted")
     verify_port_bindings(loopback, loopback)
     verify_port_bindings({"8000/tcp": [{"HostIp": "", "HostPort": "12345"}]}, loopback)
     for bad in ("0.0.0.0", "::", "192.168.1.1", ""):
@@ -959,3 +1430,4 @@ if __name__ == "__main__":
         # Never emit SQL rows, object names, credentials, or command stderr.
         print("Stopped: unexpected local error. No hosted changes were made.")
         raise SystemExit(1) from None
+

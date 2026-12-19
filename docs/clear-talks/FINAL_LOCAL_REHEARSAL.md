@@ -15,7 +15,7 @@ When ready, run the following sequence in a subshell. STORAGE_BLOB is the **exac
   set -eu
   REPO="$HOME/clear-talks-pcr-rehearsal"
   RECOVERY="$HOME/Downloads/clear_talks_recovery_check_v22.py"
-  STORAGE_BLOB='2797e88b6e2aaca70a47d1016a2655e13185808c'
+  STORAGE_BLOB='bb6646ababa5418322cfbe5f3813d52cc8d7540c'
   test "$(shasum -a 256 "$RECOVERY" | awk '{print $1}')" = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
   git -C "$REPO" fetch origin work/unified-newsroom-2026-12-15
   STORAGE="$(mktemp -t ct-storage-replay)"
@@ -65,3 +65,14 @@ The corrected Storage parser and manifest preflight passed on the same real 46 o
 
 ## Current next operator step (Storage only)
 The database result above is complete, so the next isolated run must not rerun v22. Fetch the work branch, read exact diagnostic blob `2797e88b6e2aaca70a47d1016a2655e13185808c` with `git cat-file blob`, verify its Git hash, run it without backup flags (existing pinned backup is autodetected) and type `REHEARSE STORAGE LOCAL` at the prompt. If it stops, send only the binding diagnostic and final error. This does not authorize production changes.
+
+## Confirmed Mac wildcard-bind cause and explicit binding correction
+
+The operator's redacted diagnostic was `phase=empty-bootstrap; service=db; configured=[unspecified/fixed=1]; active=[ipv4-wildcard/fixed=1, ipv6-wildcard/fixed=1]`. Docker Desktop did not honor the temporary bridge's default bind address for the CLI's omitted host address. The guard stopped before any real Storage bytes were replayed. The actual logical v22 receipt and corrected Storage checksum/COPY preflight remain successful; do not rerun logical recovery for this fault.
+
+The revised verifier gives only the empty Supabase startup subprocess a private, permission-restricted Unix-socket Docker connection. Before forwarding a container create request, it explicitly sets the already reserved database and gateway host bindings to 127.0.0.1, requires exact temporary container names and port inventory, refuses explicit wildcard, non-loopback, dynamic, duplicate, privileged, unexpected service and publish-all requests, and audits both required creations. Normal Docker daemon configuration/context is unchanged. Actual daemon inspection now additionally requires exact expected configured and active mappings, with absent active mappings allowed only after isolation; all other services must be unpublished. No backup data is used until the original internal-only network, empty catalog, local API origin and strict binding guards succeed. The adapter is removed at the end of CLI startup, before replay. There is no TCP Docker daemon fallback for production/local rehearsal; the test-only mock can use loopback TCP if the test sandbox denies Unix sockets.
+
+Offline tests passed for 12 unsafe creation variants, actual mock HTTP relay with explicit request rewriting, encoded-path rejection before forwarding, chunked transfer, Docker hijack, additional strict service port inventory cases, copy headers, existing exact byte streaming and isolation checks. This execution environment has no Docker or Supabase CLI and denies AF_UNIX creation, so the mock protocol fixture used loopback TCP; actual Unix socket and Docker Desktop behavior remain to be verified. The successful prior full synthetic API stress test used the previous bootstrap transport; the exact new script is pinned as blob `bb6646ababa5418322cfbe5f3813d52cc8d7540c`. Do not treat the new adapter's offline result as a real Storage replay pass. No hosted changes.
+
+### Storage-only retry
+Fetch the updated work branch, use `git cat-file blob bb6646ababa5418322cfbe5f3813d52cc8d7540c` to write the exact script to a temporary file, verify its Git blob digest and run it with Python. Keep Docker Desktop running; type `REHEARSE STORAGE LOCAL`. Send the counts-only receipt or the redacted failure. No database retry, hosted credentials, or global Docker changes are needed.
