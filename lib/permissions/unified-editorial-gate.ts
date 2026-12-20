@@ -19,10 +19,13 @@ export function editorialWriteProblem(body:unknown,status?:string,enabled=unifie
  return null;
 }
 
-/** Separate server flag for isolated initial-publication acceptance. Never on
- * a production deployment, even when the editor flag is enabled. */
+/** Production also requires a publication-specific release approval.
+ * Database readiness and owner permissions remain independently enforced. */
+function publicationRelease(env:Record<string,string|undefined>){
+ return env.VERCEL_ENV!=='production'||env.CT_UNIFIED_OWNER_RELEASE_ENABLED==='true';
+}
 export function unifiedRecordingPublicationEnabled(env:Record<string,string|undefined>=process.env):boolean{
- return env.VERCEL_ENV!=='production'&&unifiedEditorialDraftsEnabled(env)&&env.CT_UNIFIED_RECORDING_PUBLICATION_ENABLED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+ return publicationRelease(env)&&unifiedEditorialDraftsEnabled(env)&&env.CT_UNIFIED_RECORDING_PUBLICATION_ENABLED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
 }
 /** UI entry to the existing owner review page only. This is not authorization. */
 export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,ownerMode:boolean,status:string,structuredEnabled=false):boolean{
@@ -39,7 +42,7 @@ export function canOpenRecordingRevisionReview(body:unknown,liveBody:unknown,ena
 }
 
 export function unifiedStructuredPublicationEnabled(env:Record<string,string|undefined>=process.env):boolean{
- return env.VERCEL_ENV!=='production'&&unifiedEditorialDraftsEnabled(env)&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&env.CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED==='true';
+ return publicationRelease(env)&&unifiedEditorialDraftsEnabled(env)&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&env.CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED==='true';
 }
 export function canOpenStructuredReview(body:unknown,liveBody:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
  return enabled&&ownerMode&&(status==='draft'||status==='published')&&validEditorialBody(body)&&validEditorialBody(liveBody)

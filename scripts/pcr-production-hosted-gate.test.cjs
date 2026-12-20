@@ -11,3 +11,8 @@ let count=1;
 const calls=[];
 const mock=(origin,key)=>{assert.equal(origin,env.NEXT_PUBLIC_SUPABASE_URL);if(key===env.NEXT_PUBLIC_SUPABASE_ANON_KEY){return {from(t){assert.equal(t,'stories');return {select(c,options){assert.deepEqual(options,{count:"exact"});assert.equal(c,'id');return {eq(k,v){assert.equal(k,'status');assert.equal(v,'published');return {async limit(n){assert.equal(n,1);calls.push('public');return {count,data:count===1?[{id:'synthetic'}]:[],error:null};}};}};}};}}}return {auth:{admin:{async listUsers(p){assert.deepEqual(p,{page:1,perPage:1});calls.push('admin');return {data:{users:[{}]},error:null};}}}};};
 (async()=>{await verifyHostedKeys(env,mock);assert.deepEqual(calls,['public','admin']);count=0;await verifyHostedKeys(env,mock);count=undefined;await assert.rejects(()=>verifyHostedKeys(env,mock));await assert.rejects(()=>verifyHostedKeys(env,()=>({from(){throw Error('synthetic provider detail');}})),/read-only public and privileged Auth checks failed/);console.log('PCR production hosted gate regression tests passed');})().catch(e=>{console.error(e.message);process.exitCode=1;});
+
+const release={...env,CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED:'true',CT_UNIFIED_OWNER_RELEASE_ENABLED:'true',CT_UNIFIED_RECORDING_PUBLICATION_ENABLED:'true'};
+assert.equal(assertHostedRelease(release),true);
+assert.throws(()=>assertHostedRelease({...release,CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED:'false'}));
+assert.throws(()=>assertHostedRelease({...release,CT_UNIFIED_RECORDING_PUBLICATION_ENABLED:'false',CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED:'true',CT_UNIFIED_RECORDING_REVISION_ENABLED:'true'}));

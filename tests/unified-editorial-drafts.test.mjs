@@ -15,4 +15,9 @@ test('production draft opt-in never opens recording or structured publishing',()
  assert.equal(unifiedEditorialDraftsEnabled({...prod,VERCEL_TARGET_ENV:'preview'}),false);
  assert.equal(unifiedRecordingPublicationEnabled({...prod,CT_UNIFIED_RECORDING_PUBLICATION_ENABLED:'true'}),false);
  assert.equal(unifiedStructuredPublicationEnabled({...prod,CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED:'true'}),false);
+ const approved={...prod,CT_UNIFIED_OWNER_RELEASE_ENABLED:'true',CT_UNIFIED_RECORDING_PUBLICATION_ENABLED:'true'};
+ assert.equal(unifiedRecordingPublicationEnabled(approved),true);
+ assert.equal(unifiedStructuredPublicationEnabled(approved),false);
+ assert.equal(unifiedStructuredPublicationEnabled({...approved,CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED:'true'}),true);
+ assert.equal(unifiedRecordingPublicationEnabled({...approved,DEV_AUTH_BYPASS:'true'}),false);
 });

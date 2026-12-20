@@ -1,4 +1,6 @@
 'use client';
+import {editorialMedia as recordingRefs} from '@/lib/permissions/editorial-media';
+
 import {applyRecordingSelections} from '@/lib/permissions/recording-restoration';
 import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview,canOpenStructuredReview} from '@/lib/permissions/unified-editorial-gate';
 import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
@@ -691,6 +693,8 @@ export function StoryEditor({
   /* RENDER */
   /* ======================================================= */
 
+  const reviewReady=Boolean(reviewHref)&&((editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body))||canOpenInitialRecordingReview(editor.body,unifiedRecordingPublication,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenRecordingRevisionReview(editor.body,story.body,unifiedRecordingRevision,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenStructuredReview(editor.body,story.body,unifiedStructuredPublication,ownerPublicationMode,editor.status));
+
   return (
     <div
       className="
@@ -708,7 +712,7 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={Boolean(reviewHref)&&((editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body))||canOpenInitialRecordingReview(editor.body,unifiedRecordingPublication,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenRecordingRevisionReview(editor.body,story.body,unifiedRecordingRevision,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenStructuredReview(editor.body,story.body,unifiedStructuredPublication,ownerPublicationMode,editor.status))}
+        reviewEnabled={reviewReady}
         publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)||hasEditorialRelationships(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
@@ -796,7 +800,7 @@ export function StoryEditor({
         </div>
       )}
 
-      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
+      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls selectionKey={JSON.stringify(recordingRefs(editor.body))} onPrepared={reviewReady&&reviewHref?()=>router.push(reviewHref):undefined} key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
       {/* =================================================== */}
       {/* MAIN EDITOR */}
       {/* =================================================== */}

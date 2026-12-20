@@ -42,7 +42,19 @@ function assertHostedRelease(env){
  if(env.VERCEL_ENV!=='production'||(env.VERCEL_TARGET_ENV&&env.VERCEL_TARGET_ENV!=='production')||env.VERCEL_GIT_COMMIT_REF!==expectedBranch||env.PCR_MODERN_PRODUCTION_APPROVED!=='true')throw Error('PCR modern hosted gate: approved production release branch required.');
  if(env.NEXT_PUBLIC_SUPABASE_URL!==expectedOrigin)throw Error('PCR modern hosted gate: wrong database origin.');
  for(const [name,expected] of Object.entries(flags))if(env[name]!==expected)throw Error('PCR modern hosted gate: expected feature configuration missing or incorrect: '+name);
- for(const [name,value] of Object.entries(env))if(name==='CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED'&&value==='true')continue;else if(name.startsWith('CT_')&&!(name in flags)&&value!==undefined&&value!==''&&value!=='false')throw Error('PCR modern hosted gate: untested active feature: '+name);
+ const draft='CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED';
+ const approval='CT_UNIFIED_OWNER_RELEASE_ENABLED';
+ const recording='CT_UNIFIED_RECORDING_PUBLICATION_ENABLED';
+ const revision='CT_UNIFIED_RECORDING_REVISION_ENABLED';
+ const structured='CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED';
+ const allowed=new Set([draft,approval,recording,revision,structured]);
+ if(env[approval]==='true'&&(env[draft]!=='true'||(env[recording]!=='true'&&env[structured]!=='true')))throw Error('Unified owner release requires drafts and a publication mode.');
+ if([recording,revision,structured].some(k=>env[k]==='true')&&env[approval]!=='true')throw Error('Unified publication approval missing.');
+ if(env[revision]==='true'&&env[recording]!=='true')throw Error('Recording revisions require recording publication.');
+ for(const [name,value] of Object.entries(env)){
+  if(allowed.has(name)&&value==='true')continue;
+  if(name.startsWith('CT_')&&!(name in flags)&&value!==undefined&&value!==''&&value!=='false')throw Error('PCR modern hosted gate: untested active feature: '+name);
+ }
  if(!keyKind(env.NEXT_PUBLIC_SUPABASE_ANON_KEY,'anon')||!keyKind(env.SUPABASE_SERVICE_ROLE_KEY,'service_role')||env.NEXT_PUBLIC_SUPABASE_ANON_KEY===env.SUPABASE_SERVICE_ROLE_KEY)throw Error('PCR modern hosted gate: incorrect public/server credential types.');
  return true;
 }
