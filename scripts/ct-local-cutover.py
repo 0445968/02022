@@ -5,7 +5,7 @@ import pathlib
 import subprocess
 import sys
 
-PIN = '01fdc48ce42123b4a88e90d464caff3d47091b94'
+PIN = '9fe92efe74f59a419418dafc8dd9890e6efe6ce3'
 V22 = '362f493d24af07065c3c5a83b1361cd76fbd96653c42f6c348962b3e604abea9'
 HOME = pathlib.Path.home()
 
@@ -37,7 +37,7 @@ def build(repo, original):
         return subprocess.check_output(['git','-C',str(repo),'show',
             PIN+':supabase/staged/ct_clean_slate_'+name+'.sql']).decode()
     reset, media = staged('editorial_reset'), staged('media_security')
-    if hashlib.sha256(reset.encode()).hexdigest() != 'c7cf1c7939712b80863d67da2fda897624ff7ae0108850f1108cc1a7b40ca916':
+    if hashlib.sha256(reset.encode()).hexdigest() != 'c2528381ed52a65687216bc14b19fe4831b66c510e3d832b6a2841011463535e':
         raise SystemExit('SQL checksum mismatch')
     if hashlib.sha256(media.encode()).hexdigest() != '2440982bbb5067302d6cea92ecd8c12aefd6f2ec2731d8f81bd5a8280b2d52a3':
         raise SystemExit('SQL checksum mismatch')
@@ -61,8 +61,8 @@ def build(repo, original):
                 diagnostic=classify(proc.stderr,statement)
                 print('Local diagnostic - '+label+' / '+diagnostic,flush=True)
                 if 'Reset preflight denied' in diagnostic or 'Reset blocked' in diagnostic:
-                    checks=RESET_SQL.split('DO $preflight$',1)[1].split(' IF ',1)[1].split(' THEN RAISE',1)[0].split('    OR ',8)
-                    for key,check in zip(('role','approval','digest','stories','media','accounts','bucket','objects','guards'),checks):
+                    checks=RESET_SQL.split('DO $preflight$',1)[1].split(' IF ',1)[1].split(' THEN RAISE',1)[0].split('    OR ',12)
+                    for key,check in zip(('role','approval','digest','stories','media','accounts','originals','videos','shorts','captions','bucket','objects','guards'),checks):
                         if sql(settings+'SELECT ('+check+')::text')!='false':
                             print('Preflight mismatch - '+key,flush=True)
                 if 'Unknown FK dependency' in diagnostic:
