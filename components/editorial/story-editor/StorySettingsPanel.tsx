@@ -73,7 +73,7 @@ function getLocalDateValue(
 /* COMPONENT */
 /* ========================================================= */
 
-export function StorySettingsPanel({compactVideo=false,
+export function StorySettingsPanel({group,compactVideo=false,
   storyType,setStoryType,
   dict,
   locale,
@@ -126,7 +126,7 @@ export function StorySettingsPanel({compactVideo=false,
   removeFeaturedImage,
   setMediaPickerOpen,
   handleRestoreVersion,
-}: StorySettingsPanelProps & {compactVideo?:boolean}) {
+}: StorySettingsPanelProps & {compactVideo?:boolean;group?:string}) {
   const [
     hasOriginalPublication,
     setHasOriginalPublication,
@@ -240,7 +240,7 @@ export function StorySettingsPanel({compactVideo=false,
       {/* PUBLICATION */}
       {/* =================================================== */}
 
-      <SettingsGroup title={locale==='es'?'Publicación y acceso':'Publishing & access'}/>
+{(!group||group==='access')&&<>      <SettingsGroup title={locale==='es'?'Publicación y acceso':'Publishing & access'}/>
       <Section
         title={
           dict.story.publication
@@ -605,8 +605,8 @@ export function StorySettingsPanel({compactVideo=false,
             )
           )}
         </select>
-      </Section>
-{!compactVideo&&<>      <SettingsGroup title={locale==='es'?'Detalles del artículo':'Article details'}/>
+      </Section></>}
+{!compactVideo&&(!group||group==='details')&&<>      <SettingsGroup title={locale==='es'?'Detalles del artículo':'Article details'}/>
       <Section
         title={
           language === 'es'
@@ -875,8 +875,8 @@ export function StorySettingsPanel({compactVideo=false,
       {/* =================================================== */}
       {/* CATEGORIES */}
       {/* =================================================== */}
-
-</>}      <SettingsGroup title={locale==='es'?'Clasificación':'Classification'}/>
+</>}
+{(!group||group==='classification')&&<>      <SettingsGroup title={locale==='es'?'Clasificación':'Classification'}/>
       <Section
         title={
           dict.story
@@ -1237,8 +1237,8 @@ export function StorySettingsPanel({compactVideo=false,
       {/* =================================================== */}
       {/* FEATURED IMAGE */}
       {/* =================================================== */}
-
-{!compactVideo&&<>      <SettingsGroup title={locale==='es'?'Imagen y descubrimiento':'Media & discovery'}/>
+</>}
+{!compactVideo&&(!group||group==='media')&&<>      <SettingsGroup title={locale==='es'?'Imagen y descubrimiento':'Media & discovery'}/>
       <Section
         title={
           language === 'es'
@@ -1602,13 +1602,13 @@ export function StorySettingsPanel({compactVideo=false,
             </p>
           </button>
         )}
-      </Section>
+      </Section></>}
 
       {/* =================================================== */}
       {/* SEO */}
       {/* =================================================== */}
 
-      <Section title="SEO">
+{!compactVideo&&(!group||group==='seo')&&<>      <Section title="SEO">
         <Field
           label={
             dict.story.seoTitle
@@ -1748,12 +1748,12 @@ export function StorySettingsPanel({compactVideo=false,
           </p>
         )}
       </Section>
-
+</>}
       {/* =================================================== */}
       {/* VERSION HISTORY */}
       {/* =================================================== */}
 
-</>}      <SettingsGroup title={locale==='es'?'Historial':'History'}/>
+{(!group||group==='history')&&<>      <SettingsGroup title={locale==='es'?'Historial':'History'}/>
       <Section
         title={
           dict.story
@@ -1771,7 +1771,7 @@ export function StorySettingsPanel({compactVideo=false,
             handleRestoreVersion
           }
         />
-      </Section>
+      </Section></>}
     </div>
   );
 }

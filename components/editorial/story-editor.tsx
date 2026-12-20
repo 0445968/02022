@@ -1,6 +1,7 @@
 'use client';
 import {editorialMedia as recordingRefs} from '@/lib/permissions/editorial-media';
 
+import {articleLayout} from '@/lib/permissions/article-layout';
 import {DraftVideo} from './story-editor/EditorialMediaPanel';
 import {applyRecordingSelections} from '@/lib/permissions/recording-restoration';
 import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview,canOpenStructuredReview} from '@/lib/permissions/unified-editorial-gate';
@@ -702,6 +703,14 @@ export function StoryEditor({
 
  const es=locale==='es',captionOnly=unifiedEditorial&&validEditorialBody(editor.body)&&editorialSpec(editor.body).treatment==='watch';
  const recording=unifiedEditorial&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format);
+ const steps=[
+  ['format','Format','Formato'],['details','Story','Artículo'],['classification','Categories','Categorías'],
+  ['media','Image','Imagen'],['seo','SEO','SEO'],['access','Access','Acceso'],['history','History','Historial']
+ ].filter(([key])=>!captionOnly||!['details','media','seo'].includes(key));
+ const current=Math.min(step,steps.length-1),group=steps[current][0];
+ const category=categories.find(c=>c.id===taxonomy.primaryCategoryId);
+ const author=authors.find(a=>a.id===editor.authorId);
+ const geometry=articleLayout(editor.body);
  async function publishSaved(){
   if(publishingLock.current)return;
   publishingLock.current=true;setBusyPublishing(true);setPublishError('');
@@ -970,7 +979,7 @@ export function StoryEditor({
       {/* MOBILE SETTINGS DRAWER */}
       {/* =================================================== */}
 
-      <Dialog.Root open={mobileSettingsOpen} onOpenChange={setMobileSettingsOpen}>
+      <Dialog.Root open={mobileSettingsOpen} onOpenChange={v=>{setMobileSettingsOpen(v);if(!v)setStep(0)}}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[70] bg-deep/50 "/>
           <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();document.getElementById('story-mobile-settings-trigger')?.focus();}} className="fixed inset-y-0 right-0 z-[71] flex w-full flex-col overflow-hidden border-l border-border bg-surface-muted shadow-xl focus:outline-none ">
@@ -978,7 +987,26 @@ export function StoryEditor({
               <Dialog.Title className="text-sm font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</Dialog.Title>
               <Dialog.Close asChild><button type="button" aria-label={dict.nav.close} className="rounded-md p-2 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><X size={18}/></button></Dialog.Close>
             </header>
-<div className="grid min-h-0 flex-1 grid-rows-[35%_1fr] lg:grid-cols-[1fr_26rem] lg:grid-rows-1"><article className="overflow-auto bg-white p-5 lg:p-12"><h1 className="break-words font-headline text-3xl font-bold">{editor.headline}</h1>{captionOnly?<DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/>:<p className="mt-4 whitespace-pre-wrap break-words">{editor.summary}</p>}{!captionOnly&&<p>{editor.subheadline}</p>}</article><div className="flex min-h-0 flex-col"><nav className="flex gap-3 p-3">{(es?['Formato','Ajustes']:['Format','Settings']).map((name,i)=><button key={name} type="button" aria-pressed={step===i} className="rounded-lg px-3 py-2 aria-pressed:bg-deep aria-pressed:text-white" onClick={()=>setStep(i)}>{i+1}. {name}</button>)}</nav><div className="min-h-0 flex-1 overflow-auto"><div hidden={step!==0} ref={setMobileSlot}/>{step===1&&<StorySettingsPanel {...settingsProps} compactVideo={captionOnly}/>}</div></div></div>
+<div className="grid min-h-0 flex-1 grid-rows-[38%_1fr] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1">
+ <article className="overflow-auto bg-white p-5 lg:p-10">
+  <div className={'mx-auto space-y-4 '+(geometry==='focused'?'max-w-lg':geometry==='wide'?'max-w-5xl':'max-w-2xl')}>
+   {category&&<p className="text-xs font-bold uppercase text-primary">{editor.language==='es'?category.nameEs:category.nameEn}</p>}
+   <h1 className="break-words font-headline text-3xl font-bold">{editor.headline}</h1>
+   {!captionOnly&&editor.subheadline&&<p className="text-xl">{editor.subheadline}</p>}
+   {author&&<p className="text-sm font-semibold">{author.name}</p>}
+   {captionOnly?<DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/>:<>
+    {media.featuredImage?.url&&<figure><img src={media.featuredImage.url} className="w-full rounded-lg" alt={media.featuredImage.altText||''}/><figcaption className="text-xs">{[media.imageCaption,media.imageCredit].filter(Boolean).join(' · ')}</figcaption></figure>}
+    <p className="whitespace-pre-wrap break-words">{editor.summary}</p>
+    {group==='seo'&&<section className="rounded-lg border p-4"><p className="break-all text-xs">{editor.slug}</p><h2 className="text-xl text-primary">{editor.seoTitle||editor.headline}</h2><p>{editor.seoDescription||editor.summary}</p></section>}
+   </>}
+  </div>
+ </article>
+ <div className="flex min-h-0 min-w-0 flex-col">
+  <nav className="flex flex-wrap gap-1 border-b p-2">{steps.map(([key,en,sp],i)=><button key={key} type="button" aria-current={current===i?'step':undefined} aria-pressed={current===i} className="rounded-lg px-2 py-2 text-xs aria-pressed:bg-deep aria-pressed:text-white" onClick={()=>setStep(i)}>{i+1}. {es?sp:en}</button>)}</nav>
+  <div className="min-h-0 flex-1 overflow-auto" key={group}><div hidden={current!==0} ref={setMobileSlot}/>{current!==0&&<StorySettingsPanel {...settingsProps} group={group} compactVideo={captionOnly}/>}</div>
+  <footer className="flex items-center justify-between border-t bg-white p-3 text-sm"><button type="button" disabled={!current} className="disabled:opacity-40" onClick={()=>setStep(current-1)}>{es?'Anterior':'Back'}</button><span>{current+1} / {steps.length}</span><button type="button" className="rounded-lg bg-deep px-4 py-2 text-white" onClick={()=>current===steps.length-1?setMobileSettingsOpen(false):setStep(current+1)}>{current===steps.length-1?(es?'Listo':'Done'):(es?'Siguiente':'Next')}</button></footer>
+ </div>
+</div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

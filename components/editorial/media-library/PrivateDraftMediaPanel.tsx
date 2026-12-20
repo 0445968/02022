@@ -54,6 +54,32 @@ export function PrivateDraftMediaPanel({canReview:allowReview,locale='en',onBusy
   },[refresh]);
 
   function chooseFile(next:File|null){if(busy)return;setError(null);if(!next){setFile(null);return;}if(!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(next.type)){setFile(null);setError(es?'Selecciona una imagen compatible.':'Choose a supported image.');return;}setFile(next);}
+  async function resizePhoto(){
+    if(!file||busy||!quota||quota.maxSlots!==null||!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type))return;
+    setBusy(true);onBusyChange?.(true);setError(null);
+    try{
+      const bitmap=await createImageBitmap(file);
+      try{
+        const canvas=document.createElement('canvas');
+        const limit=Math.min(quota.maxFileBytes,4*1024*1024);
+        for(const edge of [2400,1920,1440,1080]){
+          const scale=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));
+          canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+          canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+          const context=canvas.getContext('2d');if(!context)throw Error();
+          context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+          const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',file.type==='image/png'?0.92:0.82));
+          if(blob&&blob.size>0&&blob.size<=limit&&['image/webp','image/png'].includes(blob.type)){
+            setFile(new File([blob],file.name.replace(/\.[^.]+$/,'')+(blob.type==='image/png'?'.png':'.webp'),{type:blob.type}));
+            setNotice(t('Resized copy ready. Your original is unchanged.','Copia lista. El original no cambió.'));
+            return;
+          }
+        }
+        throw Error();
+      }finally{bitmap.close();}
+    }catch{setError(t('Unable to resize. Choose a smaller photo.','No se pudo ajustar. Elige una foto más pequeña.'));}
+    finally{setBusy(false);onBusyChange?.(false);}
+  }
   async function upload(){
     if(busy||!file||!quota||quota.remainingSlots===0||file.size>quota.maxFileBytes)return;
     setBusy(true);onBusyChange?.(true);setError(null);setNotice(null);
@@ -135,6 +161,7 @@ export function PrivateDraftMediaPanel({canReview:allowReview,locale='en',onBusy
           className="sr-only" onChange={e=>{chooseFile(e.target.files?.[0]??null);e.target.value='';}}/>
         <button type="button" disabled={busy} onClick={()=>uploadInput.current?.click()} className="rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{es?'Elegir archivo':'Choose file'}</button>
         {file&&<div className="flex flex-wrap items-center justify-center gap-2 text-xs"><span className="max-w-full break-all font-medium text-deep">{file.name} · {(file.size/1024).toFixed(0)} KB</span><button type="button" disabled={busy} onClick={()=>chooseFile(null)} className="underline text-muted-foreground">{t('Remove','Quitar')}</button></div>}
+        {file&&quota&&quota.maxSlots===null&&file.size>4*1024*1024&&file.type!=='image/gif'&&<button className={button} type="button" disabled={busy} onClick={()=>void resizePhoto()}>{t("Resize a still copy for upload (removes metadata)","Ajustar una copia fija para subir (sin metadatos)")}</button>}
         {file&&quota&&file.size>quota.maxFileBytes&&<p role="alert" className="text-xs text-breaking">{t('File exceeds the private upload limit.','El archivo supera el límite de carga privada.')}</p>}
       </div>
       <button type="button" className={button} disabled={!file||busy||!quota||quota.remainingSlots===0||file.size>quota.maxFileBytes} onClick={()=>void upload()}>
