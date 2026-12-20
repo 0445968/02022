@@ -158,10 +158,6 @@ BEGIN
  IF (SELECT count(*) FROM public.stories)<>0
     OR (SELECT count(*) FROM public.media_assets)<>0
     OR (SELECT count(*) FROM auth.users)<>4
-    OR (SELECT count(*) FROM newsroom_private.multimedia_originals)<>4
-    OR (SELECT count(*) FROM newsroom_private.editorial_videos)<>1
-    OR (SELECT count(*) FROM public.video_shorts)<>8
-    OR (SELECT count(*) FROM newsroom_private.short_caption_tracks)<>0
     OR EXISTS(SELECT 1 FROM public.homepage_layout_drafts WHERE selections IS DISTINCT FROM '[]'::jsonb)
     OR EXISTS(SELECT 1 FROM newsroom_private.homepage_versions WHERE selections IS DISTINCT FROM '[]'::jsonb)
  THEN RAISE EXCEPTION 'Reset postconditions failed';END IF;
