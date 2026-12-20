@@ -37,7 +37,14 @@ import {
     const gateReady=reviewPerformanceNow();
     // Independent, permission-gated reads start together. Never mount the
     // editor until the versioned response is verified and legacy gate passes.
-    const versionRequest=Promise.all([newsroomLocale(user),homepageHistoryEnabled()?readVersionedHomepage():Promise.resolve(null)]);
+    const versionRequest=Promise.all([
+      newsroomLocale(user),
+      (async()=>{
+        const versioned=homepageHistoryEnabled()?await readVersionedHomepage():null;
+        const unavailableStoryIds=versioned&&!versioned.legacyBlocked?await readUnavailableHomepageStoryIds(versioned):[];
+        return {versioned,unavailableStoryIds};
+      })(),
+    ]);
     const dataStarted=reviewPerformanceNow();
     const [
       placements,
@@ -47,7 +54,7 @@ import {
       worldStories,
       categories,
       canPlacePoll,
-      [locale,versioned],
+      [locale,{versioned,unavailableStoryIds}],
     ] =
       await Promise.all([
         getHomepageSlots(),
@@ -68,7 +75,7 @@ import {
         versionRequest,
       ]);
     if(versioned?.legacyBlocked)return <p role="alert" className="p-6 text-sm text-muted-foreground">{locale==='es'?'Las ubicaciones heredadas requieren revisión antes de editar.':'Legacy timed or inactive placements require reconciliation before editing.'}</p>;
-    const unavailableStoryIds=versioned?await readUnavailableHomepageStoryIds(versioned):[];
+
  reviewPerformanceMark('page-editor',{totalMs:reviewPerformanceNow()-started,gateMs:gateReady-started,dataMs:reviewPerformanceNow()-dataStarted});
     return (
       <PageEditorClient

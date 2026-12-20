@@ -18,9 +18,9 @@ export function NewsroomPageToolbar({dict,locale,scopedNav,showTeamNav}:{dict:Di
  const label=page?.label??(pathname.startsWith('/newsroom/translation-settings')?(es?'Traducción':'Translation'):pathname.startsWith('/newsroom/onboarding')?(es?'Incorporación':'Onboarding'):(es?'Herramientas':'Workspace'));
  return <div role="region" aria-label={es?'Barra de herramientas de página':'Page toolbar'} className="z-10 min-w-0 border-b border-border bg-white/95 px-3 py-2 backdrop-blur lg:sticky lg:top-0 sm:px-4">
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-   <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground"><Link href={nav.find(i=>i.key==='dashboard'||i.key==='contributor')?.href??'/newsroom'} className="hover:text-primary focus-visible:underline">{dict.newsroom.title}</Link><ChevronRight size={13} aria-hidden/><span className="truncate font-semibold text-deep">{label}</span>{parent&&<Link href={parent} title={es?'Volver':'Back'} aria-label={es?'Volver':'Back'} className="rounded-lg p-1.5 hover:bg-surface-muted"><ArrowLeft size={15}/></Link>}</div>
+   <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground"><Link href={nav.find(i=>i.key==='dashboard'||i.key==='contributor')?.href??'/newsroom'} className="hover:text-primary focus-visible:underline">{dict.newsroom.title}</Link><ChevronRight size={13} aria-hidden/><span className="truncate font-semibold text-deep">{label}</span>{parent&&<Link href={parent} title={es?'Volver':'Back'} aria-label={es?'Volver':'Back'} className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg hover:bg-surface-muted"><ArrowLeft size={15}/></Link>}</div>
   </div>
-  <div id={SLOT} className="min-w-0 empty:hidden"/>
+  <div id={SLOT} className="min-w-0 max-w-full empty:hidden"/>
  </div>;
 }
 /** Move actual page controls into the shared sticky desktop toolbar. During hydration
