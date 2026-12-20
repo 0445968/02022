@@ -17,6 +17,10 @@ BEGIN
     OR (SELECT count(*) FROM public.stories)<>24
     OR (SELECT count(*) FROM public.media_assets)<>25
     OR (SELECT count(*) FROM auth.users)<>4
+    OR (SELECT count(*) FROM newsroom_private.multimedia_originals)<>4
+    OR (SELECT count(*) FROM newsroom_private.editorial_videos)<>1
+    OR (SELECT count(*) FROM public.video_shorts)<>8
+    OR (SELECT count(*) FROM newsroom_private.short_caption_tracks)<>0
     OR NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='media' AND public=false)
     OR EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id IN(
         'media','media-drafts','media-origin','video-shorts','multimedia-originals',
@@ -32,6 +36,10 @@ ALTER TABLE public.story_categories DISABLE TRIGGER ct06c_guard_live_category;
 ALTER TABLE public.story_tags DISABLE TRIGGER ct06c_guard_live_tag;
 DO $gate$
 DECLARE pending regclass[] := ARRAY[
+  'newsroom_private.multimedia_originals'::regclass,
+  'newsroom_private.editorial_videos'::regclass,
+  'public.video_shorts'::regclass,
+  'newsroom_private.short_caption_tracks'::regclass,
   'public.bookmarks'::regclass,
   'public.breaking_news'::regclass,
   'public.comment_reports'::regclass,
@@ -97,6 +105,10 @@ BEGIN
     OR (SELECT count(*) FROM public.stories)<>24
     OR (SELECT count(*) FROM public.media_assets)<>25
     OR (SELECT count(*) FROM auth.users)<>4
+    OR (SELECT count(*) FROM newsroom_private.multimedia_originals)<>4
+    OR (SELECT count(*) FROM newsroom_private.editorial_videos)<>1
+    OR (SELECT count(*) FROM public.video_shorts)<>8
+    OR (SELECT count(*) FROM newsroom_private.short_caption_tracks)<>0
     OR NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='media' AND public=false)
     OR EXISTS (SELECT 1 FROM storage.objects
                WHERE bucket_id IN ('media','media-drafts','media-origin',
@@ -146,6 +158,10 @@ BEGIN
  IF (SELECT count(*) FROM public.stories)<>0
     OR (SELECT count(*) FROM public.media_assets)<>0
     OR (SELECT count(*) FROM auth.users)<>4
+    OR (SELECT count(*) FROM newsroom_private.multimedia_originals)<>4
+    OR (SELECT count(*) FROM newsroom_private.editorial_videos)<>1
+    OR (SELECT count(*) FROM public.video_shorts)<>8
+    OR (SELECT count(*) FROM newsroom_private.short_caption_tracks)<>0
     OR EXISTS(SELECT 1 FROM public.homepage_layout_drafts WHERE selections IS DISTINCT FROM '[]'::jsonb)
     OR EXISTS(SELECT 1 FROM newsroom_private.homepage_versions WHERE selections IS DISTINCT FROM '[]'::jsonb)
  THEN RAISE EXCEPTION 'Reset postconditions failed';END IF;

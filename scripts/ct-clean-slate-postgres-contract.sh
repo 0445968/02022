@@ -47,7 +47,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $p$ SELECT current_setting('ct.test_staff
 REVOKE ALL ON FUNCTION newsroom_private.has_staff_permission(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION newsroom_private.has_staff_permission(text) TO authenticated;
 -- Model the two production taxonomy DELETE guards, and exercise the REAL
--- staged reset against 55 synthetic content tables with representative FKs.
+-- staged reset against 59 synthetic content tables with representative FKs.
 CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
 INSERT INTO auth.users(id)
@@ -61,7 +61,7 @@ import re
 s=Path('supabase/staged/ct_clean_slate_editorial_reset.sql').read_text()
 allowlist=s.split('DECLARE pending regclass[] := ARRAY[',1)[1].split('];',1)[0]
 names=re.findall(r"'((?:public|newsroom_private)\.[a-z_]+)'::regclass",allowlist)
-assert len(names)==55 and len(set(names))==55,(len(names),len(set(names)))
+assert len(names)==59 and len(set(names))==59,(len(names),len(set(names)))
 for name in names:
  if name not in ('public.stories','public.media_assets'):
   print(f'CREATE TABLE {name} (id uuid PRIMARY KEY);')
@@ -106,6 +106,23 @@ INSERT INTO newsroom_private.story_video_release_files SELECT id,id FROM newsroo
 ALTER TABLE newsroom_private.unified_podcast_distribution ADD COLUMN release_id uuid
  REFERENCES newsroom_private.story_video_releases(id) ON DELETE RESTRICT;
 INSERT INTO newsroom_private.unified_podcast_distribution SELECT id,id FROM newsroom_private.story_video_releases;
+INSERT INTO newsroom_private.multimedia_originals SELECT gen_random_uuid() FROM generate_series(1,4);
+INSERT INTO newsroom_private.editorial_videos SELECT gen_random_uuid() FROM generate_series(1,1);
+INSERT INTO public.video_shorts SELECT gen_random_uuid() FROM generate_series(1,8);
+ALTER TABLE newsroom_private.editorial_videos ADD COLUMN source_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+ALTER TABLE newsroom_private.editorial_videos ADD COLUMN caption_en_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+ALTER TABLE newsroom_private.editorial_videos ADD COLUMN caption_es_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+ALTER TABLE newsroom_private.podcast_episodes ADD COLUMN source_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+ALTER TABLE newsroom_private.podcast_episodes ADD COLUMN caption_en_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+ALTER TABLE newsroom_private.podcast_episodes ADD COLUMN caption_es_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+UPDATE newsroom_private.editorial_videos SET source_id=(SELECT id FROM newsroom_private.multimedia_originals LIMIT 1);
+ALTER TABLE newsroom_private.editorial_video_publications ADD COLUMN video_id uuid REFERENCES newsroom_private.editorial_videos(id) ON DELETE RESTRICT;
+INSERT INTO newsroom_private.editorial_video_publications SELECT gen_random_uuid(),id FROM newsroom_private.editorial_videos;
+ALTER TABLE newsroom_private.short_caption_tracks ADD COLUMN short_id uuid REFERENCES public.video_shorts(id);
+ALTER TABLE newsroom_private.short_media_sources ADD COLUMN short_id uuid REFERENCES public.video_shorts(id);
+INSERT INTO newsroom_private.short_media_sources SELECT gen_random_uuid(),id FROM public.video_shorts;
+ALTER TABLE newsroom_private.story_video_release_files ADD COLUMN source_id uuid REFERENCES newsroom_private.multimedia_originals(id) ON DELETE RESTRICT;
+UPDATE newsroom_private.story_video_release_files SET source_id=(SELECT id FROM newsroom_private.multimedia_originals LIMIT 1);
 INSERT INTO public.media_assets(id,url,storage_path,mime_type)
 SELECT ('20000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
 'https://synthetic-clean-room.supabase.co/no-longer-public/'||i,
@@ -149,6 +166,10 @@ BEGIN
  OR (SELECT count(*) FROM newsroom_private.homepage_versions WHERE jsonb_array_length(selections)>0)<>1
  OR (SELECT count(*) FROM public.story_categories)<>1
  OR (SELECT count(*) FROM public.story_tags)<>1
+ OR (SELECT count(*) FROM newsroom_private.multimedia_originals)<>4
+ OR (SELECT count(*) FROM newsroom_private.editorial_videos)<>1
+ OR (SELECT count(*) FROM public.video_shorts)<>8
+ OR (SELECT count(*) FROM newsroom_private.short_caption_tracks)<>0
  OR (SELECT count(*) FROM newsroom_private.story_video_release_files)<>2
  OR (SELECT count(*) FROM newsroom_private.unified_podcast_distribution)<>2
  OR (SELECT count(*) FROM newsroom_private.story_video_releases)<>2
@@ -200,6 +221,10 @@ BEGIN
  OR (SELECT count(*) FROM auth.users)<>4
  OR (SELECT count(*) FROM public.homepage_layout_drafts)<>1
  OR EXISTS(SELECT 1 FROM public.homepage_layout_drafts WHERE selections <> '[]'::jsonb)
+ OR EXISTS(SELECT 1 FROM newsroom_private.multimedia_originals)
+ OR EXISTS(SELECT 1 FROM newsroom_private.editorial_videos)
+ OR EXISTS(SELECT 1 FROM public.video_shorts)
+ OR EXISTS(SELECT 1 FROM newsroom_private.short_caption_tracks)
  OR EXISTS(SELECT 1 FROM newsroom_private.story_video_release_files)
  OR EXISTS(SELECT 1 FROM newsroom_private.unified_podcast_distribution)
  OR EXISTS(SELECT 1 FROM newsroom_private.story_video_releases)
