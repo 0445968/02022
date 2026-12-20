@@ -140,6 +140,22 @@ export function StoryEditor({
  const [desktopSlot,setDesktopSlot]=useState<HTMLDivElement|null>(null),[mobileSlot,setMobileSlot]=useState<HTMLDivElement|null>(null);
  const [videoPreview,setVideoPreview]=useState(false);
  const [step,setStep]=useState(0),[publishOpen,setPublishOpen]=useState(false),[busyPublishing,setBusyPublishing]=useState(false),[publishError,setPublishError]=useState('');
+ const [due,setDue]=useState(''),[later,setLater]=useState(false);
+ const [queue,setQueue]=useState<{due:string|null;request:string|null;failed:boolean}|null>(null);
+ async function scheduleCommand(action:string,extra:Record<string,string>={}){
+  const {mediaClient}=await import('@/lib/services/multimedia-library');
+  const db=await mediaClient(user.id);
+  const {data,error}=await db.rpc('staff_owner_queue',{p_action:action,p_story:story.id,p_kind:isPublishedStory?'revision':'draft',...extra});
+  if(error||!data)throw Error();
+  return data;
+ }
+ useEffect(()=>{
+  if(!publishOpen)return;
+  let live=true;
+  setDue('');setLater(false);setQueue(null);
+  void scheduleCommand('read').then(q=>{if(live)setQueue(q)}).catch(()=>{});
+  return()=>{live=false};
+ },[publishOpen,story.id,isPublishedStory]);
  const publishingLock=useRef(false);
 
   const [
@@ -720,6 +736,11 @@ export function StoryEditor({
    if(!check.ok)throw Error();
    const {fingerprint,headline}=await check.json(),requestId=crypto.randomUUID();
    if(typeof headline!=='string'||headline.trim()!==editor.headline.trim())throw Error();
+   if(later){
+    const queued=await scheduleCommand('schedule',{p_due:new Date(due).toISOString(),p_request:requestId,p_fingerprint:fingerprint});
+    if(queued.request!==requestId)throw Error();
+    setQueue(queued);setLater(false);return;
+   }
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,fingerprint,requestId,reason:'Owner confirmed publication in the story editor'})});
    const result=await response.json();
    if(!response.ok||result.requestId!==requestId||result.storyId!==story.id||result.status!=='published')throw Error();
@@ -834,10 +855,14 @@ export function StoryEditor({
 <Dialog.Root open={videoPreview} onOpenChange={setVideoPreview}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[98] bg-black/60"/><Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-[99] m-auto h-fit max-h-[95dvh] w-[94vw] max-w-5xl overflow-auto rounded-xl bg-white p-5"><Dialog.Close className="float-right">{dict.nav.close}</Dialog.Close><Dialog.Title className="font-headline text-2xl font-bold">{editor.headline}</Dialog.Title><DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/></Dialog.Content></Dialog.Portal></Dialog.Root>
 <Dialog.Root open={publishOpen} onOpenChange={v=>{if(!busyPublishing)setPublishOpen(v)}}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[90] bg-deep/50"/><Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[91] max-h-[90dvh] w-[94vw] max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-auto rounded-xl bg-white p-5">
  <Dialog.Title className="font-bold">{es?'Publicar':'Publish'} · {editor.headline}</Dialog.Title>
-       {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls selectionKey={JSON.stringify(recordingRefs(editor.body))} onPrepared={()=>void publishSaved()} key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving||busyPublishing} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
+ {queue?.due?<div className="space-y-3"><p>{queue.failed?(es?'No publicado. Revisa el borrador.':'Publication failed. Check the draft.'):(es?'Programado':'Scheduled')} · {new Date(queue.due).toLocaleString()}</p>
+ <button type="button" disabled={busyPublishing} className="text-primary underline" onClick={async()=>{setBusyPublishing(true);try{await scheduleCommand('cancel',{p_request:queue.request!});setQueue({...queue,due:null,request:null});setPublishError('')}catch{setPublishError(es?'Actualiza el estado':'Refresh to check status')}finally{setBusyPublishing(false)}}}>{es?'Cancelar programación':'Cancel schedule'}</button></div>:queue&&<div className="space-y-2">
+ <label className="block"><input type="checkbox" checked={later} disabled={busyPublishing} onChange={e=>setLater(e.target.checked)}/> {es?'Programar para después':'Schedule for later'}</label>
+ {later&&<label className="block text-sm">{Intl.DateTimeFormat().resolvedOptions().timeZone}<input type="datetime-local" className="block rounded-lg border p-2" value={due} disabled={busyPublishing} onChange={e=>setDue(e.target.value)}/>{es?'Elige al menos dos minutos en el futuro. Los cambios posteriores detienen la publicación.':'Choose at least two minutes ahead. Later draft changes stop publication.'}</label>}</div>}
+       {!queue?.due&&unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls selectionKey={JSON.stringify(recordingRefs(editor.body))} onPrepared={()=>void publishSaved()} key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving||busyPublishing||(later&&!(Date.parse(due)>Date.now()+60000))} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
  {publishError&&<p role="alert">{publishError}</p>}
  <div className="flex flex-wrap items-center gap-4 text-sm">
- {!recording&&<button type="button" className="rounded-lg bg-deep px-4 py-2 text-white" disabled={busyPublishing||autosave.isSaving} onClick={async()=>{if(await autosave.flushSave())await publishSaved();else setPublishError(es?'No se pudo guardar':'Save failed')}}>{es?'Confirmar':'Confirm'}</button>}
+ {!queue?.due&&!recording&&<button type="button" className="rounded-lg bg-deep px-4 py-2 text-white" disabled={busyPublishing||autosave.isSaving||(later&&!(Date.parse(due)>Date.now()+60000))} onClick={async()=>{if(await autosave.flushSave())await publishSaved();else setPublishError(es?'No se pudo guardar':'Save failed')}}>{later?(es?'Confirmar programación':'Confirm schedule'):(es?'Confirmar':'Confirm')}</button>}
  <button type="button" disabled={busyPublishing} onClick={()=>{if(captionOnly)setVideoPreview(true);else void workflow.handlePreview()}}>{es?'Vista previa':'Preview'}</button>
  <Dialog.Close disabled={busyPublishing}>{es?'Cancelar':'Dismiss'}</Dialog.Close></div></Dialog.Content></Dialog.Portal></Dialog.Root>
  

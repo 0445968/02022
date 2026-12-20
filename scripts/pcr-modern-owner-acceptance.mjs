@@ -28,6 +28,7 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  }
  check('owner activation and archive default inactive',sql('inactive',['-Atc',"select (not exists(select 1 from newsroom_private.pcr_owner_release_settings))::text"])==='true');
  check('private activation and audit ACL',sql('ACL',['-Atc',"select (not has_table_privilege('authenticated','newsroom_private.pcr_owner_release_settings','INSERT') and not has_table_privilege('authenticated','newsroom_private.pcr_owner_publication_events','SELECT') and not has_function_privilege('anon','public.staff_pcr_publish_story(uuid,text,uuid,text,text)','EXECUTE'))::text"])==='true');
+ apply('supabase/staged/owner_publication_queue.sql');
  sql('refresh schema',['-c',"notify pgrst,'reload schema'"]);
  await new Promise(r=>setTimeout(r,2000));
  // Report only bounded error codes for positive RPC assertions, never row
@@ -74,6 +75,16 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  sql('suspend second active membership',['-f','-'],"begin; set local app.staff_reason='Restore synthetic sole owner while retaining audit'; update public.staff_memberships set status='suspended',suspended_at=now(),updated_at=now() where auth_user_id="+uuid(readerId)+"; commit;");
  check('one active membership with preserved suspension audit',sql('membership audit',['-Atc',"select ((select count(*) from public.staff_memberships where status='active')=1 and exists(select 1 from public.staff_memberships m join public.staff_access_audit a on a.subject_membership_id=m.id where m.auth_user_id="+uuid(readerId)+" and m.status='suspended' and a.action_key='staff_memberships.update'))::text"])==='true');
  check('owner exception restored without deleting staff audit',(await owner.rpc('staff_pcr_can_publish',{p_story:fresh,p_kind:'draft'})).data===true);
+ const planned=await draft();
+ const {p_reason,...scheduleArgs}=await command(planned);
+ const task={...scheduleArgs,p_action:'schedule',p_due:new Date(Date.now()+600000).toISOString()};
+ check('non-owner scheduling denied',!!(await reader.rpc('staff_owner_queue',task)).error);
+ const queued=await owner.rpc('staff_owner_queue',task);
+ check('confirmed owner schedule stored',queued.data?.request===task.p_request);
+ check('owner schedule cancelled',(await owner.rpc('staff_owner_queue',{...task,p_action:'cancel'})).data?.cancelled===true);
+ check('owner reschedules',(await owner.rpc('staff_owner_queue',{...task,p_request:randomUUID()})).data?.due);
+ sql('run due owner queue',['-c'] .concat("update newsroom_private.owner_queue set due=now()-interval '1 minute';select newsroom_private.run_owner_queue()"));
+ check('scheduled publication persisted',sql('scheduled status',['-Atc',"select status from public.stories where id="+uuid(planned)]).trim()==='published');
  const result=await owner.rpc('staff_pcr_publish_story',args);
  check(resultLabel('owner publishes other-author draft',result),!result.error&&result.data?.method==='owner_editorial_publication');
  const replay=await owner.rpc('staff_pcr_publish_story',args);
