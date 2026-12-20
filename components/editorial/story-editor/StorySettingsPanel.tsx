@@ -73,7 +73,7 @@ function getLocalDateValue(
 /* COMPONENT */
 /* ========================================================= */
 
-export function StorySettingsPanel({
+export function StorySettingsPanel({compactVideo=false,
   storyType,setStoryType,
   dict,
   locale,
@@ -126,7 +126,7 @@ export function StorySettingsPanel({
   removeFeaturedImage,
   setMediaPickerOpen,
   handleRestoreVersion,
-}: StorySettingsPanelProps) {
+}: StorySettingsPanelProps & {compactVideo?:boolean}) {
   const [
     hasOriginalPublication,
     setHasOriginalPublication,
@@ -606,7 +606,7 @@ export function StorySettingsPanel({
           )}
         </select>
       </Section>
-      <SettingsGroup title={locale==='es'?'Detalles del artículo':'Article details'}/>
+{!compactVideo&&<>      <SettingsGroup title={locale==='es'?'Detalles del artículo':'Article details'}/>
       <Section
         title={
           language === 'es'
@@ -876,7 +876,7 @@ export function StorySettingsPanel({
       {/* CATEGORIES */}
       {/* =================================================== */}
 
-      <SettingsGroup title={locale==='es'?'Clasificación':'Classification'}/>
+</>}      <SettingsGroup title={locale==='es'?'Clasificación':'Classification'}/>
       <Section
         title={
           dict.story
@@ -1238,7 +1238,7 @@ export function StorySettingsPanel({
       {/* FEATURED IMAGE */}
       {/* =================================================== */}
 
-      <SettingsGroup title={locale==='es'?'Imagen y descubrimiento':'Media & discovery'}/>
+{!compactVideo&&<>      <SettingsGroup title={locale==='es'?'Imagen y descubrimiento':'Media & discovery'}/>
       <Section
         title={
           language === 'es'
@@ -1753,7 +1753,7 @@ export function StorySettingsPanel({
       {/* VERSION HISTORY */}
       {/* =================================================== */}
 
-      <SettingsGroup title={locale==='es'?'Historial':'History'}/>
+</>}      <SettingsGroup title={locale==='es'?'Historial':'History'}/>
       <Section
         title={
           dict.story

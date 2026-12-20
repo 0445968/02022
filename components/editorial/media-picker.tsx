@@ -1,5 +1,5 @@
 'use client';
-
+import {PrivateDraftMediaPanel} from './media-library/PrivateDraftMediaPanel';
 import {
   Check,
   ChevronLeft,
@@ -43,7 +43,7 @@ import type {
 /* TYPES */
 /* ========================================================= */
 
-interface MediaPickerProps {
+interface MediaPickerProps { privateHeadshot?:boolean;
   dict: Dictionary;
 
   userId: string;
@@ -131,12 +131,12 @@ function isUsableImage(
 /* COMPONENT */
 /* ========================================================= */
 
-export function MediaPicker({
+export function MediaPicker({privateHeadshot=false,
   dict,
   userId: _userId,
   onSelect,
   onClose,
-}: MediaPickerProps) {
+}: MediaPickerProps) { const [privateOpen,setPrivateOpen]=useState(false);
   const [
     media,
     setMedia,
@@ -922,7 +922,7 @@ export function MediaPicker({
               />
             </div>
 
-            <label
+{privateHeadshot?<button type="button" className="rounded-lg bg-deep px-4 text-white" onClick={()=>setPrivateOpen(v=>!v)}>{privateOpen?'Close':dict.media.upload}</button>:            <label
               className={cn(
                 `
                   inline-flex
@@ -974,9 +974,9 @@ export function MediaPicker({
                   hidden
                 "
               />
-            </label>
+            </label>}
           </div>
-
+{privateOpen&&<div className="max-h-[48vh] overflow-auto"><PrivateDraftMediaPanel canReview={true} onChanged={()=>{setPrivateOpen(false);void fetchMedia()}}/></div>}
           {/* =============================================== */}
           {/* ERRORS */}
           {/* =============================================== */}

@@ -10,7 +10,7 @@ import type {EditorialFormat} from '@/lib/permissions/editorial-formats';
 const field='w-full rounded-lg border border-border bg-white px-3 py-2 text-sm';
 const btn='rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50';
 const labels:Record<MediaRole,[string,string]>={primary:['Recording','Grabación'],cover:['Cover image','Portada'],captionEn:['English captions','Subtítulos en inglés'],captionEs:['Spanish captions','Subtítulos en español']};
-export function EditorialMediaPanel({userId,locale,format,refs,onChange,disabled}:{userId:string;locale:'en'|'es';format:EditorialFormat;refs:EditorialMedia;onChange:(role:MediaRole,id:string|null)=>void;disabled?:boolean}){
+export function EditorialMediaPanel({onDone,userId,locale,format,refs,onChange,disabled}:{onDone?:()=>void;userId:string;locale:'en'|'es';format:EditorialFormat;refs:EditorialMedia;onChange:(role:MediaRole,id:string|null)=>void;disabled?:boolean}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const [role,setRole]=useState<MediaRole>('primary'),[query,setQuery]=useState(''),[offset,setOffset]=useState(0),[items,setItems]=useState<Original[]>([]),[more,setMore]=useState(false),[selected,setSelected]=useState<Partial<Record<MediaRole,Original>>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(true),[revision,setRevision]=useState(0),[audioGroup,setAudioGroup]=useState<'audio'|'videos'>('audio'),[preview,setPreview]=useState<{id:string;url:string;mime:string}|null>(null);
  const [libraryOpen,setLibraryOpen]=useState(false);
@@ -38,7 +38,7 @@ export function EditorialMediaPanel({userId,locale,format,refs,onChange,disabled
  const videoSelected=!!refs.primary&&(preview?.id===refs.primary||selected.primary?.mime.startsWith('video/'));
  return <section className="mx-auto max-w-3xl space-y-3 px-6 pt-4 lg:px-12" aria-label={t('Story media','Multimedia')}>
  <div className="space-y-3 rounded-xl border border-border p-4">
- <h2 className="text-sm font-semibold">{t('Media','Multimedia')}</h2>
+<div className="flex justify-between"><h2 className="font-bold">{t('Featured media','Multimedia destacada')}</h2><button type="button" disabled={busy} className={btn} onClick={onDone}>{t('Done','Listo')}</button></div>
  {videoSelected&&<div className="space-y-2 border-t border-border pt-3"><h3 className="text-sm font-medium">{t('Choose cover from video','Elegir portada del video')}</h3>{!preview||preview.id!==refs.primary?<button type="button" className={btn} disabled={busy||disabled} onClick={loadFrame}>{t('Load video frame picker','Cargar selector de fotograma')}</button>:<><video ref={video} src={preview.url} controls playsInline preload="auto" className="max-h-80 w-full rounded-lg bg-black"/><p className="text-xs text-muted-foreground">{t('Pause or scrub to the frame you want, then use it as the cover.','Pausa o busca el fotograma y úsalo como portada.')}</p><button type="button" className={btn} disabled={busy||disabled} onClick={capture}>{t('Use current frame as cover','Usar fotograma como portada')}</button></>}</div>}
  {MEDIA_ROLES.map(k=><div key={k} className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-sm"><span className="min-w-28 font-medium">{labels[k][es?1:0]}</span><span className="min-w-0 flex-1 break-all text-xs text-muted-foreground">{refs[k]?(selected[k]?.name??t('Selected file','Archivo seleccionado')):t('Not selected','Sin seleccionar')}</span><button type="button" className={btn} disabled={busy||disabled} onClick={()=>selectRole(k)}>{t('Choose','Elegir')}</button>{refs[k]&&<button type="button" className={btn} disabled={busy||disabled} onClick={()=>choose(k,null)}>{t('Remove','Quitar')}</button>}</div>)}
  <div className="space-y-2"><h3 className="text-xs font-semibold">{labels[role][es?1:0]} · {t('Upload or choose from Library','Subir o elegir de la biblioteca')}</h3>
@@ -46,8 +46,32 @@ export function EditorialMediaPanel({userId,locale,format,refs,onChange,disabled
  {role==='primary'&&format==='audio'&&<select className={field} value={audioGroup} onChange={e=>{setAudioGroup(e.target.value==='videos'?'videos':'audio');setOffset(0);}}><option value="audio">Audio</option><option value="videos">Video</option></select>}
  <details onToggle={e=>setLibraryOpen(e.currentTarget.open)}><summary className="cursor-pointer text-sm font-medium">{t('Choose from Library','Elegir de la biblioteca')}</summary>
  <input type="search" className={field} value={query} placeholder={t('Search Library','Buscar biblioteca')} onChange={e=>{setQuery(e.target.value);setOffset(0);}}/>
- {loading?<p className="text-xs text-muted-foreground">{t('Loading…','Cargando…')}</p>:items.length===0?<p className="text-xs text-muted-foreground">{t('No matching stored files.','No hay archivos guardados.')}</p>:<div className="max-h-52 divide-y divide-border overflow-auto rounded-lg border border-border">{items.map(row=><button key={row.id} type="button" disabled={busy||disabled} onClick={()=>choose(role,row.id)} className="block w-full break-all px-3 py-2 text-left text-sm hover:bg-surface-muted disabled:opacity-50">{row.name}<span className="block text-xs text-muted-foreground">{(row.bytes/1048576).toFixed(1)} MiB</span></button>)}</div>}
+ {loading?<p className="text-xs text-muted-foreground">{t('Loading…','Cargando…')}</p>:items.length===0?<p className="text-xs text-muted-foreground">{t('No matching stored files.','No hay archivos guardados.')}</p>:<div className="max-h-52 divide-y divide-border overflow-auto rounded-lg border border-border">{items.map(row=><button key={row.id} type="button" disabled={busy||disabled} onClick={()=>{if(choose(role,row.id)&&role==='primary'&&format!=='audio')selectRole('cover')}} className="block w-full break-all px-3 py-2 text-left text-sm hover:bg-surface-muted disabled:opacity-50">{row.name}<span className="block text-xs text-muted-foreground">{(row.bytes/1048576).toFixed(1)} MiB</span></button>)}</div>}
  <div className="flex gap-2"><button type="button" className={btn} disabled={loading||offset===0} onClick={()=>setOffset(v=>Math.max(0,v-30))}>{t('Previous','Anterior')}</button><button type="button" className={btn} disabled={loading||!more} onClick={()=>setOffset(v=>v+30)}>{t('Next','Siguiente')}</button></div></details></div>
  {busy&&<p role="status" className="text-xs">{t('Working…','Procesando…')}</p>}{error&&<p role="alert" className="text-xs text-breaking">{error}</p>}
  </div></section>;
+}
+
+export function DraftVideo({userId,refs,caption}:{userId:string;refs:EditorialMedia;caption:string}){
+ const [urls,setUrls]=useState<string[]>([]),[failed,setFailed]=useState(false);
+ const {primary,cover}=refs;
+ useEffect(()=>{
+   let active=true;const created:string[]=[];
+   setUrls([]);setFailed(false);
+   if(primary)void (async()=>{
+    const db=await mediaClient(userId);
+    const result=await Promise.all([primary,cover].map(async id=>{
+      if(!id)return '';
+      const row=await getOriginal(db,id);
+      const {data,error}=await db.storage.from(ORIGINALS_BUCKET).download(row.path);
+      if(error||!data||!active)throw Error();
+      const url=URL.createObjectURL(data);created.push(url);return url;
+    }));
+    if(active)setUrls(result);
+   })().catch(()=>{if(active)setFailed(true)});
+   return()=>{active=false;created.forEach(url=>URL.revokeObjectURL(url))};
+ },[userId,primary,cover]);
+ return <figure className="my-4 grid gap-4 md:grid-cols-[2fr_1fr]">
+ {urls[0]?<video className="aspect-video w-full rounded-lg bg-black" controls playsInline src={urls[0]} poster={urls[1]||undefined}/>:<div className="grid aspect-video place-items-center rounded-lg bg-slate-100">{failed?'Preview unavailable':primary?'…':'▶'}</div>}
+ <figcaption className="whitespace-pre-wrap break-words rounded-lg bg-slate-100 p-4 text-sm">{caption}</figcaption></figure>;
 }

@@ -30,7 +30,7 @@ export function AuthorHeadshotPicker({
   onClose,
 }: AuthorHeadshotPickerProps) {
   return (
-    <MediaPicker
+    <MediaPicker privateHeadshot
       dict={dict}
       userId={userId}
       onSelect={onSelect}

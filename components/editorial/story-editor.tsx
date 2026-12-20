@@ -1,6 +1,7 @@
 'use client';
 import {editorialMedia as recordingRefs} from '@/lib/permissions/editorial-media';
 
+import {DraftVideo} from './story-editor/EditorialMediaPanel';
 import {applyRecordingSelections} from '@/lib/permissions/recording-restoration';
 import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview,canOpenStructuredReview} from '@/lib/permissions/unified-editorial-gate';
 import {hasEditorialRelationships} from '@/lib/permissions/editorial-relationships';
@@ -135,6 +136,10 @@ export function StoryEditor({
     setMobileSettingsOpen,
   ] = useState(false);
   const [desktopSettingsOpen,setDesktopSettingsOpen]=useState(true);
+ const [desktopSlot,setDesktopSlot]=useState<HTMLDivElement|null>(null),[mobileSlot,setMobileSlot]=useState<HTMLDivElement|null>(null);
+ const [videoPreview,setVideoPreview]=useState(false);
+ const [step,setStep]=useState(0),[publishOpen,setPublishOpen]=useState(false),[busyPublishing,setBusyPublishing]=useState(false),[publishError,setPublishError]=useState('');
+ const publishingLock=useRef(false);
 
   const [
     workflowError,
@@ -695,6 +700,23 @@ export function StoryEditor({
 
   const reviewReady=Boolean(reviewHref)&&((editorialPublicationReady(editor.body)&&!hasEditorialBlocks(editor.body)&&!hasEditorialRelationships(editor.body))||canOpenInitialRecordingReview(editor.body,unifiedRecordingPublication,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenRecordingRevisionReview(editor.body,story.body,unifiedRecordingRevision,ownerPublicationMode,editor.status,unifiedStructuredPublication)||canOpenStructuredReview(editor.body,story.body,unifiedStructuredPublication,ownerPublicationMode,editor.status));
 
+ const es=locale==='es',captionOnly=unifiedEditorial&&validEditorialBody(editor.body)&&editorialSpec(editor.body).treatment==='watch';
+ const recording=unifiedEditorial&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format);
+ async function publishSaved(){
+  if(publishingLock.current)return;
+  publishingLock.current=true;setBusyPublishing(true);setPublishError('');
+  try{
+   const kind=isPublishedStory?'revision':'draft',url='/api/newsroom/stories/'+story.id+'/publish-own';
+   const check=await fetch(url+'?kind='+kind,{cache:'no-store'});
+   if(!check.ok)throw Error();
+   const {fingerprint}=await check.json(),requestId=crypto.randomUUID();
+   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,fingerprint,requestId,reason:'Owner confirmed publication in the story editor'})});
+   const result=await response.json();
+   if(!response.ok||result.requestId!==requestId||result.storyId!==story.id||result.status!=='published')throw Error();
+   window.location.assign('/newsroom/stories/'+story.id+'/preview');
+  }catch{setPublishError(es?'Comprueba el estado, los campos y los derechos antes de volver a intentar.':'Check publication status, required fields and media rights before retrying.');}
+  finally{publishingLock.current=false;setBusyPublishing(false);}
+ }
   return (
     <div
       className="
@@ -712,11 +734,11 @@ export function StoryEditor({
         assignmentHref={assignmentHref}
         pollPlacementHref={pollPlacementHref}
         translationHref={translationHref}
-        reviewEnabled={reviewReady}
+        reviewEnabled={reviewReady||ownerPublicationMode}
         publicationBlocked={!editorialPublicationReady(editor.body)||hasEditorialBlocks(editor.body)||hasEditorialRelationships(editor.body)}
         ownerPublicationMode={ownerPublicationMode}
         reviewedPublication={reviewedPublication}
-        onOpenReview={()=>{if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
+        onOpenReview={()=>{if(ownerPublicationMode){setPublishError('');setPublishOpen(true);}else if(reviewHref)void (async()=>{if(await autosave.flushSave())router.push(reviewHref);})();}}
         dict={dict}
         locale={locale}
         status={
@@ -746,8 +768,7 @@ export function StoryEditor({
             .handleBackToStories();
         }}
         onPreview={() => {
-          void workflow
-            .handlePreview();
+          if(captionOnly)setVideoPreview(true);else void workflow.handlePreview();
         }}
         onSave={() => {
           void autosave
@@ -783,11 +804,38 @@ export function StoryEditor({
       {/* ERROR BANNER */}
       {/* =================================================== */}
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<Dialog.Root open={videoPreview} onOpenChange={setVideoPreview}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[98] bg-black/60"/><Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-[99] m-auto h-fit max-h-[95dvh] w-[94vw] max-w-5xl overflow-auto rounded-xl bg-white p-5"><Dialog.Close className="float-right">{dict.nav.close}</Dialog.Close><Dialog.Title className="font-headline text-2xl font-bold">{editor.headline}</Dialog.Title><DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/></Dialog.Content></Dialog.Portal></Dialog.Root>
+<Dialog.Root open={publishOpen} onOpenChange={v=>{if(!busyPublishing)setPublishOpen(v)}}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[90] bg-deep/50"/><Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[91] max-h-[90dvh] w-[94vw] max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-auto rounded-xl bg-white p-5">
+ <Dialog.Title className="font-bold">{es?'Publicar':'Publish'} · {editor.headline}</Dialog.Title>
+       {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls selectionKey={JSON.stringify(recordingRefs(editor.body))} onPrepared={()=>void publishSaved()} key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving||busyPublishing} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
+ {publishError&&<p role="alert">{publishError}</p>}
+ <div className="flex flex-wrap items-center gap-4 text-sm">
+ {!recording&&<button type="button" className="rounded-lg bg-deep px-4 py-2 text-white" disabled={busyPublishing||autosave.isSaving} onClick={async()=>{if(await autosave.flushSave())await publishSaved();else setPublishError(es?'No se pudo guardar':'Save failed')}}>{es?'Confirmar':'Confirm'}</button>}
+ <button type="button" disabled={busyPublishing} onClick={()=>{if(captionOnly)setVideoPreview(true);else void workflow.handlePreview()}}>{es?'Vista previa':'Preview'}</button>
+ <Dialog.Close disabled={busyPublishing}>{es?'Cancelar':'Dismiss'}</Dialog.Close></div></Dialog.Content></Dialog.Portal></Dialog.Root>
+ 
       {error && (
         <div
           role="alert"
           className="
-            border-b
+            fixed bottom-5 left-5 z-50 max-w-md rounded-lg border
             border-breaking/30
             bg-breaking/5
             px-4
@@ -799,8 +847,6 @@ export function StoryEditor({
           {error}
         </div>
       )}
-
-      {unifiedEditorial&&ownerPublicationMode&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format)&&<UnifiedRecordingControls selectionKey={JSON.stringify(recordingRefs(editor.body))} onPrepared={reviewReady&&reviewHref?()=>router.push(reviewHref):undefined} key={story.id} storyId={story.id} userId={user.id} locale={locale} published={isPublishedStory} publicationReviewEnabled={unifiedRecordingPublication} revisionEnabled={unifiedRecordingRevision&&editorialSpec(editor.body).format===editorialSpec(story.body).format} episode={editorialSpec(editor.body).treatment==='episode'} disabled={autosave.isSaving} save={()=>autosave.saveNow()} liveBody={story.body} onRestoreSelections={body=>editor.setBody(prev=>applyRecordingSelections(prev,body))}/>}
       {/* =================================================== */}
       {/* MAIN EDITOR */}
       {/* =================================================== */}
@@ -814,6 +860,7 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          settingsSlot={mobileSettingsOpen?mobileSlot:desktopSlot}
           storyId={story.id}
           unifiedEditorial={unifiedEditorial}
           structuredPublication={unifiedStructuredPublication}
@@ -867,11 +914,11 @@ export function StoryEditor({
 
         <aside aria-label={locale==='es'?'Ajustes del artículo':'Article settings'} className={'hidden min-h-0 shrink-0 flex-col border-l border-border bg-surface-muted lg:flex '+(desktopSettingsOpen?'w-80 xl:w-[22rem]':'w-11')}>
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-white p-2">
-            {desktopSettingsOpen&&<span className="min-w-0 truncate px-1 text-xs font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</span>}
+            {desktopSettingsOpen&&<span className="min-w-0 truncate px-1 text-xs font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</span>}{desktopSettingsOpen&&<button type="button" className="text-xs font-semibold text-primary" onClick={()=>{setStep(0);setMobileSettingsOpen(true)}}>{es?'Ampliar':'Expand'}</button>}
             <button type="button" aria-label={desktopSettingsOpen?(locale==='es'?'Ocultar ajustes del artículo':'Hide article settings'):(locale==='es'?'Mostrar ajustes del artículo':'Show article settings')} aria-expanded={desktopSettingsOpen} aria-controls="story-desktop-settings" onClick={()=>setDesktopSettingsOpen(v=>!v)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{desktopSettingsOpen?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</button>
           </div>
           <div id="story-desktop-settings" className={desktopSettingsOpen?'min-h-0 flex-1 overflow-y-auto overscroll-contain':'hidden'}>
-            <StorySettingsPanel {...settingsProps}/>
+<div ref={setDesktopSlot}/><StorySettingsPanel {...settingsProps} compactVideo={captionOnly}/>
           </div>
         </aside>
       </div>
@@ -924,13 +971,13 @@ export function StoryEditor({
 
       <Dialog.Root open={mobileSettingsOpen} onOpenChange={setMobileSettingsOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[70] bg-deep/50 lg:hidden"/>
-          <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();document.getElementById('story-mobile-settings-trigger')?.focus();}} className="fixed inset-y-0 right-0 z-[71] flex w-[90%] max-w-md flex-col overflow-hidden border-l border-border bg-surface-muted shadow-xl focus:outline-none lg:hidden">
+          <Dialog.Overlay className="fixed inset-0 z-[70] bg-deep/50 "/>
+          <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();document.getElementById('story-mobile-settings-trigger')?.focus();}} className="fixed inset-y-0 right-0 z-[71] flex w-full flex-col overflow-hidden border-l border-border bg-surface-muted shadow-xl focus:outline-none ">
             <header className="flex shrink-0 items-center justify-between border-b border-border bg-white px-4 py-3">
               <Dialog.Title className="text-sm font-semibold text-deep">{locale==='es'?'Ajustes del artículo':'Article settings'}</Dialog.Title>
               <Dialog.Close asChild><button type="button" aria-label={dict.nav.close} className="rounded-md p-2 hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"><X size={18}/></button></Dialog.Close>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><StorySettingsPanel {...settingsProps}/></div>
+<div className="grid min-h-0 flex-1 grid-rows-[35%_1fr] lg:grid-cols-[1fr_26rem] lg:grid-rows-1"><article className="overflow-auto bg-white p-5 lg:p-12"><h1 className="break-words font-headline text-3xl font-bold">{editor.headline}</h1>{captionOnly?<DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/>:<p className="mt-4 whitespace-pre-wrap break-words">{editor.summary}</p>}{!captionOnly&&<p>{editor.subheadline}</p>}</article><div className="flex min-h-0 flex-col"><nav className="flex gap-3 p-3">{(es?['Formato','Ajustes']:['Format','Settings']).map((name,i)=><button key={name} type="button" aria-pressed={step===i} className="rounded-lg px-3 py-2 aria-pressed:bg-deep aria-pressed:text-white" onClick={()=>setStep(i)}>{i+1}. {name}</button>)}</nav><div className="min-h-0 flex-1 overflow-auto"><div hidden={step!==0} ref={setMobileSlot}/>{step===1&&<StorySettingsPanel {...settingsProps} compactVideo={captionOnly}/>}</div></div></div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
