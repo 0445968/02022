@@ -16,7 +16,7 @@ export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=fal
  const url='/api/newsroom/stories/'+state.storyId+'/review';
  const preview='/newsroom/stories/'+state.storyId+'/preview?'+(state.kind==='revision'?'revision=1&':'')+'reviewFingerprint='+state.fingerprint;
  const label=(d:string|null)=>d==='approved'?(es?'Aprobado':'Approved'):d==='changes_requested'?(es?'Cambios solicitados':'Changes requested'):d==='rejected'?(es?'Rechazado':'Rejected'):(es?'Pendiente':'Pending');
- const headline=state.current?(state.decision?label(state.decision):(es?'Solicitud pendiente':'Review pending')):state.status==='in_review'?(es?'Sin solicitud vigente':'No current request'):state.status==='draft'?(es?'Borrador':'Draft'):state.status;
+ const headline=ownerMode?(es?'Versión guardada':'Saved version'):state.current?(state.decision?label(state.decision):(es?'Solicitud pendiente':'Review pending')):state.status==='in_review'?(es?'Sin solicitud vigente':'No current request'):state.status==='draft'?(es?'Borrador':'Draft'):state.status;
  const valid=note.trim().length>=12&&note.trim().length<=1000&&!/[\u0000-\u001f\u007f]/.test(note);
  function reset(){setNote('');setConfirmed(false);setOpened(false);setAction('approve');}
  async function refresh(){
@@ -47,7 +47,7 @@ export function StoryReviewPanel({initial,locale,backHref,canEdit,canPublish=fal
  }
  async function selfPublish(){
   if(inFlight.current||busy||blocked||!canSelfPublish||!bypass||(!ownerMode&&!opened)||schedule||state.status!=='draft'||bypassReason.trim().length<12)return;
-  if(!window.confirm(es?'¿Publicar esta versión guardada sin revisión independiente?':'Publish this saved version without independent review?'))return;
+  if(!window.confirm(ownerMode?(es?'¿Publicar esta versión?':'Publish this version?'):(es?'¿Publicar esta versión guardada sin revisión independiente?':'Publish this saved version without independent review?')))return;
   inFlight.current=true;setBusy(true);setError('');
   try{const requestId=crypto.randomUUID(),res=await fetch('/api/newsroom/stories/'+state.storyId+'/publish-own',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:state.kind,requestId,fingerprint:state.fingerprint,reason:bypassReason})});
    if(!res.ok){setBlocked(true);setError(es?'No se pudo confirmar la publicación. Actualice y compruebe la copia y los derechos.':'Publication unavailable. Refresh and verify the saved copy and media rights.');return;}
