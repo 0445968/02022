@@ -77,12 +77,12 @@ export async function runModernOwnerAcceptance({sql,apply,quote,uuid,users,passw
  check('owner exception restored without deleting staff audit',(await owner.rpc('staff_pcr_can_publish',{p_story:fresh,p_kind:'draft'})).data===true);
  const planned=await draft();
  const {p_reason,...scheduleArgs}=await command(planned);
- const task={...scheduleArgs,p_action:'schedule',p_due:new Date(Date.now()+600000).toISOString()};
- check('non-owner scheduling denied',!!(await reader.rpc('staff_owner_queue',task)).error);
- const queued=await owner.rpc('staff_owner_queue',task);
- check('confirmed owner schedule stored',queued.data?.request===task.p_request);
- check('owner schedule cancelled',(await owner.rpc('staff_owner_queue',{...task,p_action:'cancel'})).data?.cancelled===true);
- check('owner reschedules',(await owner.rpc('staff_owner_queue',{...task,p_request:randomUUID()})).data?.due);
+ const ownerScheduleTask={...scheduleArgs,p_action:'schedule',p_due:new Date(Date.now()+600000).toISOString()};
+ check('non-owner scheduling denied',!!(await reader.rpc('staff_owner_queue',ownerScheduleTask)).error);
+ const queued=await owner.rpc('staff_owner_queue',ownerScheduleTask);
+ check('confirmed owner schedule stored',queued.data?.request===ownerScheduleTask.p_request);
+ check('owner schedule cancelled',(await owner.rpc('staff_owner_queue',{...ownerScheduleTask,p_action:'cancel'})).data?.cancelled===true);
+ check('owner reschedules',(await owner.rpc('staff_owner_queue',{...ownerScheduleTask,p_request:randomUUID()})).data?.due!=null);
  sql('run due owner queue',['-c'] .concat("update newsroom_private.owner_queue set due=now()-interval '1 minute';select newsroom_private.run_owner_queue()"));
  check('scheduled publication persisted',sql('scheduled status',['-Atc',"select status from public.stories where id="+uuid(planned)]).trim()==='published');
  const result=await owner.rpc('staff_pcr_publish_story',args);
