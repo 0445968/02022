@@ -134,7 +134,7 @@ export function StoryEditorContent({
       {/* STORY DETAILS TOOLBAR */}
       {/* =================================================== */}
 
-{captionOnly?<div className="mx-auto max-w-3xl p-5"><input aria-label={es?'Título':'Headline'} className="w-full font-headline text-2xl font-bold" value={headline} onChange={e=>setHeadline(e.target.value)}/></div>:<>
+{captionOnly?<div className="mx-auto max-w-3xl p-5"><input aria-label={es?'Título':'Headline'} className="w-full font-headline text-2xl font-bold" value={headline} onChange={e=>setHeadline(e.target.value)}/></div>:<><StoryDetailsToolbar
         dict={dict}
         language={language}
         headline={headline}
