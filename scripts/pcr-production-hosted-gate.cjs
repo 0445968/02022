@@ -4,6 +4,8 @@ const flags=Object.freeze({
   "DEV_AUTH_BYPASS": "false",
   "CT_OWNER_LAUNCH_MODE": "false",
   "CT_STAFF_ACCESS_V2_ENABLED": "true",
+  "CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED": "true",
+  "CT_PRIVATE_MEDIA_BUCKET": "media-origin",
   "CT_MEDIA_PRIVATE_DRAFTS_ENABLED": "true",
   "CT_STAFF_ONBOARDING_ENABLED": "true",
   "CT_READER_ACCOUNT_ENABLED": "true",
@@ -51,8 +53,10 @@ async function verifyHostedKeys(env,createClient){
  try{
   const anon=createClient(expectedOrigin,env.NEXT_PUBLIC_SUPABASE_ANON_KEY,options);
   const service=createClient(expectedOrigin,env.SUPABASE_SERVICE_ROLE_KEY,options);
-  const publicResult=await anon.from('stories').select('id').eq('status','published').limit(1);
-  if(publicResult.error||!Array.isArray(publicResult.data)||publicResult.data.length!==1)throw Error('public');
+  const publicResult=await anon.from('stories').select('id',{count:'exact'}).eq('status','published').limit(1);
+  if(publicResult.error||!Array.isArray(publicResult.data)||publicResult.data.length>1)throw Error('public');
+  // A new site has zero published stories. Require a successful counted anonymous read.
+  if(!Number.isInteger(publicResult.count)||publicResult.count<0||publicResult.data.length!==Math.min(1,publicResult.count))throw Error('public count');
   const adminResult=await service.auth.admin.listUsers({page:1,perPage:1});
   if(adminResult.error||!Array.isArray(adminResult.data?.users)||adminResult.data.users.length!==1)throw Error('admin');
  }catch{throw Error('PCR modern hosted gate: production read-only public and privileged Auth checks failed.');}
