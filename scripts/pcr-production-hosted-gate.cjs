@@ -47,7 +47,9 @@ function assertHostedRelease(env){
  const recording='CT_UNIFIED_RECORDING_PUBLICATION_ENABLED';
  const revision='CT_UNIFIED_RECORDING_REVISION_ENABLED';
  const structured='CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED';
- const allowed=new Set([draft,approval,recording,revision,structured]);
+ const directories=['CT_UNIFIED_VIDEO_DIRECTORY_ENABLED','CT_UNIFIED_PODCAST_DIRECTORY_ENABLED'];
+ if(directories.some(k=>env[k]==='true')&&env[recording]!=='true')throw Error('Public directories require recording publication.');
+ const allowed=new Set([draft,approval,recording,revision,structured,...directories]);
  if(env[approval]==='true'&&(env[draft]!=='true'||(env[recording]!=='true'&&env[structured]!=='true')))throw Error('Unified owner release requires drafts and a publication mode.');
  if([recording,revision,structured].some(k=>env[k]==='true')&&env[approval]!=='true')throw Error('Unified publication approval missing.');
  if(env[revision]==='true'&&env[recording]!=='true')throw Error('Recording revisions require recording publication.');

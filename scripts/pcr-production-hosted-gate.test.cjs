@@ -16,3 +16,8 @@ const release={...env,CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED:'true',CT_UNIFIED_OWNE
 assert.equal(assertHostedRelease(release),true);
 assert.throws(()=>assertHostedRelease({...release,CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED:'false'}));
 assert.throws(()=>assertHostedRelease({...release,CT_UNIFIED_RECORDING_PUBLICATION_ENABLED:'false',CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED:'true',CT_UNIFIED_RECORDING_REVISION_ENABLED:'true'}));
+
+for(const key of ['CT_UNIFIED_VIDEO_DIRECTORY_ENABLED','CT_UNIFIED_PODCAST_DIRECTORY_ENABLED']){
+ assert.throws(()=>assertHostedRelease({...env,[key]:'true'}));
+ assert.equal(assertHostedRelease({...release,[key]:'true'}),true);
+}

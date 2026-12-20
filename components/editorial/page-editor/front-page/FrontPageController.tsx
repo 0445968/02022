@@ -365,6 +365,7 @@ export const FrontPageController =
       const [previewOpen,setPreviewOpen]=useState(false);
       const [arrangement,setArrangement]=useState<HomeArrangement|null>(versioned?.arrangement??null);
       const [publishedArrangement,setPublishedArrangement]=useState<HomeArrangement|null>(versioned?.publishedArrangement??null);
+      const layoutCheck=useRef<string|null>(null);
       const arrangementRef=useRef<HomeArrangement|null>(versioned?.arrangement??null);
       const mutationLock=useRef(false);
       const setMutationLocked=useCallback((locked:boolean)=>{mutationLock.current=locked;},[]);
@@ -381,6 +382,7 @@ export const FrontPageController =
        try{
         const response=await fetch('/api/front-page/history',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},body:JSON.stringify({action,expectedRevision,selections:copy,restoreRevision,...(visibilityRef.current&&(action==='save'||action==='publish')?{visibility:visibilityRef.current,...(arrangementRef.current?{arrangement:arrangementRef.current}:{})}:{})})});
         if(!response.ok){const failure=await response.json().catch(()=>null);throw Error(`${failure?.error??'Layout save failed'} (${response.status}). Reload before retrying.`);}
+        if(action==='publish')layoutCheck.current=response.headers.get('X-Homepage-Layout');
         const state=parseVersionedLayout(await response.json());
         if(state.revision!==expectedRevision+1)throw Error('Unexpected layout revision.');
         versionRef.current=state.revision;window.dispatchEvent(new Event('ct-review-layout-saved'));setLastSavedAt(state.updatedAt);if(state.visibility&&(action==='revert'||action==='restore'||action==='publish')){visibilityRef.current=state.visibility;setVisibility(state.visibility);}if(state.publishedVisibility&&action==='publish')setPublishedVisibility(state.publishedVisibility);if(state.arrangement&&action!=='save'){arrangementRef.current=state.arrangement;setArrangement(state.arrangement);}if(state.publishedArrangement&&action==='publish')setPublishedArrangement(state.publishedArrangement);return state;
@@ -995,7 +997,11 @@ export const FrontPageController =
 
 
               await autosaveTail.current.catch(()=>undefined);
-              if(versionRef.current!==null){const state=await versionCommand('publish',selections,null);setPublishedSelections(state.published);setSaveStatus('saved');setSuccessMessage(locale==='es'?'Portada publicada.':'Front Page published.');router.refresh();return;}
+              if(versionRef.current!==null){const state=await versionCommand('publish',selections,null);setPublishedSelections(state.published);setSaveStatus('saved');if(layoutCheck.current==='unconfirmed'){
+                setSuccessMessage(null);
+                setError(locale==='es'?'Se guardó la publicación, pero no se pudo confirmar el diseño público. Revisa ambas portadas antes de volver a publicar.':'Publication saved. The public layout could not be confirmed. Check both editions before publishing again.');
+              }else setSuccessMessage(layoutCheck.current==='verified'?(locale==='es'?'Orden y visibilidad confirmados en la portada pública.':'Public section order and visibility verified.'):(locale==='es'?'Portada publicada.':'Front Page published.'));
+              router.refresh();return;}
               await saveDraft(selections);
 
               const response =
@@ -1229,6 +1235,10 @@ export const FrontPageController =
             />
 
             {visibility&&arrangement&&<div className="flex justify-end border-b px-4 py-2"><button id="draft-homepage-preview-trigger" type="button" disabled={busy} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50" onClick={()=>setPreviewOpen(true)}>{locale==='es'?'Vista previa del borrador':'Preview draft homepage'}</button></div>}
+            <nav aria-label={locale==='es'?'Portadas públicas':'Live homepages'} className="mx-4 flex gap-4 py-2 text-sm font-medium text-primary sm:mx-6">
+              <a href="/en" target="_blank" rel="noopener noreferrer">{locale==='es'?'Ver en inglés':'View English homepage'} ↗</a>
+              <a href="/es" target="_blank" rel="noopener noreferrer">{locale==='es'?'Ver en español':'View Spanish homepage'} ↗</a>
+            </nav>
             {successMessage && (
               <div role="status" aria-live="polite"
                 className="

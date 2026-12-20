@@ -23,6 +23,8 @@ import type {
   Locale,
 } from '@/types';
 
+export const dynamic='force-dynamic';
+
 interface PageProps {
   params: Promise<{
     locale: string;

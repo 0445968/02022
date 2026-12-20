@@ -1,3 +1,4 @@
+import {publicRecordingDirectoryEnabled} from './public-recording-directory.ts';
 import {originalId} from './multimedia-originals.ts';
 import {parsePublicStoryVideo} from './story-video-release.ts';
 export type UnifiedVideo={storyId:string;releaseId:string;slug:string;title:string;description:string;language:'en'|'es';publishedAt:string;coverPath:string;hasCaptions:boolean};
@@ -16,4 +17,4 @@ export function parseUnifiedVideos(raw:unknown,format:'video'|'short'='video'):U
 }
 export function selectedVideo<T extends UnifiedVideo>(items:readonly T[],id:string|null){return items.find(v=>v.storyId===id)??items[0]??null;}
 export function videoArticlePath(video:UnifiedVideo,locale:'en'|'es'){return '/'+locale+'/article/'+encodeURIComponent(video.slug);}
-export function unifiedVideoDirectoryEnabled(env:Record<string,string|undefined>=process.env){return env.CT_UNIFIED_VIDEO_DIRECTORY_ENABLED==='true'&&env.VERCEL_ENV!=='production'&&env.VERCEL_TARGET_ENV!=='production'&&env.PCR_MODERN_PRODUCTION_APPROVED!=='true';}
+export function unifiedVideoDirectoryEnabled(env:Record<string,string|undefined>=process.env){return publicRecordingDirectoryEnabled('VIDEO',env);}
