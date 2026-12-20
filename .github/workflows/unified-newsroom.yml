@@ -35,3 +35,5 @@ jobs:
         with:
           node-version: '22.16.0'
       - run: node --experimental-strip-types --test tests/unified-editorial-*.test.mjs tests/ct18-article-layout-audio.test.mjs tests/ct16-story-translation-contract.test.mjs tests/public-media-delivery.test.mjs tests/clean-slate-launch.test.mjs
+      - run: npm ci --ignore-scripts --strict-peer-deps
+      - run: npm run typecheck

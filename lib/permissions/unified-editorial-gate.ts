@@ -2,10 +2,15 @@ import {hasEditorialRelationships,validEditorialRelationships} from './editorial
 import {hasEditorialBlocks,validEditorialBlocks,structuredContentReady,needsStructuredPublication} from './editorial-blocks.ts';
 import {editorialMedia,hasEditorialMedia,isMediaFormat,validEditorialMedia} from './editorial-media.ts';
 import {hasEditorialSpec,validEditorialBody,editorialPublicationReady,editorialSpec} from './editorial-formats.ts';
-/** Development/rehearsal only. The production release gate rejects this flag.
- * The staged SQL publication guard must be installed before enabling in review. */
+/** Production draft access requires the approved owner release and private media. */
 export function unifiedEditorialDraftsEnabled(env:Record<string,string|undefined>=process.env):boolean{
- return env.CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED==='true'&&env.CT_STORY_TYPES_ENABLED==='true'&&env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&env.VERCEL_ENV!=='production'&&env.VERCEL_TARGET_ENV!=='production'&&env.PCR_MODERN_PRODUCTION_APPROVED!=='true';
+ return env.CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED==='true'&&env.CT_STORY_TYPES_ENABLED==='true'&&env.CT_STAFF_ACCESS_V2_ENABLED==='true'&&(
+  (env.VERCEL_ENV!=='production'&&env.VERCEL_TARGET_ENV!=='production'&&env.PCR_MODERN_PRODUCTION_APPROVED!=='true')||
+  (env.VERCEL_ENV==='production'&&(!env.VERCEL_TARGET_ENV||env.VERCEL_TARGET_ENV==='production')&&
+   env.PCR_MODERN_PRODUCTION_APPROVED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&
+   env.CT_PRIVATE_PUBLIC_MEDIA_DELIVERY_ENABLED==='true'&&env.CT_PRIVATE_MEDIA_BUCKET==='media-origin'&&
+   env.CT_MEDIA_PRIVATE_DRAFTS_ENABLED==='true'&&env.DEV_AUTH_BYPASS==='false'&&env.CT_OWNER_LAUNCH_MODE==='false')
+ );
 }
 export function editorialWriteProblem(body:unknown,status?:string,enabled=unifiedEditorialDraftsEnabled()):string|null{
  if(!validEditorialBody(body)||!validEditorialMedia(body)||!validEditorialBlocks(body)||!validEditorialRelationships(body))return 'Invalid editorial format.';
@@ -17,7 +22,7 @@ export function editorialWriteProblem(body:unknown,status?:string,enabled=unifie
 /** Separate server flag for isolated initial-publication acceptance. Never on
  * a production deployment, even when the editor flag is enabled. */
 export function unifiedRecordingPublicationEnabled(env:Record<string,string|undefined>=process.env):boolean{
- return unifiedEditorialDraftsEnabled(env)&&env.CT_UNIFIED_RECORDING_PUBLICATION_ENABLED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
+ return env.VERCEL_ENV!=='production'&&unifiedEditorialDraftsEnabled(env)&&env.CT_UNIFIED_RECORDING_PUBLICATION_ENABLED==='true'&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true';
 }
 /** UI entry to the existing owner review page only. This is not authorization. */
 export function canOpenInitialRecordingReview(body:unknown,enabled:boolean,ownerMode:boolean,status:string,structuredEnabled=false):boolean{
@@ -34,7 +39,7 @@ export function canOpenRecordingRevisionReview(body:unknown,liveBody:unknown,ena
 }
 
 export function unifiedStructuredPublicationEnabled(env:Record<string,string|undefined>=process.env):boolean{
- return unifiedEditorialDraftsEnabled(env)&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&env.CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED==='true';
+ return env.VERCEL_ENV!=='production'&&unifiedEditorialDraftsEnabled(env)&&env.CT_PCR_OWNER_EDITORIAL_PUBLICATION_ENABLED==='true'&&env.CT_UNIFIED_STRUCTURED_PUBLICATION_ENABLED==='true';
 }
 export function canOpenStructuredReview(body:unknown,liveBody:unknown,enabled:boolean,ownerMode:boolean,status:string):boolean{
  return enabled&&ownerMode&&(status==='draft'||status==='published')&&validEditorialBody(body)&&validEditorialBody(liveBody)

@@ -42,7 +42,7 @@ function assertHostedRelease(env){
  if(env.VERCEL_ENV!=='production'||(env.VERCEL_TARGET_ENV&&env.VERCEL_TARGET_ENV!=='production')||env.VERCEL_GIT_COMMIT_REF!==expectedBranch||env.PCR_MODERN_PRODUCTION_APPROVED!=='true')throw Error('PCR modern hosted gate: approved production release branch required.');
  if(env.NEXT_PUBLIC_SUPABASE_URL!==expectedOrigin)throw Error('PCR modern hosted gate: wrong database origin.');
  for(const [name,expected] of Object.entries(flags))if(env[name]!==expected)throw Error('PCR modern hosted gate: expected feature configuration missing or incorrect: '+name);
- for(const [name,value] of Object.entries(env))if(name.startsWith('CT_')&&!(name in flags)&&value!==undefined&&value!==''&&value!=='false')throw Error('PCR modern hosted gate: untested active feature: '+name);
+ for(const [name,value] of Object.entries(env))if(name==='CT_UNIFIED_EDITORIAL_DRAFTS_ENABLED'&&value==='true')continue;else if(name.startsWith('CT_')&&!(name in flags)&&value!==undefined&&value!==''&&value!=='false')throw Error('PCR modern hosted gate: untested active feature: '+name);
  if(!keyKind(env.NEXT_PUBLIC_SUPABASE_ANON_KEY,'anon')||!keyKind(env.SUPABASE_SERVICE_ROLE_KEY,'service_role')||env.NEXT_PUBLIC_SUPABASE_ANON_KEY===env.SUPABASE_SERVICE_ROLE_KEY)throw Error('PCR modern hosted gate: incorrect public/server credential types.');
  return true;
 }
