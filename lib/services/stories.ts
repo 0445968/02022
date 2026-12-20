@@ -1,3 +1,4 @@
+import {withEditorialMedia as attachRecording} from '@/lib/permissions/editorial-media';
 import {projectedStoryImage} from '@/lib/permissions/public-media-delivery';
 function storyImage<T extends {id:unknown;url:unknown}>(row:T|null){
  return projectedStoryImage(row,process.env.NEXT_PUBLIC_SUPABASE_URL??'',
@@ -1933,6 +1934,7 @@ export async function getRelatedStories(
 import {isArticleLayout,withArticleLayout,type ArticleLayout} from '@/lib/permissions/article-layout';
 
 export interface CreateStoryInput {
+  primaryOriginalId?:string;
   articleLayout?:ArticleLayout;
   editorialSpec?:EditorialSpec;
   storyType?:StoryType;
@@ -1960,7 +1962,8 @@ export async function createStory(
   if(input.articleLayout!==undefined&&!isArticleLayout(input.articleLayout))return null;
   if(input.editorialSpec!==undefined&&(!unifiedEditorialDraftsEnabled()||!isEditorialSpec(input.editorialSpec)))return null;
   const initialBody=withArticleLayout({type:'doc',content:[{type:'paragraph'}]},input.articleLayout??'standard');
-  const draftBody=input.editorialSpec?withEditorialSpec(initialBody,input.editorialSpec):initialBody;
+  let draftBody=input.editorialSpec?withEditorialSpec(initialBody,input.editorialSpec):initialBody;
+  if(input.primaryOriginalId)draftBody=attachRecording(draftBody,{primary:input.primaryOriginalId});
   const headline =
     input.headline?.trim() ??
     '';

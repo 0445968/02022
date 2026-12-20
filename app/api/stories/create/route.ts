@@ -1,3 +1,8 @@
+import {createClient} from '@/lib/db/supabase-server';
+import {getOriginal} from '@/lib/services/multimedia-library';
+import {originalId} from '@/lib/permissions/multimedia-originals';
+import {acceptsRecording} from '@/lib/permissions/story-recording-start';
+import type {SupabaseClient} from '@supabase/supabase-js';
 import {isEditorialSpec} from '@/lib/permissions/editorial-formats';
 import {unifiedEditorialDraftsEnabled} from '@/lib/permissions/unified-editorial-gate';
 import {isArticleLayout} from '@/lib/permissions/article-layout';
@@ -14,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
   }
 
-  let body: { headline?: string; language?: 'en' | 'es'; authorId?: string; storyType?:unknown; articleLayout?:unknown; editorialSpec?:unknown };
+  let body: { primaryOriginalId?:unknown; headline?: string; language?: 'en' | 'es'; authorId?: string; storyType?:unknown; articleLayout?:unknown; editorialSpec?:unknown };
   try {
     body = await request.json();
   } catch {
@@ -32,7 +37,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Assignment permission required' }, { status: 403 });
   }
 
+  let primaryOriginalId:string|undefined;
+  if(body.primaryOriginalId!==undefined){
+    if(!originalId(body.primaryOriginalId)||!isEditorialSpec(body.editorialSpec))return NextResponse.json({error:'Invalid recording selection'},{status:422});
+    const original=await getOriginal(createClient() as unknown as SupabaseClient,body.primaryOriginalId).catch(()=>null);
+    if(!original||original.owner_id!==user.id||!acceptsRecording(body.editorialSpec.format,original.mime))
+      return NextResponse.json({error:'Recording unavailable or incompatible with this format'},{status:422});
+    primaryOriginalId=original.id;
+  }
   const result = await createStory({
+    primaryOriginalId,
     headline: body.headline,
     language: body.language,
     storyType:isStoryType(body.storyType)?body.storyType:undefined,
