@@ -709,7 +709,8 @@ export function StoryEditor({
    const kind=isPublishedStory?'revision':'draft',url='/api/newsroom/stories/'+story.id+'/publish-own';
    const check=await fetch(url+'?kind='+kind,{cache:'no-store'});
    if(!check.ok)throw Error();
-   const {fingerprint}=await check.json(),requestId=crypto.randomUUID();
+   const {fingerprint,headline}=await check.json(),requestId=crypto.randomUUID();
+   if(typeof headline!=='string'||headline.trim()!==editor.headline.trim())throw Error();
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,fingerprint,requestId,reason:'Owner confirmed publication in the story editor'})});
    const result=await response.json();
    if(!response.ok||result.requestId!==requestId||result.storyId!==story.id||result.status!=='published')throw Error();

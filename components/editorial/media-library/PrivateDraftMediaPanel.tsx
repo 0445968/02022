@@ -15,7 +15,7 @@ const choices=[['owned','Owned'],['staff_created','Staff-created'],['licensed','
 const field='w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground';
 const button='inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground disabled:opacity-50';
 
-export function PrivateDraftMediaPanel({canReview,locale='en',onBusyChange,onChanged}:{canReview:boolean;locale?:Locale;onBusyChange?:(busy:boolean)=>void;onChanged?:()=>void}){
+export function PrivateDraftMediaPanel({canReview:allowReview,locale='en',onBusyChange,onChanged}:{canReview:boolean;locale?:Locale;onBusyChange?:(busy:boolean)=>void;onChanged?:()=>void}){
   const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
   const [filter,setFilter]=useState<'all'|'review'|'published'|'rejected'>('all');
   const [query,setQuery]=useState('');
@@ -36,14 +36,16 @@ export function PrivateDraftMediaPanel({canReview,locale='en',onBusyChange,onCha
   const [altText,setAltText]=useState('');
   const [title,setTitle]=useState('');
   const [confirmRights,setConfirmRights]=useState(false);
+  const [reviewGranted,setReviewGranted]=useState(false);
+  const canReview=allowReview&&reviewGranted;
   const [reason,setReason]=useState('');
 
   const refresh=useCallback(async(signal?:AbortSignal)=>{
     const response=await fetch('/api/media/drafts',{cache:'no-store',signal});
-    const data=await response.json() as {drafts?:Draft[];quota?:PrivateUploadQuota|null;error?:string};
+    const data=await response.json() as {canReview?:boolean;drafts?:Draft[];quota?:PrivateUploadQuota|null;error?:string};
     if(!response.ok)throw new Error(data.error??'Unable to list drafts');
     if(signal?.aborted)return;
-    setDrafts(data.drafts??[]);setQuota(data.quota??null);
+    setReviewGranted(data.canReview===true);setDrafts(data.drafts??[]);setQuota(data.quota??null);
   },[]);
   useEffect(()=>{
     const controller=new AbortController();

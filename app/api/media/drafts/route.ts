@@ -129,7 +129,7 @@ export async function GET() {
     try{quota=parsePrivateUploadQuota(raw);}catch{return NextResponse.json({error:'Private upload allowance unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
   }
   return NextResponse.json({
-    quota,
+    quota,canReview,
     drafts:(data??[]).map(item=>({
       id:item.id,fileName:item.file_name,mimeType:item.mime_type,
       fileSizeBytes:item.file_size_bytes,createdAt:item.created_at,

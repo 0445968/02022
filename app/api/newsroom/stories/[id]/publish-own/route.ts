@@ -18,6 +18,6 @@ export async function GET(request:Request,props:{params:Promise<{id:string}>}){
    if(!await canSelfPublish(id,kind))return reply({},403);
    const state=await readStoryReview(id,kind);
    if(state.status!=='draft'||state.kind!==kind)return reply({},409);
-   return reply({fingerprint:state.fingerprint});
+   return reply({fingerprint:state.fingerprint,headline:state.headline});
  }catch{return reply({},409);}
 }
