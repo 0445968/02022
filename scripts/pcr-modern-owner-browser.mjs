@@ -106,19 +106,18 @@ export async function runModernOwnerBrowser({env,apiOrigin,appOrigin,users,passw
    page.on('response',observe);
    try{
     await review.waitFor({state:'visible'});await review.click();
-    await page.waitForURL(u=>u.pathname==='/newsroom/stories/'+storyId+'/review'&&u.searchParams.get('kind')===kind,{timeout:20000});
+    await page.getByRole('dialog').getByRole('button',{name:'Confirm',exact:true}).waitFor({state:'visible',timeout:20000});
    }catch(error){console.error('REVIEW navigation diagnostic '+JSON.stringify({kind,archived,saveResponses,stillEditing:new URL(page.url()).pathname.endsWith('/edit'),visibleSaveErrors:await page.getByText('Invalid original publication date.',{exact:true}).count()}));throw error;}
    finally{page.off('response',observe);}
-   await page.getByRole('heading',{name:'Publication',exact:true}).waitFor({state:'visible'});
-   const popupPromise=page.waitForEvent('popup');
-   await page.getByRole('link',{name:'Preview this version',exact:true}).click();
-   const preview=await popupPromise;
-   await preview.waitForLoadState('domcontentloaded');
-   check('saved publication preview opens',new URL(preview.url()).pathname==='/newsroom/stories/'+storyId+'/preview');
-   await preview.close();
-   await page.getByLabel('Publication reason',{exact:true}).fill('Synthetic browser publication approval');
-   page.once('dialog',d=>void d.accept());
-   const [pub]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/stories/'+storyId+'/publish-own'&&r.request().method()==='POST'),page.getByRole('button',{name:'Publish',exact:true}).click()]);
+   const confirmation=page.getByRole('dialog');
+   check('owner confirmation without a written reason',await confirmation.getByLabel('Publication reason').count()===0);
+   check('optional preview and dismiss available',await confirmation.getByRole('button',{name:'Preview',exact:true}).isVisible()&&await confirmation.getByRole('button',{name:'Dismiss',exact:true}).isVisible());
+   const preview=await page.context().newPage();
+   try{
+    const response=await preview.goto(appOrigin+'/newsroom/stories/'+storyId+'/preview'+(kind==='revision'?'?revision=1':''),{waitUntil:'domcontentloaded'});
+    check('saved publication preview opens',response?.ok()&&new URL(preview.url()).pathname==='/newsroom/stories/'+storyId+'/preview');
+   }finally{await preview.close();}
+   const [pub]=await Promise.all([page.waitForResponse(r=>r.url()===appOrigin+'/api/newsroom/stories/'+storyId+'/publish-own'&&r.request().method()==='POST'),page.getByRole('dialog').getByRole('button',{name:'Confirm',exact:true}).click()]);
    check('actual browser owner '+kind+' publication API (HTTP '+pub.status()+')',pub.ok());
    check('browser publication committed in database',sql('browser publication persistence',['-Atc',"select (status='published' and access_level='public')::text from public.stories where id="+uuid(storyId)])==='true');
    };
