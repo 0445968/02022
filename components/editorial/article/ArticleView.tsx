@@ -1,6 +1,7 @@
 import {RecordingSeekProvider} from './RecordingSeekContext';
 import {EditorialBlocksView} from './EditorialBlocksView';
 import {StoryVideoPlayer} from './StoryVideoPlayer';
+import {UnifiedVideosBlock} from '../home/UnifiedVideosBlock';
 import {editorialSpec,validEditorialBody,bodyHasEditorialContent} from '@/lib/permissions/editorial-formats';
 import {ArticleOutline} from './ArticleOutline';
 import {articleOutline} from '@/lib/permissions/article-outline';
@@ -56,22 +57,23 @@ export function ArticleView({
   const spec=validEditorialBody(story.body)?editorialSpec(story.body):null;
   const video=!isPreview&&story.accessLevel==='public'&&(spec?.format==='video'||spec?.format==='short'||spec?.format==='audio');
   const compact=video&&(spec?.treatment==='watch'||spec?.treatment==='vertical'||spec?.treatment==='listen'||spec?.treatment==='episode');
+ const watch=video&&spec?.treatment==='watch';
   const content=(
-    <article className="bg-white" data-article-layout={layout}>
+    <article className="bg-white" data-article-layout={watch?'standard':layout}>
       {/* ======================================================
           ARTICLE HEADER + FEATURED IMAGE
       ====================================================== */}
-      <ArticleHeader
+{watch?<UnifiedVideosBlock locale={locale} limit={14} article={{id:story.id,headline:story.headline,caption:story.summary??''}}/>:      <ArticleHeader
         story={story}
         locale={locale}
         dict={dict}
         suppressFeaturedImage={video}
-      />
+      />}
 
       {/* ======================================================
           MAIN ARTICLE AREA
       ====================================================== */}
-      {video&&<div className={'container-wide py-6 '+(spec?.format==='short'?'max-w-xl':layout==='wide'?'max-w-[80rem]':'max-w-4xl')}><StoryVideoPlayer storyId={story.id} locale={locale} vertical={spec?.format==='short'}/></div>}
+      {video&&!watch&&<div className={'container-wide py-6 '+(spec?.format==='short'?'max-w-xl':layout==='wide'?'max-w-[80rem]':'max-w-4xl')}><StoryVideoPlayer storyId={story.id} locale={locale} vertical={spec?.format==='short'}/></div>}
       <div className="container-wide">
         <div
           className={'mx-auto grid items-start gap-8 py-8 lg:gap-8 lg:py-10 xl:gap-10 '+(outline.length?(layout==='wide'?'max-w-[80rem] lg:grid-cols-[52px_180px_minmax(0,60rem)] xl:grid-cols-[64px_200px_minmax(0,60rem)]':'max-w-[64rem] lg:grid-cols-[52px_180px_minmax(0,42rem)] xl:grid-cols-[64px_200px_minmax(0,42rem)]'):layout==='standard'?'max-w-[1180px] lg:grid-cols-[52px_minmax(0,42rem)_280px] xl:grid-cols-[64px_minmax(0,42rem)_320px]':layout==='focused'?'max-w-[50rem] lg:grid-cols-[52px_minmax(0,42rem)]':'max-w-[72rem] lg:grid-cols-[52px_minmax(0,60rem)]')}

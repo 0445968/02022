@@ -73,7 +73,7 @@ function getLocalDateValue(
 /* COMPONENT */
 /* ========================================================= */
 
-export function StorySettingsPanel({group,compactVideo=false,
+export function StorySettingsPanel({locationTools,group,compactVideo=false,
   storyType,setStoryType,
   dict,
   locale,
@@ -126,7 +126,7 @@ export function StorySettingsPanel({group,compactVideo=false,
   removeFeaturedImage,
   setMediaPickerOpen,
   handleRestoreVersion,
-}: StorySettingsPanelProps & {compactVideo?:boolean;group?:string}) {
+}: StorySettingsPanelProps & {compactVideo?:boolean;locationTools?:React.ReactNode;group?:string}) {
   const [
     hasOriginalPublication,
     setHasOriginalPublication,
@@ -973,7 +973,7 @@ export function StorySettingsPanel({group,compactVideo=false,
                 >
                   <input
                     type="checkbox"
-                    checked={selectedCategoryIds.includes(
+disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryCategoryId===category.id||selectedCategoryIds.includes(
                       category.id
                     )}
                     onChange={() =>
@@ -990,7 +990,7 @@ export function StorySettingsPanel({group,compactVideo=false,
                       ? category.nameEs
                       : category.nameEn}
                   </span>
-                </label>
+                {primaryCategoryId===category.id&&<span className="ml-auto text-xs text-muted-foreground">{locale==='es'?'Principal':'Primary category'}</span>}</label>
               )
             )}
           </div>
@@ -1181,11 +1181,12 @@ export function StorySettingsPanel({group,compactVideo=false,
       {/* ISLAND */}
       {/* =================================================== */}
 
-      <Section
+</>}{(!group||group==='location'||(!locationTools&&group==='classification'))&&<>      <Section
         title={
           dict.story.island
         }
       >
+<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={island!=='none'} onChange={e=>setIsland(e.target.checked?'archipelago':'none')}/>{locale==='es'?'Archipiélago':'Archipelago'}</label>
         <select
           value={island}
           onChange={(
@@ -1226,7 +1227,7 @@ export function StorySettingsPanel({group,compactVideo=false,
             )
           )}
         </select>
-      </Section>
+      </Section>{locationTools}
 
       {/* =================================================== */}
       {/* ACCESS */}

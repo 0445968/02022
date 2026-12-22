@@ -8,7 +8,7 @@ import {parseUnifiedVideos,selectedVideo,videoArticlePath,type UnifiedVideo} fro
 import {STORY_VIDEO_BUCKET} from '@/lib/permissions/story-video-release';
 import {StoryVideoPlayer} from '@/components/editorial/article/StoryVideoPlayer';
 type Item=UnifiedVideo&{cover:string|null};
-export function UnifiedVideosBlock({locale,limit=6,hideEmpty=false,playlist=[]}:{locale:'en'|'es';limit?:number;hideEmpty?:boolean;playlist?:string[]}){
+export function UnifiedVideosBlock({locale,limit=6,hideEmpty=false,playlist=[],article}:{locale:'en'|'es';limit?:number;hideEmpty?:boolean;playlist?:string[];article?:{id:string;headline:string;caption:string}}){
  const t=(en:string,es:string)=>locale==='es'?es:en;
  const [items,setItems]=useState<Item[]>([]),[selected,setSelected]=useState<string|null>(null),[state,setState]=useState<'loading'|'ready'|'error'>('loading');
  const pins=playlist.join(',');
@@ -20,6 +20,25 @@ export function UnifiedVideosBlock({locale,limit=6,hideEmpty=false,playlist=[]}:
  if(active){setItems(result);setState('ready');}}catch{if(active)setState('error');}})();
  return()=>{active=false;};},[limit,pins,locale]);
  const featured=selectedVideo(items,selected);
+ if(article){
+  const others=items.filter(v=>v.storyId!==article.id);
+  return <section className="bg-deep bg-[radial-gradient(ellipse_at_left,#143a78,transparent_75%)] text-white">
+   <div className="container-wide py-8 lg:py-12">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2.6fr)_minmax(18rem,1fr)]">
+     <div className="min-w-0 overflow-hidden rounded-lg"><StoryVideoPlayer storyId={article.id} locale={locale}/></div>
+     <aside className="min-w-0 space-y-4">
+      <h1 className="break-words font-headline text-2xl font-bold">{article.headline}</h1>
+      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-white/85">{article.caption}</p>
+      {!!others.length&&<><h2 className="border-t border-white/20 pt-4 font-bold">{t('Up next','A continuación')}</h2><div className="max-h-72 space-y-3 overflow-auto">
+       {others.slice(0,5).map(v=><Link key={v.storyId} href={videoArticlePath(v,locale)} className="flex items-center gap-3 rounded-lg hover:bg-white/10">
+       {v.cover&&<img alt="" className="aspect-video w-2/5 rounded-md object-cover" src={v.cover}/>}<span className="text-sm font-semibold">{v.title}</span></Link>)}
+      </div></>}
+     </aside>
+    </div>
+    {others.length>5&&<><h2 className="mb-4 mt-10 text-xl font-bold">{t('More videos','Más videos')}</h2><div className="grid grid-cols-2 gap-5 lg:grid-cols-4">{others.slice(5,13).map(v=><Link key={v.storyId} href={videoArticlePath(v,locale)} className="text-sm font-semibold">{v.cover&&<img src={v.cover} alt="" className="mb-2 aspect-video w-full rounded-lg object-cover"/>}{v.title}</Link>)}</div></>}
+   </div>
+  </section>
+ }
  if(hideEmpty&&state!=='loading'&&!featured)return null;
  return <section className="ct-home-section bg-white"><div className="container-wide py-7 lg:py-8"><div aria-hidden="true" className="h-[2px] bg-black"/><div className="mt-3 flex items-center justify-between gap-3"><h2 className="font-headline text-sm font-bold uppercase tracking-[0.08em]">Videos</h2>{hideEmpty&&<Link href={'/'+locale+'/videos'} className="text-sm font-semibold text-primary hover:underline">{t('All videos','Todos los videos')}</Link>}</div>
  {state==='loading'?<p role="status" className="mt-4 text-sm text-muted-foreground">{t('Loading videos…','Cargando videos…')}</p>:!featured?<p role="status" className="mt-4 text-sm text-muted-foreground">{state==='error'?t('Videos unavailable.','Videos no disponibles.'):t('No published videos yet.','No hay videos publicados.')}</p>:

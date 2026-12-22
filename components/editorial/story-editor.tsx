@@ -2,6 +2,7 @@
 import {editorialMedia as recordingRefs} from '@/lib/permissions/editorial-media';
 
 import {articleLayout} from '@/lib/permissions/article-layout';
+import {VideoLocations} from './story-editor/VideoLocations';
 import {DraftVideo} from './story-editor/EditorialMediaPanel';
 import {applyRecordingSelections} from '@/lib/permissions/recording-restoration';
 import {canOpenInitialRecordingReview,canOpenRecordingRevisionReview,canOpenStructuredReview} from '@/lib/permissions/unified-editorial-gate';
@@ -720,9 +721,9 @@ export function StoryEditor({
  const es=locale==='es',captionOnly=unifiedEditorial&&validEditorialBody(editor.body)&&editorialSpec(editor.body).treatment==='watch';
  const recording=unifiedEditorial&&validEditorialBody(editor.body)&&['video','short','audio'].includes(editorialSpec(editor.body).format);
  const steps=[
-  ['format','Format','Formato'],['details','Story','Artículo'],['classification','Categories','Categorías'],
+  ['format','Format','Formato'],['details','Story','Artículo'],['classification','Categories','Categorías'],['location','Location','Ubicación'],
   ['media','Image','Imagen'],['seo','SEO','SEO'],['access','Access','Acceso'],['history','History','Historial']
- ].filter(([key])=>!captionOnly||!['details','media','seo'].includes(key));
+ ].filter(([key])=>(key!=='location'||editor.storyType==='video_story')&&(!captionOnly||!['details','media','seo'].includes(key)));
  const current=Math.min(step,steps.length-1),group=steps[current][0];
  const category=categories.find(c=>c.id===taxonomy.primaryCategoryId);
  const author=authors.find(a=>a.id===editor.authorId);
@@ -953,7 +954,7 @@ export function StoryEditor({
             <button type="button" aria-label={desktopSettingsOpen?(locale==='es'?'Ocultar ajustes del artículo':'Hide article settings'):(locale==='es'?'Mostrar ajustes del artículo':'Show article settings')} aria-expanded={desktopSettingsOpen} aria-controls="story-desktop-settings" onClick={()=>setDesktopSettingsOpen(v=>!v)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring">{desktopSettingsOpen?<PanelRightClose size={16}/>:<PanelRightOpen size={16}/>}</button>
           </div>
           <div id="story-desktop-settings" className={desktopSettingsOpen?'min-h-0 flex-1 overflow-y-auto overscroll-contain':'hidden'}>
-<div ref={setDesktopSlot}/><StorySettingsPanel {...settingsProps} compactVideo={captionOnly}/>
+<div ref={setDesktopSlot}/><StorySettingsPanel {...settingsProps} locationTools={editor.storyType==='video_story'&&<VideoLocations story={story.id} user={user.id} es={es}/>}  compactVideo={captionOnly}/>
           </div>
         </aside>
       </div>
@@ -1019,7 +1020,7 @@ export function StoryEditor({
    <h1 className="break-words font-headline text-3xl font-bold">{editor.headline}</h1>
    {!captionOnly&&editor.subheadline&&<p className="text-xl">{editor.subheadline}</p>}
    {author&&<p className="text-sm font-semibold">{author.name}</p>}
-   {captionOnly?<DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/>:<>
+   {validEditorialBody(editor.body)&&editorialSpec(editor.body).format==='video'?<DraftVideo userId={user.id} refs={recordingRefs(editor.body)} caption={editor.summary}/>:<>
     {media.featuredImage?.url&&<figure><img src={media.featuredImage.url} className="w-full rounded-lg" alt={media.featuredImage.altText||''}/><figcaption className="text-xs">{[media.imageCaption,media.imageCredit].filter(Boolean).join(' · ')}</figcaption></figure>}
     <p className="whitespace-pre-wrap break-words">{editor.summary}</p>
     {group==='seo'&&<section className="rounded-lg border p-4"><p className="break-all text-xs">{editor.slug}</p><h2 className="text-xl text-primary">{editor.seoTitle||editor.headline}</h2><p>{editor.seoDescription||editor.summary}</p></section>}
@@ -1028,7 +1029,7 @@ export function StoryEditor({
  </article>
  <div className="flex min-h-0 min-w-0 flex-col">
   <nav className="flex flex-wrap gap-1 border-b p-2">{steps.map(([key,en,sp],i)=><button key={key} type="button" aria-current={current===i?'step':undefined} aria-pressed={current===i} className="rounded-lg px-2 py-2 text-xs aria-pressed:bg-deep aria-pressed:text-white" onClick={()=>setStep(i)}>{i+1}. {es?sp:en}</button>)}</nav>
-  <div className="min-h-0 flex-1 overflow-auto" key={group}><div hidden={current!==0} ref={setMobileSlot}/>{current!==0&&<StorySettingsPanel {...settingsProps} group={group} compactVideo={captionOnly}/>}</div>
+  <div className="min-h-0 flex-1 overflow-auto" key={group}><div hidden={current!==0} ref={setMobileSlot}/>{current!==0&&<StorySettingsPanel {...settingsProps} locationTools={editor.storyType==='video_story'&&<VideoLocations story={story.id} user={user.id} es={es}/>}  group={group} compactVideo={captionOnly}/>}</div>
   <footer className="flex items-center justify-between border-t bg-white p-3 text-sm"><button type="button" disabled={!current} className="disabled:opacity-40" onClick={()=>setStep(current-1)}>{es?'Anterior':'Back'}</button><span>{current+1} / {steps.length}</span><button type="button" className="rounded-lg bg-deep px-4 py-2 text-white" onClick={()=>current===steps.length-1?setMobileSettingsOpen(false):setStep(current+1)}>{current===steps.length-1?(es?'Listo':'Done'):(es?'Siguiente':'Next')}</button></footer>
  </div>
 </div>
