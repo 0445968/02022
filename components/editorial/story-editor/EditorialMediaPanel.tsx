@@ -13,13 +13,13 @@ const labels:Record<MediaRole,[string,string]>={primary:['Recording','Grabación
 export function EditorialMediaPanel({onDone,userId,locale,format,refs,onChange,disabled}:{onDone?:()=>void;userId:string;locale:'en'|'es';format:EditorialFormat;refs:EditorialMedia;onChange:(role:MediaRole,id:string|null)=>void;disabled?:boolean}){
  const es=locale==='es',t=(en:string,sp:string)=>es?sp:en;
  const [pending,setPending]=useState('');useEffect(()=>()=>{if(pending)URL.revokeObjectURL(pending)},[pending]);
- useEffect(()=>{if(refs.primary&&format==='video'&&!preview&&!busy&&role==='cover')loadFrame()},[refs.primary,role]);
  const [role,setRole]=useState<MediaRole>('primary'),[query,setQuery]=useState(''),[offset,setOffset]=useState(0),[items,setItems]=useState<Original[]>([]),[more,setMore]=useState(false),[selected,setSelected]=useState<Partial<Record<MediaRole,Original>>>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(true),[revision,setRevision]=useState(0),[audioGroup,setAudioGroup]=useState<'audio'|'videos'>('audio'),[preview,setPreview]=useState<{id:string;url:string;mime:string}|null>(null);
  const [libraryOpen,setLibraryOpen]=useState(false);
  const video=useRef<HTMLVideoElement>(null),lock=useRef(false),generation=useRef(0),mounted=useRef(false),latest=useRef({format,refs,onChange});
  latest.current={format,refs,onChange};
  const group:OriginalGroup=role==='primary'?(format==='audio'?audioGroup:'videos'):role==='cover'?'images':'captions';
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++;};},[]);
+ useEffect(()=>{if(refs.primary&&format==='video'&&!preview&&!busy&&role==='cover')loadFrame()},[refs.primary,role]);
  useEffect(()=>{return()=>{if(preview)URL.revokeObjectURL(preview.url);};},[preview]);
  useEffect(()=>{setPreview(current=>current?.id===refs.primary?current:null);},[refs.primary]);
  useEffect(()=>{if(!libraryOpen)return;let active=true;setLoading(true);const timer=setTimeout(()=>void(async()=>{try{const db=await mediaClient(userId);const page=await readOriginalPage(db,group,query,offset);if(active){setItems(page.items.filter(v=>v.state==='stored'));setMore(page.hasMore);}}catch(e){if(active){setItems([]);setMore(false);setError(e instanceof Error?e.message:'Library unavailable');}}finally{if(active)setLoading(false);}})(),180);return()=>{active=false;clearTimeout(timer);};},[libraryOpen,userId,group,query,offset,revision]);

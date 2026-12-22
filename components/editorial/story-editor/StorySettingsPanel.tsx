@@ -981,7 +981,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                         category.id
                       )
                     }
-                    className="h-4 w-4 accent-primary"
+                    className="h-4 w-4 accent-primary disabled:grayscale disabled:opacity-60"
                   />
 
                   <span className="text-foreground">

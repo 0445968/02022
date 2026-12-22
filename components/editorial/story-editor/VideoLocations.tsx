@@ -19,6 +19,7 @@ function MapView({pins}:{pins:Pin[]}){
 }
 export function VideoLocations({story,user,es}:{story:string;user:string;es:boolean}){
  const key='ct-pins:'+user+':'+story,book='ct-places:'+user;
+ const [filter,setFilter]=useState('');
  const [pins,setPins]=useState<Pin[]>([]),[saved,setSaved]=useState<Pin[]>([]),[country,setCountry]=useState(''),[q,setQ]=useState(''),[hits,setHits]=useState<Pin[]>([]),[msg,setMsg]=useState(''),[name,setName]=useState(''),[lat,setLat]=useState(''),[lon,setLon]=useState('');
  const t=(a:string,b:string)=>es?b:a;
  useEffect(()=>{try{setPins(JSON.parse(localStorage.getItem(key)||'[]'));setSaved(JSON.parse(localStorage.getItem(book)||'[]'))}catch{setMsg('Storage unavailable')}},[key,book]);
@@ -28,7 +29,7 @@ export function VideoLocations({story,user,es}:{story:string;user:string;es:bool
  function persist(next:Pin[],remember=false){try{localStorage.setItem(remember?book:key,JSON.stringify(next));if(remember)setSaved(next);else setPins(next);setMsg('')}catch{setMsg('Storage unavailable')}}
  function add(p:Pin){if(pins.length<2&&!pins.some(v=>v.lat===p.lat&&v.lon===p.lon))persist([...pins,p])}
  async function search(){
-  setHits([]);setMsg('…');
+  setFilter('');setHits([]);setMsg('…');
   try{
    const r=await fetch('https://photon.komoot.io/api/?limit=12&layer=city&countrycode='+cc+'&q='+encodeURIComponent(q.trim()),{referrerPolicy:'no-referrer'});
    if(!r.ok)throw Error();
@@ -40,15 +41,16 @@ export function VideoLocations({story,user,es}:{story:string;user:string;es:bool
    setHits(results);setMsg(results.length?'':t('No matches','Sin resultados'));
   }catch{setMsg(t('Search unavailable. Enter coordinates below.','Búsqueda no disponible. Usa coordenadas.'))}
  }
- const choices=(rows:Pin[])=>rows.map((p,i)=><button type="button" className="block rounded-md px-2 py-1 text-left text-primary hover:bg-surface-muted" key={i} onClick={()=>add(p)}>+ {p.name}</button>);
+ const choices=(rows:Pin[])=>rows.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase())).map((p,i)=><button type="button" className="block rounded-md px-2 py-1 text-left text-primary hover:bg-surface-muted" key={i} onClick={()=>add(p)}>+ {p.name}</button>);
  const custom={name:name.trim(),lat:Number(lat),lon:Number(lon)};
  const ok=!!custom.name&&!!lat.trim()&&!!lon.trim()&&Math.abs(custom.lat)<=90&&Math.abs(custom.lon)<=180;
- return <div className="space-y-2 p-3 text-sm"><p className="text-xs">{t('Private map pins saved on this device only.','Puntos privados guardados solo en este dispositivo.')}</p>
+ return <div className="space-y-2 p-3 text-sm"><p className="text-xs">{t('Pins saved on this device only. Map tiles use OpenStreetMap.','Puntos guardados en este dispositivo. Mapa de OpenStreetMap.')}</p>
  {pins.length>0&&<MapView pins={pins}/>}
  {pins.map((p,i)=><div className="flex justify-between" key={i}>{i+1}. {p.name}<button type="button" aria-label={t('Remove ','Quitar ')+p.name} onClick={()=>persist(pins.filter(x=>x!==p))}>×</button></div>)}
  {pins.length<2&&<>
  <h3 className="font-bold">{pins.length?t('Second location (optional)','Segundo lugar (opcional)'):t('Location','Ubicación')}</h3>
- <details><summary className="cursor-pointer">Archipelago · Islas</summary>{choices(islands)}<details><summary>{t('Island cays','Cayos')}</summary>{choices(cays)}</details></details>
+ <input type="search" className={field} value={filter} onChange={e=>setFilter(e.target.value)} placeholder={t('Filter islands, cays and saved places','Filtrar islas, cayos y lugares')}/>
+ <details open={!!filter||undefined}><summary className="cursor-pointer">{t('Archipelago · Approximate pins','Archipiélago · Puntos aproximados')}</summary>{choices(islands)}<details open={!!filter||undefined}><summary>{t('Island cays','Cayos')}</summary>{choices(cays)}</details></details>
  <input className={field} placeholder={t('Search country','Buscar país')} list={'countries-'+story} value={country} onChange={e=>{setCountry(e.target.value);setHits([]);setQ('')}}/>
  <datalist id={'countries-'+story}>{countries.map(c=><option key={c.code} value={c.name}/>)}</datalist>
  {cc&&<><input className={field} placeholder={t('City','Ciudad')} value={q} onChange={e=>{setQ(e.target.value);setHits([])}}/><button type="button" disabled={q.trim().length<2} onClick={()=>void search()}>{t('Search cities','Buscar ciudades')} · Photon</button>{choices(hits)}</>}
@@ -58,6 +60,6 @@ export function VideoLocations({story,user,es}:{story:string;user:string;es:bool
  <button type="button" className={field} onClick={()=>navigator.geolocation?.getCurrentPosition(p=>{setLat(String(p.coords.latitude));setLon(String(p.coords.longitude))},()=>setMsg(t('Enter coordinates manually','Ingresa las coordenadas')))}>{t('Use my location','Usar mi ubicación')}</button>
  <button type="button" className={field} disabled={!ok} onClick={()=>add(custom)}>{t('Add pin','Añadir punto')}</button>
  <button type="button" className={field} disabled={!ok} onClick={()=>persist([...saved,custom],true)}>{t('Save for reuse','Guardar para reutilizar')}</button></details>
- {saved.length>0&&<details><summary>{t('Saved places','Lugares guardados')}</summary>{choices(saved)}</details>}</>}
+ {saved.length>0&&<details open={!!filter||undefined}><summary>{t('Saved places','Lugares guardados')}</summary>{choices(saved)}</details>}</>}
  <p role="status">{msg}</p></div>
 }
