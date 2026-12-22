@@ -1179,7 +1179,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
             )}
           </div>
         )}
-</>}</div>
+</>}</div>}
 
       {/* =================================================== */}
       {/* ISLAND */}
