@@ -24,7 +24,7 @@ export function VideoLocations({story,user,es}:{story:string;user:string;es:bool
  const t=(a:string,b:string)=>es?b:a;
  useEffect(()=>{try{setPins(JSON.parse(localStorage.getItem(key)||'[]'));setSaved(JSON.parse(localStorage.getItem(book)||'[]'))}catch{setMsg('Storage unavailable')}},[key,book]);
  const names=new Intl.DisplayNames([es?'es':'en'],{type:'region'});
- const countries=codes.map(code=>({code,name:names.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name));
+ const countries=codes.map(code=>({code,name:names.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name,es?'es':'en'));
  const cc=countries.find(c=>c.name.toLowerCase()===country.trim().toLowerCase())?.code;
  function persist(next:Pin[],remember=false){try{localStorage.setItem(remember?book:key,JSON.stringify(next));if(remember)setSaved(next);else setPins(next);setMsg('')}catch{setMsg('Storage unavailable')}}
  function add(p:Pin){if(pins.length<2&&!pins.some(v=>v.lat===p.lat&&v.lon===p.lon))persist([...pins,p])}
@@ -51,6 +51,7 @@ export function VideoLocations({story,user,es}:{story:string;user:string;es:bool
  <h3 className="font-bold">{pins.length?t('Second location (optional)','Segundo lugar (opcional)'):t('Location','Ubicación')}</h3>
  <input type="search" className={field} value={filter} onChange={e=>setFilter(e.target.value)} placeholder={t('Filter islands, cays and saved places','Filtrar islas, cayos y lugares')}/>
  <details open={!!filter||undefined}><summary className="cursor-pointer">{t('Archipelago · Approximate pins','Archipiélago · Puntos aproximados')}</summary>{choices(islands)}<details open={!!filter||undefined}><summary>{t('Island cays','Cayos')}</summary>{choices(cays)}</details></details>
+<label className="block">{t('Country','País')}<select className={field} value={cc??''} onChange={e=>{setCountry(countries.find(c=>c.code===e.target.value)?.name||'');setHits([]);setQ('')}}><option value="">{t('Select country','Selecciona un país')}</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
  <input className={field} placeholder={t('Search country','Buscar país')} list={'countries-'+story} value={country} onChange={e=>{setCountry(e.target.value);setHits([]);setQ('')}}/>
  <datalist id={'countries-'+story}>{countries.map(c=><option key={c.code} value={c.name}/>)}</datalist>
  {cc&&<><input className={field} placeholder={t('City','Ciudad')} value={q} onChange={e=>{setQ(e.target.value);setHits([])}}/><button type="button" disabled={q.trim().length<2} onClick={()=>void search()}>{t('Search cities','Buscar ciudades')} · Photon</button>{choices(hits)}</>}

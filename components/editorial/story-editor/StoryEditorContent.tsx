@@ -41,6 +41,7 @@ import {
 interface StoryEditorContentProps {
   dict: Dictionary;
  settingsSlot?:HTMLElement|null;
+ uiLocale?:'en'|'es'; tagsPanel?:React.ReactNode;
   storyId:string;
   unifiedEditorial?:boolean;
   structuredPublication?:boolean;
@@ -89,6 +90,7 @@ interface StoryEditorContentProps {
 export function StoryEditorContent({
   dict,
  settingsSlot,
+ uiLocale='en',tagsPanel,
   storyId,
   unifiedEditorial=false,
   structuredPublication=false,
@@ -115,7 +117,8 @@ export function StoryEditorContent({
   const showBody=!adaptive||tools.includes('body')||tools.includes('gallery')||bodyHasEditorialContent(body)||showOptionalBody;
  const captionOnly=adaptive&&spec?.treatment==='watch'&&!bodyHasEditorialContent(body);
  const [mediaOpen,setMediaOpen]=useState(false);
-  const es=language==='es';
+ const es=uiLocale==='es';
+ const inline=adaptive&&spec?.format==='video';
   const publicationCandidate=!!spec&&structuredContentReady(body)&&(isMediaFormat(spec.format)?recordingPublication&&(!editorialBlocks(body).length||structuredPublication):spec.format==='written'&&structuredPublication&&!hasEditorialRelationships(body));
   const blocks=safe?editorialBlocks(body):[];
   const relationships=safe?editorialRelationships(body):{};
@@ -134,9 +137,9 @@ export function StoryEditorContent({
       {/* STORY DETAILS TOOLBAR */}
       {/* =================================================== */}
 
-{captionOnly?<div className="mx-auto max-w-3xl p-5"><input aria-label={es?'Título':'Headline'} className="w-full font-headline text-2xl font-bold" value={headline} onChange={e=>setHeadline(e.target.value)}/></div>:<><StoryDetailsToolbar
+{!inline&&<StoryDetailsToolbar
         dict={dict}
-        language={language}
+        language={uiLocale}
         headline={headline}
         subheadline={subheadline}
         summary={summary}
@@ -144,16 +147,20 @@ export function StoryEditorContent({
         setSubheadline={setSubheadline}
         setSummary={setSummary}
       />
-</>}
-{settingsSlot&&createPortal(<>      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 p-3"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>{if(v.format!==spec.format&&hasEditorialMedia(body)&&!window.confirm(es?'¿Quitar las selecciones de multimedia? Los archivos permanecerán en la biblioteca.':'Remove media selections? Files will stay in the Library.'))return;if(relationships.series&&v.treatment!=='episode'&&!window.confirm(es?'¿Quitar el programa de pódcast?':'Remove the podcast show assignment?'))return;setBody(prev=>{const refs=editorialRelationships(prev);const next=withEditorialSpec(stripEditorialRelationships(v.format!==spec.format?stripEditorialMedia(prev):prev),v);return withEditorialRelationships(v.treatment==="watch"?withArticleLayout(next,"standard"):next,{...refs,series:v.treatment==='episode'?refs.series:undefined},storyId);});}} onGeometry={v=>setBody(prev=>withArticleLayout(prev,v))}/>{!captionOnly&&!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{language==='es'?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{language==='es'?es:en}</option>)}</select></div>}      {adaptive&&spec&&isMediaFormat(spec.format)&&<LinkedRecordingPicker key={storyId+':'+spec.format} storyId={storyId} userId={userId} locale={es?'es':'en'} format={spec.format} disabled={isSaving} onSelect={v=>{setBody(prev=>editorialSpec(prev).format===v.format?withEditorialMedia(prev,v.refs):prev);}}/>}{!captionOnly&&<>      {adaptive&&spec&&<EditorialRelationshipsPanel storyId={storyId} userId={userId} locale={es?'es':'en'} episode={spec.treatment==='episode'} value={relationships} disabled={isSaving} onChange={next=>{withEditorialRelationships(body,next,storyId);setBody(prev=>withEditorialRelationships(prev,next,storyId));}}/>}</>}</>,settingsSlot)}
+}
+{settingsSlot&&createPortal(<>      {adaptive&&spec?<div className="mx-auto max-w-3xl space-y-3 p-3"><EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>{if(v.format!==spec.format&&hasEditorialMedia(body)&&!window.confirm(es?'¿Quitar las selecciones de multimedia? Los archivos permanecerán en la biblioteca.':'Remove media selections? Files will stay in the Library.'))return;if(relationships.series&&v.treatment!=='episode'&&!window.confirm(es?'¿Quitar el programa de pódcast?':'Remove the podcast show assignment?'))return;setBody(prev=>{const refs=editorialRelationships(prev);const next=withEditorialSpec(stripEditorialRelationships(v.format!==spec.format?stripEditorialMedia(prev):prev),v);return withEditorialRelationships(v.treatment==="watch"?withArticleLayout(next,"standard"):next,{...refs,series:v.treatment==='episode'?refs.series:undefined},storyId);});}} onGeometry={v=>setBody(prev=>withArticleLayout(prev,v))}/>{!captionOnly&&!tools.includes('body')&&!bodyHasEditorialContent(body)&&<button type="button" className="text-xs font-semibold text-primary underline" onClick={()=>setShowOptionalBody(v=>!v)}>{showOptionalBody?(es?'Ocultar cuerpo opcional':'Hide optional article body'):(es?'Añadir cuerpo opcional':'Add optional article body')}</button>}</div>:<div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-6 pt-3 lg:px-12"><label htmlFor="article-layout" className="text-xs font-semibold text-muted-foreground">{es?'Diseño del artículo':'Article layout'}</label><select id="article-layout" value={articleLayout(body)} disabled={isSaving} onChange={e=>{if(isArticleLayout(e.target.value))setBody(withArticleLayout(body,e.target.value));}} className="rounded-lg border border-border bg-white px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring">{ARTICLE_LAYOUTS.map(([key,en,es])=><option key={key} value={key}>{es?es:en}</option>)}</select></div>}      {adaptive&&spec&&isMediaFormat(spec.format)&&<LinkedRecordingPicker key={storyId+':'+spec.format} storyId={storyId} userId={userId} locale={es?'es':'en'} format={spec.format} disabled={isSaving} onSelect={v=>{setBody(prev=>editorialSpec(prev).format===v.format?withEditorialMedia(prev,v.refs):prev);}}/>}{!captionOnly&&<>      {adaptive&&spec&&<EditorialRelationshipsPanel storyId={storyId} userId={userId} locale={es?'es':'en'} episode={spec.treatment==='episode'} value={relationships} disabled={isSaving} onChange={next=>{withEditorialRelationships(body,next,storyId);setBody(prev=>withEditorialRelationships(prev,next,storyId));}}/>}</>}</>,settingsSlot)}
       {/* =================================================== */}
       {/* BODY EDITOR */}
 
-{adaptive&&spec&&isMediaFormat(spec.format)&&<div className="mx-auto max-w-3xl p-5">{spec.format==="video"&&editorialMedia(body).primary&&<DraftVideo userId={userId} refs={editorialMedia(body)} caption={summary}/>}<button type="button" className="w-full rounded-xl border-2 border-dashed border-border p-10 font-semibold text-primary" onClick={()=>setMediaOpen(true)}>{spec.format==='audio'?(es?'Elegir audio':'Choose audio'):editorialMedia(body).primary?(es?'Editar video y portada':'Edit featured video & cover'):(es?'Subir video destacado':'Upload featured video')}</button>
+{inline&&spec?<EditorialMediaPanel advanced={<EditorialFormatControls locale={es?'es':'en'} type={storyType} spec={spec} geometry={articleLayout(body)} disabled={isSaving} onSpec={v=>{if(v.format!==spec.format&&hasEditorialMedia(body)&&!window.confirm(es?'¿Quitar las selecciones de multimedia? Los archivos permanecerán en la biblioteca.':'Remove media selections? Files will stay in the Library.'))return;if(relationships.series&&v.treatment!=='episode'&&!window.confirm(es?'¿Quitar el programa de pódcast?':'Remove the podcast show assignment?'))return;setBody(prev=>{const refs=editorialRelationships(prev);const next=withEditorialSpec(stripEditorialRelationships(v.format!==spec.format?stripEditorialMedia(prev):prev),v);return withEditorialRelationships(v.treatment==="watch"?withArticleLayout(next,"standard"):next,{...refs,series:v.treatment==='episode'?refs.series:undefined},storyId);});}} onGeometry={v=>setBody(prev=>withArticleLayout(prev,v))}/>} basic={<div className="space-y-3">
+ <label className="block text-sm font-semibold">{es?'Título':'Title'}<input className="mt-1 w-full rounded-lg border border-border p-3 font-headline text-xl" value={headline} onChange={e=>setHeadline(e.target.value)}/></label>
+ {!captionOnly&&<label className="block text-sm font-semibold">{es?'Subtítulo':'Subheadline'}<input className="mt-1 w-full rounded-lg border p-2 font-normal" value={subheadline} onChange={e=>setSubheadline(e.target.value)}/></label>}
+ <label className="block text-sm font-semibold">{es?'Descripción':'Caption'}<textarea rows={4} className="mt-1 block w-full rounded-lg border border-border p-3 font-normal" value={summary} onChange={e=>setSummary(e.target.value)}/></label>
+ {tagsPanel}</div>} key={spec.format} userId={userId} locale={es?'es':'en'} format={spec.format} refs={editorialMedia(body)} disabled={isSaving} onChange={(role,id)=>{changeMediaRole(editorialMedia(body),role,id);setBody(prev=>withEditorialMedia(prev,changeMediaRole(editorialMedia(prev),role,id)));}}/>:<>{adaptive&&spec&&isMediaFormat(spec.format)&&<div className="mx-auto max-w-3xl p-5">{spec.format==="video"&&editorialMedia(body).primary&&<DraftVideo userId={userId} refs={editorialMedia(body)} caption={summary}/>}<button type="button" className="w-full rounded-xl border-2 border-dashed border-border p-10 font-semibold text-primary" onClick={()=>setMediaOpen(true)}>{spec.format==='audio'?(es?'Elegir audio':'Choose audio'):editorialMedia(body).primary?(es?'Editar video y portada':'Edit featured video & cover'):(es?'Subir video destacado':'Upload featured video')}</button>
  {mediaOpen&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={e=>e.preventDefault()} className="fixed m-auto max-h-[90dvh] w-[95vw] max-w-3xl overflow-auto rounded-xl p-3 backdrop:bg-black/50">      {adaptive&&spec&&isMediaFormat(spec.format)&&<EditorialMediaPanel onDone={()=>setMediaOpen(false)} key={spec.format} userId={userId} locale={es?'es':'en'} format={spec.format} refs={editorialMedia(body)} disabled={isSaving} onChange={(role,id)=>{changeMediaRole(editorialMedia(body),role,id);setBody(prev=>withEditorialMedia(prev,changeMediaRole(editorialMedia(prev),role,id)));}}/>}</dialog>}
- {captionOnly&&<label className="mt-4 block text-sm font-semibold">{es?'Descripción':'Caption'}<textarea className="mt-2 block w-full rounded-lg border p-3 font-normal" rows={4} value={summary} onChange={e=>setSummary(e.target.value)}/></label>}</div>}
+ {captionOnly&&<label className="mt-4 block text-sm font-semibold">{es?'Descripción':'Caption'}<textarea className="mt-2 block w-full rounded-lg border p-3 font-normal" rows={4} value={summary} onChange={e=>setSummary(e.target.value)}/></label>}</div>}</>}
 
-      {audioOptions!==undefined&&(!adaptive||spec?.format==='written')&&<ArticleAudioPicker body={body} onChange={setBody} locale={language} items={audioOptions} disabled={isSaving}/>}
+      {audioOptions!==undefined&&(!adaptive||spec?.format==='written')&&<ArticleAudioPicker body={body} onChange={setBody} locale={uiLocale} items={audioOptions} disabled={isSaving}/>}
       {/* =================================================== */}
 
       {!captionOnly&&showBody&&<div
@@ -163,7 +170,7 @@ export function StoryEditorContent({
         "
       >
         <RichTextEditor
-          locale={language==='es'?'es':'en'}
+locale={uiLocale}
           content={body}
           onChange={setBody}
           placeholder={

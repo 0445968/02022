@@ -127,6 +127,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
   setMediaPickerOpen,
   handleRestoreVersion,
 }: StorySettingsPanelProps & {compactVideo?:boolean;locationTools?:React.ReactNode;group?:string}) {
+ const [moreCategories,setMoreCategories]=useState(false),[showTags,setShowTags]=useState(false);
   const [
     hasOriginalPublication,
     setHasOriginalPublication,
@@ -279,13 +280,13 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={
-                  language ===
+                  locale ===
                   'es'
                     ? 'Ver artículo publicado'
                     : 'View published article'
                 }
                 title={
-                  language ===
+                  locale ===
                   'es'
                     ? 'Ver artículo publicado'
                     : 'View published article'
@@ -359,7 +360,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
             />
 
             <span className="text-[12px] text-foreground">
-              {language ===
+              {locale ===
               'es'
                 ? 'Este artículo fue publicado anteriormente'
                 : 'This story was published previously'}
@@ -369,7 +370,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
           {hasOriginalPublication && (
             <div className="mt-3">
               <label className="mb-1 block text-xs font-semibold text-foreground">
-                {language ===
+                {locale ===
                 'es'
                   ? 'Fecha original'
                   : 'Original date'}
@@ -420,11 +421,11 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
           hint={
             scheduleMode ===
             'now'
-              ? language ===
+              ? locale ===
                 'es'
                 ? 'La historia se publicará inmediatamente cuando la publiques.'
                 : 'The story will go live immediately when you publish it.'
-              : language ===
+              : locale ===
                   'es'
                 ? 'Elige cuándo debe publicarse la historia.'
                 : 'Choose when the story should go live.'
@@ -458,7 +459,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
                   : 'border-border bg-white text-foreground hover:bg-surface-muted'
               )}
             >
-              {language ===
+              {locale ===
               'es'
                 ? 'Ahora'
                 : 'Now'}
@@ -491,7 +492,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
                   : 'border-border bg-white text-foreground hover:bg-surface-muted'
               )}
             >
-              {language ===
+              {locale ===
               'es'
                 ? 'Más tarde'
                 : 'Later'}
@@ -502,7 +503,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
             'later' && (
             <div className="mt-3">
               <label className="mb-1 block text-xs font-semibold text-foreground">
-                {language ===
+                {locale ===
                 'es'
                   ? 'Fecha y hora'
                   : 'Date and time'}
@@ -609,19 +610,19 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
 {!compactVideo&&(!group||group==='details')&&<>      <SettingsGroup title={locale==='es'?'Detalles del artículo':'Article details'}/>
       <Section
         title={
-          language === 'es'
+          locale === 'es'
             ? 'Título corto'
             : 'Short title'
         }
       >
         <Field
           label={
-            language === 'es'
+            locale === 'es'
               ? 'Título corto'
               : 'Short title'
           }
           hint={
-            language === 'es'
+            locale === 'es'
               ? 'Una versión más corta del titular para barras de noticias y otros espacios compactos.'
               : 'A shorter version of the headline for story bars and other compact editorial areas.'
           }
@@ -639,7 +640,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
               )
             }
             placeholder={
-              language === 'es'
+              locale === 'es'
                 ? 'Escribe un título corto'
                 : 'Enter a short title'
             }
@@ -663,7 +664,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
 
           <div className="mt-1.5 flex items-center justify-between gap-3">
             <p className="text-[11px] leading-4 text-muted-foreground">
-              {language === 'es'
+              {locale === 'es'
                 ? 'Si se deja vacío, se utilizará el titular completo.'
                 : 'If empty, the full headline will be used.'}
             </p>
@@ -936,7 +937,7 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
                     category.id
                   }
                 >
-                  {language ===
+                  {locale ===
                   'es'
                     ? category.nameEs
                     : category.nameEn}
@@ -946,12 +947,13 @@ export function StorySettingsPanel({locationTools,group,compactVideo=false,
           </select>
         </Field>
 
-        <Field
-          label={
-            dict.story
-              .additionalCategories
-          }
-        >
+<button type="button" aria-expanded={moreCategories&&!!primaryCategoryId} disabled={!primaryCategoryId} className="text-sm font-semibold text-primary disabled:opacity-50" onClick={()=>setMoreCategories(v=>!v)}>{moreCategories&&primaryCategoryId?'− ':'+ '}{dict.story.additionalCategories}</button>
+ {moreCategories&&primaryCategoryId&&(
+
+
+
+
+
           <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-white p-2">
             {categories.map(
               (category) => (
@@ -985,7 +987,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                   />
 
                   <span className="text-foreground">
-                    {language ===
+                    {locale ===
                     'es'
                       ? category.nameEs
                       : category.nameEn}
@@ -994,18 +996,20 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
               )
             )}
           </div>
-        </Field>
+ )}
       </Section>
 
       {/* =================================================== */}
       {/* TAGS */}
       {/* =================================================== */}
 
-      <Section
-        title={
-          dict.story.tags
-        }
-      >
+</>}{(!group||group==='classification'||group==='tags')&&<div className="space-y-2 rounded-lg border border-border bg-white p-3">
+ <button type="button" aria-expanded={showTags} className="text-sm font-semibold text-primary" onClick={()=>setShowTags(v=>!v)}>{showTags?'− ':'+ '}{dict.story.tags}{tags.length?' ('+tags.length+')':''}</button>
+ {showTags&&<>
+
+
+
+
         <input
           type="search"
           value={
@@ -1175,19 +1179,19 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
             )}
           </div>
         )}
-      </Section>
+</>}</div>
 
       {/* =================================================== */}
       {/* ISLAND */}
       {/* =================================================== */}
 
-</>}{(!group||group==='location'||(!locationTools&&group==='classification'))&&<>      <Section
+{(!group||group==='location'||(!locationTools&&group==='classification'))&&<>      <Section
         title={
-          dict.story.island
+locationTools?(locale==='es'?'Ubicación':'Location scope'):dict.story.island
         }
       >
 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={island!=='none'} onChange={e=>setIsland(e.target.checked?'archipelago':'none')}/>{locale==='es'?'Archipiélago':'Archipelago'}</label>
-        <select
+{(!locationTools||island!=="none")&&<select
           value={island}
           onChange={(
             event
@@ -1221,12 +1225,12 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
               >
                 {islandLabel(
                   option,
-                  language
+                  locale
                 )}
               </option>
             )
           )}
-        </select>
+        </select>}
       </Section>{locationTools}
 
       {/* =================================================== */}
@@ -1242,7 +1246,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
 {!compactVideo&&(!group||group==='media')&&<>      <SettingsGroup title={locale==='es'?'Imagen y descubrimiento':'Media & discovery'}/>
       <Section
         title={
-          language === 'es'
+          locale === 'es'
             ? 'Imagen destacada'
             : 'Featured image'
         }
@@ -1316,7 +1320,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                     hover:bg-white
                   "
                 >
-                  {language ===
+                  {locale ===
                   'es'
                     ? 'Cambiar'
                     : 'Change'}
@@ -1328,13 +1332,13 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                     removeFeaturedImage
                   }
                   aria-label={
-                    language ===
+                    locale ===
                     'es'
                       ? 'Eliminar imagen destacada'
                       : 'Remove featured image'
                   }
                   title={
-                    language ===
+                    locale ===
                     'es'
                       ? 'Eliminar imagen'
                       : 'Remove image'
@@ -1420,13 +1424,13 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
               >
                 <Field
                   label={
-                    language ===
+                    locale ===
                     'es'
                       ? 'Descripción / pie de foto'
                       : 'Description / caption'
                   }
                   hint={
-                    language ===
+                    locale ===
                     'es'
                       ? 'Se completa automáticamente desde la Biblioteca de Medios cuando eliges una imagen. Puedes editarlo para esta historia.'
                       : 'Automatically populated from the Media Library when you select an image. You can customize it for this story.'
@@ -1446,7 +1450,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                     }
                     rows={3}
                     placeholder={
-                      language ===
+                      locale ===
                       'es'
                         ? 'Describe la imagen'
                         : 'Describe the image'
@@ -1475,13 +1479,13 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                 <div className="mt-4">
                   <Field
                     label={
-                      language ===
+                      locale ===
                       'es'
                         ? 'Crédito'
                         : 'Credit'
                     }
                     hint={
-                      language ===
+                      locale ===
                       'es'
                         ? 'También se completa automáticamente desde la Biblioteca de Medios.'
                         : 'Also populated automatically from the Media Library.'
@@ -1501,7 +1505,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                         )
                       }
                       placeholder={
-                        language ===
+                        locale ===
                         'es'
                           ? 'Crédito de la imagen'
                           : 'Image credit'
@@ -1581,7 +1585,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                 text-foreground
               "
             >
-              {language ===
+              {locale ===
               'es'
                 ? 'Seleccionar imagen'
                 : 'Select image'}
@@ -1596,7 +1600,7 @@ disabled={!primaryCategoryId||primaryCategoryId===category.id} checked={primaryC
                 text-muted-foreground
               "
             >
-              {language ===
+              {locale ===
               'es'
                 ? 'Elige una imagen de la Biblioteca de Medios.'
                 : 'Choose an image from the Media Library.'}

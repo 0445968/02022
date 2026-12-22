@@ -896,6 +896,7 @@ export function StoryEditor({
         "
       >
         <StoryEditorContent
+          uiLocale={locale} tagsPanel={<StorySettingsPanel {...settingsProps} group="tags"/>}
           settingsSlot={mobileSettingsOpen?mobileSlot:desktopSlot}
           storyId={story.id}
           unifiedEditorial={unifiedEditorial}
